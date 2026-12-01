@@ -1,0 +1,262 @@
+{
+  "formato": "heliora-diagrama/1",
+  "nombre": "Estimador de Tj a 5 min (a = 0)",
+  "sistema": {
+    "bloques": [
+      {
+        "id": "caps",
+        "nombre": "Cápsula 45 °C",
+        "params": {
+          "T_amb": 45.0
+        },
+        "tipo": "ambiente",
+        "x": 460,
+        "y": 40
+      },
+      {
+        "id": "est_dt",
+        "nombre": "ΔTj",
+        "params": {
+          "signos": "+-"
+        },
+        "tipo": "suma",
+        "x": 440,
+        "y": 320
+      },
+      {
+        "id": "est_e1",
+        "nombre": "Exportar Tj",
+        "params": {
+          "variable": "Tj_5min"
+        },
+        "tipo": "a_espacio",
+        "x": 720,
+        "y": 320
+      },
+      {
+        "id": "est_e2",
+        "nombre": "Exportar ΔTj",
+        "params": {
+          "variable": "dTj_5min"
+        },
+        "tipo": "a_espacio",
+        "x": 720,
+        "y": 400
+      },
+      {
+        "id": "est_m1",
+        "nombre": "Tj a 5 min",
+        "params": {
+          "Ts": 300.0
+        },
+        "tipo": "muestreo",
+        "x": 580,
+        "y": 320
+      },
+      {
+        "id": "est_m2",
+        "nombre": "ΔTj a 5 min",
+        "params": {
+          "Ts": 300.0
+        },
+        "tipo": "muestreo",
+        "x": 580,
+        "y": 400
+      },
+      {
+        "id": "est_q",
+        "nombre": "Pérdida del IGBT",
+        "params": {},
+        "tipo": "fuente_calor",
+        "x": 300,
+        "y": 120
+      },
+      {
+        "id": "est_tc",
+        "nombre": "T cápsula",
+        "params": {},
+        "tipo": "termometro",
+        "x": 580,
+        "y": 230
+      },
+      {
+        "id": "est_tj",
+        "nombre": "Tj",
+        "params": {},
+        "tipo": "termometro",
+        "x": 300,
+        "y": 230
+      },
+      {
+        "id": "est_zoh",
+        "nombre": "P media (5 min)",
+        "params": {
+          "Ts": 300.0
+        },
+        "tipo": "retenedor_zoh",
+        "x": 160,
+        "y": 120
+      },
+      {
+        "id": "est_zth",
+        "nombre": "Foster unión-cápsula",
+        "params": {
+          "R": [
+            0.006,
+            0.008,
+            0.007,
+            0.004
+          ],
+          "modo": "foster",
+          "tau": [
+            0.001,
+            0.005,
+            0.015,
+            0.04
+          ]
+        },
+        "tipo": "red_termica_rc",
+        "x": 440,
+        "y": 120
+      },
+      {
+        "id": "pm",
+        "nombre": "Pérdida media (telemetría)",
+        "params": {
+          "variable": "p_ts"
+        },
+        "tipo": "desde_espacio",
+        "x": 20,
+        "y": 120
+      }
+    ],
+    "conexiones": [
+      {
+        "a": [
+          "est_tc",
+          "p"
+        ],
+        "de": [
+          "caps",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "est_m2",
+          "u"
+        ],
+        "de": [
+          "est_dt",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "est_e1",
+          "u"
+        ],
+        "de": [
+          "est_m1",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "est_e2",
+          "u"
+        ],
+        "de": [
+          "est_m2",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "est_zth",
+          "a"
+        ],
+        "de": [
+          "est_q",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "est_dt",
+          "u2"
+        ],
+        "de": [
+          "est_tc",
+          "T"
+        ]
+      },
+      {
+        "a": [
+          "est_dt",
+          "u1"
+        ],
+        "de": [
+          "est_tj",
+          "T"
+        ]
+      },
+      {
+        "a": [
+          "est_m1",
+          "u"
+        ],
+        "de": [
+          "est_tj",
+          "T"
+        ]
+      },
+      {
+        "a": [
+          "est_q",
+          "Q"
+        ],
+        "de": [
+          "est_zoh",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "est_tj",
+          "p"
+        ],
+        "de": [
+          "est_zth",
+          "a"
+        ]
+      },
+      {
+        "a": [
+          "caps",
+          "p"
+        ],
+        "de": [
+          "est_zth",
+          "b"
+        ]
+      },
+      {
+        "a": [
+          "est_zoh",
+          "u"
+        ],
+        "de": [
+          "pm",
+          "y"
+        ]
+      }
+    ]
+  },
+  "solver": {
+    "atol": 1e-08,
+    "metodo": "bdf",
+    "rtol": 1e-08,
+    "t_fin": 3600.0
+  }
+}

@@ -619,19 +619,134 @@ def rul_degradacion(t, y, umbral, modelo="lineal"):
     """Vida remanente por tendencia de una señal de degradación.
 
     Lineal: y = a + b·t.   Exponencial: ln(y - φ) = ln(θ) + β·t (con φ = 0).
-    RUL = tiempo hasta y(t) = umbral, medido desde el último dato.
+    El lado de fallo es el opuesto al de la tendencia ajustada en el primer dato: un umbral por
+    encima del inicio es superior (falla al llegar a él subiendo) y uno por debajo, inferior.
+
+    Args:
+        t: instantes de las medidas.
+        y: valores de la señal de degradación (positivos en el modelo exponencial).
+        umbral: valor de fallo de la señal.
+        modelo: «lineal» o «exponencial».
+
+    Returns:
+        Diccionario con `rul` (tiempo hasta el umbral desde el último dato), `estado`, `cruce`
+        (instante del cruce de la tendencia con el umbral), `pendiente` y `pred` (tendencia en t).
+        Según `estado`:
+            «futuro»: la tendencia va hacia el umbral y aún no lo alcanza; rul > 0.
+            «alcanzado»: la tendencia ya está en el lado de fallo; rul = 0.
+            «no_aplica»: la tendencia es plana o se aleja del umbral; no hay fin de vida previsto,
+            rul = inf (el mismo convenio que una pendiente nula).
     """
     t, y = np.asarray(t, dtype=float), np.asarray(y, dtype=float)
     if modelo == "lineal":
         b, a = np.polyfit(t, y, 1)
-        cruce = (umbral - a) / b if b != 0 else np.inf
+        g = umbral
         pred = a + b * t
     else:
         b, a = np.polyfit(t, np.log(np.maximum(y, 1e-12)), 1)
-        cruce = (np.log(umbral) - a) / b if b != 0 else np.inf
+        g = np.log(umbral)
         pred = np.exp(a + b * t)
-    rul = cruce - t[-1]
-    return {"rul": float(rul) if rul > 0 else 0.0, "cruce": float(cruce), "pendiente": float(b), "pred": pred}
+    # Una serie constante da una pendiente de redondeo (~1e-17) cuyo signo no significa nada
+    if abs(b) * np.ptp(t) <= 1e-12 * max(abs(a) + abs(b) * np.max(np.abs(t)), 1.0):
+        b = 0.0
+    cruce = (g - a) / b if b != 0 else np.inf
+    # Lado del fallo respecto al inicio de la tendencia, y distancia que queda en el último dato
+    lado = np.sign(g - (a + b * t[0]))
+    resto = g - (a + b * t[-1])
+    if lado == 0 or np.sign(resto) != lado:
+        estado, rul = "alcanzado", 0.0
+    elif b * lado > 0:
+        estado, rul = "futuro", float(resto / b)
+    else:
+        estado, rul = "no_aplica", np.inf
+    return {"rul": rul, "estado": estado, "cruce": float(cruce), "pendiente": float(b), "pred": pred}
+
+
+# ================================================================= Métricas de indicadores de salud
+# Definiciones de MathWorks (Predictive Maintenance Toolbox, funciones monotonicity, trendability y
+# prognosability; documentación en línea, no verificada contra una edición concreta).
+
+
+def _trayectorias(trayectorias, minimo):
+    """Convierte las trayectorias en vectores de reales y comprueba su número y longitud."""
+    xs = [np.ravel(np.asarray(x, dtype=float)) for x in trayectorias]
+    if len(xs) < minimo:
+        raise ValueError(f"Hacen falta al menos {minimo} trayectorias (se dieron {len(xs)})")
+    if any(x.size < 2 for x in xs):
+        raise ValueError("Cada trayectoria necesita al menos 2 valores")
+    if any(not np.all(np.isfinite(x)) for x in xs):
+        raise ValueError("Las trayectorias no pueden tener valores no finitos")
+    return xs
+
+
+def monotonicity(trayectorias):
+    """Monotonía de un indicador de salud sobre las trayectorias de varios equipos.
+
+    M = (1/m)·Σ_j |(n⁺_j - n⁻_j) / (N_j - 1)|, con n⁺_j y n⁻_j el número de diferencias sucesivas
+    positivas y negativas de la trayectoria j y N_j su longitud. 1 = monótona; cerca de 0 = sin tendencia.
+
+    Args:
+        trayectorias: lista de series, una por equipo (pueden tener distinta longitud).
+
+    Returns:
+        Monotonía en [0, 1].
+
+    Raises:
+        ValueError: si no hay trayectorias, alguna tiene menos de 2 valores o valores no finitos.
+    """
+    xs = _trayectorias(trayectorias, 1)
+    return float(np.mean([abs(np.sum(np.diff(x) > 0) - np.sum(np.diff(x) < 0)) / (x.size - 1) for x in xs]))
+
+
+def trendability(trayectorias):
+    """Tendencia común de un indicador de salud: mínima |correlación de Pearson| entre pares de trayectorias.
+
+    Las trayectorias de distinta longitud se remuestrean por interpolación lineal sobre el tiempo
+    normalizado [0, 1] a la longitud de la más corta (MathWorks remuestrea a igual longitud; el método
+    exacto de remuestreo no está verificado). 1 = todas siguen la misma forma; cerca de 0 = no.
+
+    Args:
+        trayectorias: lista de series, una por equipo.
+
+    Returns:
+        Trendability en [0, 1].
+
+    Raises:
+        ValueError: si hay menos de 2 trayectorias, alguna tiene menos de 2 valores o valores no
+            finitos, o alguna es constante (su correlación no está definida).
+    """
+    xs = _trayectorias(trayectorias, 2)
+    n = min(x.size for x in xs)
+    malla = np.linspace(0.0, 1.0, n)
+    r = [np.interp(malla, np.linspace(0.0, 1.0, x.size), x) for x in xs]
+    if any(np.ptp(x) == 0 for x in r):
+        raise ValueError("Una trayectoria constante no tiene correlación definida")
+    c = np.corrcoef(np.vstack(r))
+    return float(np.min(np.abs(c[np.triu_indices(len(r), 1)])))
+
+
+def prognosability(trayectorias):
+    """Pronosticabilidad: dispersión de los valores al fallo frente al recorrido del indicador.
+
+    P = exp(-σ(x_j(N_j)) / media_j |x_j(1) - x_j(N_j)|), con σ la desviación típica muestral (N - 1,
+    como `std` de MATLAB) de los valores finales. 1 = todos los equipos fallan con el mismo valor.
+
+    Args:
+        trayectorias: lista de series, una por equipo, que terminan en el fallo.
+
+    Returns:
+        Pronosticabilidad en (0, 1].
+
+    Raises:
+        ValueError: si hay menos de 2 trayectorias, alguna tiene menos de 2 valores o valores no
+            finitos, o ninguna recorre distancia entre su inicio y su final.
+    """
+    xs = _trayectorias(trayectorias, 2)
+    finales = np.array([x[-1] for x in xs])
+    recorrido = float(np.mean([abs(x[0] - x[-1]) for x in xs]))
+    if recorrido == 0.0:
+        raise ValueError("Las trayectorias no recorren distancia entre su inicio y su final")
+    return float(np.exp(-np.std(finales, ddof=1) / recorrido))
 
 
 # ================================================================= Planificador

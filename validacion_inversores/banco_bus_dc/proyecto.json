@@ -1,0 +1,7 @@
+{
+  "formato": "heliora-proyecto/1",
+  "diagrama": "diagramas/principal.json",
+  "mantenimiento": "mantenimiento.json",
+  "datos": "datos",
+  "scripts": "scripts"
+}

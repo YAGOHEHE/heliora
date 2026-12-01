@@ -275,6 +275,17 @@ Machinery and Drive Systems*, IEEE Press / Wiley (cita no verificada).
 | Dos inercias unidas por un engranaje ideal | **no se admite**: la red da un mensaje claro y pide sumar las inercias (con n²) | limitación de reducir la red a EDOs (estado duplicado); es uno de los motivos del diseño DAE de la Fase 5 |
 | Comprobación | PMSM: K_t = 1.5·p·λ exacta, par de cortocircuito a 1e-9; inducción: par a deslizamiento impuesto y T_max de Kloss a 1e-8 del circuito equivalente; deslizamiento con carga a 1e-8 | pruebas de `pruebas_maquinas.py` |
 
+## Mantenimiento preventivo de inversores FV (bancos de `validacion_inversores/`)
+
+| Valor | En Heliora | Fuente o motivo |
+|---|---|---|
+| ESR del condensador | parámetro `ESR` del bloque `capacitor`, 0 Ω por defecto (capacidad ideal) | resistencia en la ecuación de la rama, como `capacitor3`; sin nodo nuevo, vale en EDO y DAE |
+| Envejecimiento del bus | ESR = 1 mΩ·(1 + a), C = 25 mF·(1 − 0.2·a) | encargo del proyecto (fin de vida: +100 % ESR, −20 % C) |
+| Envejecimiento del IGBT | V_ce0 = 0.8 V·(1 + 0.5·a), Rth = [0.006, 0.008, 0.007, 0.004] K/W·(1 + 0.5·a) | encargo del proyecto; su «Vf» (IGBT de Simulink) es el `Vce0` de Heliora |
+| τ Foster de los bancos | 1 / 5 / 15 / 40 ms ·(1 + 0.5·a) | **supuesto**: el encargo no las da; solo fijan el transitorio |
+| Reparto de la pérdida PE en cal_model_termico | N_IGBT = 12 posiciones IGBT+diodo | **supuesto** pendiente de la topología real del inversor |
+| Pérdidas de conmutación del `igbt` suelto | `Eon`, `Eoff` y `Err` por evento, escaladas con la corriente conmutada y la tensión bloqueada del lado apagado del evento; el estado fijado en t0 no cuenta | la misma regla que `_Ramas` (inversor) con la tensión de bus; fijada por `pruebas_igbt.py` (error ≤ 0.05 % frente al cálculo por evento) |
+
 ## Lo que no se pudo saber
 
 - Cómo se ve y se comporta la ventana original: no se ejecutó el programa, y la identidad de Heliora es propia a propósito.

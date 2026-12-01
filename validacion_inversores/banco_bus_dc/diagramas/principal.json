@@ -1,0 +1,274 @@
+{
+  "formato": "heliora-diagrama/1",
+  "nombre": "Bus DC con condensador envejecido (a = 0)",
+  "sistema": {
+    "bloques": [
+      {
+        "id": "cbus",
+        "nombre": "Condensador de bus",
+        "params": {
+          "C": 0.025,
+          "ESR": 0.001,
+          "v0": 1097.6
+        },
+        "tipo": "capacitor",
+        "x": 360,
+        "y": 160
+      },
+      {
+        "id": "fte",
+        "nombre": "Fuente 1100 V",
+        "params": {
+          "V": 1100.0
+        },
+        "tipo": "fuente_dc",
+        "x": 40,
+        "y": 80
+      },
+      {
+        "id": "g",
+        "nombre": "Tierra",
+        "params": {},
+        "tipo": "tierra",
+        "x": 360,
+        "y": 320
+      },
+      {
+        "id": "inv",
+        "nombre": "Inversor conmutado",
+        "params": {},
+        "tipo": "inversor_conm",
+        "x": 540,
+        "y": 60
+      },
+      {
+        "id": "lf",
+        "nombre": "L carga",
+        "params": {
+          "L": 0.001,
+          "R": 0.0001
+        },
+        "tipo": "filtro_l",
+        "x": 720,
+        "y": 60
+      },
+      {
+        "id": "mod",
+        "nombre": "Moduladora",
+        "params": {
+          "M": 0.8,
+          "f": 50.0
+        },
+        "tipo": "moduladora3",
+        "x": 540,
+        "y": 260
+      },
+      {
+        "id": "n",
+        "nombre": "Neutro de la carga",
+        "params": {
+          "VLL": 0.0,
+          "f": 50.0
+        },
+        "tipo": "fuente_ac3",
+        "x": 1040,
+        "y": 60
+      },
+      {
+        "id": "o",
+        "nombre": "Tensión de bus",
+        "params": {
+          "n": 1
+        },
+        "tipo": "osciloscopio",
+        "x": 1040,
+        "y": 260
+      },
+      {
+        "id": "pwm",
+        "nombre": "SPWM",
+        "params": {
+          "fc": 5000.0
+        },
+        "tipo": "spwm",
+        "x": 700,
+        "y": 260
+      },
+      {
+        "id": "rc",
+        "nombre": "R carga",
+        "params": {
+          "R": 1.0
+        },
+        "tipo": "resistor3",
+        "x": 880,
+        "y": 60
+      },
+      {
+        "id": "vb",
+        "nombre": "V bus",
+        "params": {},
+        "tipo": "voltimetro",
+        "x": 360,
+        "y": 420
+      },
+      {
+        "id": "zs",
+        "nombre": "Z serie 10 mΩ",
+        "params": {
+          "R": 0.01
+        },
+        "tipo": "resistor",
+        "x": 200,
+        "y": 60
+      }
+    ],
+    "conexiones": [
+      {
+        "a": [
+          "g",
+          "t"
+        ],
+        "de": [
+          "cbus",
+          "n"
+        ]
+      },
+      {
+        "a": [
+          "inv",
+          "dc_n"
+        ],
+        "de": [
+          "cbus",
+          "n"
+        ]
+      },
+      {
+        "a": [
+          "vb",
+          "n"
+        ],
+        "de": [
+          "cbus",
+          "n"
+        ]
+      },
+      {
+        "a": [
+          "inv",
+          "dc_p"
+        ],
+        "de": [
+          "cbus",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "vb",
+          "p"
+        ],
+        "de": [
+          "cbus",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "g",
+          "t"
+        ],
+        "de": [
+          "fte",
+          "n"
+        ]
+      },
+      {
+        "a": [
+          "zs",
+          "p"
+        ],
+        "de": [
+          "fte",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "lf",
+          "a"
+        ],
+        "de": [
+          "inv",
+          "ac"
+        ]
+      },
+      {
+        "a": [
+          "rc",
+          "a"
+        ],
+        "de": [
+          "lf",
+          "b"
+        ]
+      },
+      {
+        "a": [
+          "pwm",
+          "m"
+        ],
+        "de": [
+          "mod",
+          "m"
+        ]
+      },
+      {
+        "a": [
+          "inv",
+          "s"
+        ],
+        "de": [
+          "pwm",
+          "s"
+        ]
+      },
+      {
+        "a": [
+          "n",
+          "a"
+        ],
+        "de": [
+          "rc",
+          "b"
+        ]
+      },
+      {
+        "a": [
+          "o",
+          "u1"
+        ],
+        "de": [
+          "vb",
+          "v"
+        ]
+      },
+      {
+        "a": [
+          "cbus",
+          "p"
+        ],
+        "de": [
+          "zs",
+          "n"
+        ]
+      }
+    ]
+  },
+  "solver": {
+    "metodo": "rk4",
+    "paso": 1e-06,
+    "t_fin": 0.04
+  }
+}
