@@ -1,0 +1,847 @@
+{
+  "formato": "heliora-diagrama/1",
+  "nombre": "cal_model_termico (Heliora)",
+  "sistema": {
+    "bloques": [
+      {
+        "id": "CE_amb",
+        "nombre": "",
+        "params": {
+          "T_amb": 32.219
+        },
+        "tipo": "ambiente",
+        "x": 920,
+        "y": 480
+      },
+      {
+        "id": "CE_cap",
+        "nombre": "",
+        "params": {
+          "C": 17538936.438894346,
+          "T0": 32.219
+        },
+        "tipo": "capacidad_termica",
+        "x": 740,
+        "y": 550
+      },
+      {
+        "id": "CE_log",
+        "nombre": "",
+        "params": {
+          "variable": "CE_Temp"
+        },
+        "tipo": "a_espacio",
+        "x": 840,
+        "y": 410
+      },
+      {
+        "id": "CE_q",
+        "nombre": "",
+        "params": {},
+        "tipo": "fuente_calor",
+        "x": 660,
+        "y": 480
+      },
+      {
+        "id": "CE_rth",
+        "nombre": "",
+        "params": {
+          "R": 0.0005394479979682231
+        },
+        "tipo": "resistencia_termica",
+        "x": 820,
+        "y": 480
+      },
+      {
+        "id": "CE_term",
+        "nombre": "",
+        "params": {},
+        "tipo": "termometro",
+        "x": 740,
+        "y": 410
+      },
+      {
+        "id": "PE_amb",
+        "nombre": "",
+        "params": {
+          "T_amb": 29.4412
+        },
+        "tipo": "ambiente",
+        "x": 920,
+        "y": 380
+      },
+      {
+        "id": "PE_cap",
+        "nombre": "",
+        "params": {
+          "C": 14638287.905846532,
+          "T0": 29.4412
+        },
+        "tipo": "capacidad_termica",
+        "x": 740,
+        "y": 450
+      },
+      {
+        "id": "PE_log",
+        "nombre": "",
+        "params": {
+          "variable": "PE_Temp"
+        },
+        "tipo": "a_espacio",
+        "x": 840,
+        "y": 310
+      },
+      {
+        "id": "PE_q",
+        "nombre": "",
+        "params": {},
+        "tipo": "fuente_calor",
+        "x": 660,
+        "y": 380
+      },
+      {
+        "id": "PE_rth",
+        "nombre": "",
+        "params": {
+          "R": 0.0005067495492716134
+        },
+        "tipo": "resistencia_termica",
+        "x": 820,
+        "y": 380
+      },
+      {
+        "id": "PE_term",
+        "nombre": "",
+        "params": {},
+        "tipo": "termometro",
+        "x": 740,
+        "y": 310
+      },
+      {
+        "id": "ce_frac",
+        "nombre": "",
+        "params": {
+          "k": 0.3
+        },
+        "tipo": "ganancia",
+        "x": 540,
+        "y": 470
+      },
+      {
+        "id": "derat",
+        "nombre": "",
+        "params": {
+          "k": 0.74815
+        },
+        "tipo": "ganancia",
+        "x": 100,
+        "y": 300
+      },
+      {
+        "id": "est_dt",
+        "nombre": "ΔTj",
+        "params": {
+          "signos": "+-"
+        },
+        "tipo": "suma",
+        "x": 1040,
+        "y": 820
+      },
+      {
+        "id": "est_e1",
+        "nombre": "Exportar Tj",
+        "params": {
+          "variable": "Tj_5min"
+        },
+        "tipo": "a_espacio",
+        "x": 1320,
+        "y": 820
+      },
+      {
+        "id": "est_e2",
+        "nombre": "Exportar ΔTj",
+        "params": {
+          "variable": "dTj_5min"
+        },
+        "tipo": "a_espacio",
+        "x": 1320,
+        "y": 900
+      },
+      {
+        "id": "est_m1",
+        "nombre": "Tj a 5 min",
+        "params": {
+          "Ts": 300.0
+        },
+        "tipo": "muestreo",
+        "x": 1180,
+        "y": 820
+      },
+      {
+        "id": "est_m2",
+        "nombre": "ΔTj a 5 min",
+        "params": {
+          "Ts": 300.0
+        },
+        "tipo": "muestreo",
+        "x": 1180,
+        "y": 900
+      },
+      {
+        "id": "est_q",
+        "nombre": "Pérdida del IGBT",
+        "params": {},
+        "tipo": "fuente_calor",
+        "x": 900,
+        "y": 620
+      },
+      {
+        "id": "est_tc",
+        "nombre": "T cápsula",
+        "params": {},
+        "tipo": "termometro",
+        "x": 1180,
+        "y": 730
+      },
+      {
+        "id": "est_tj",
+        "nombre": "Tj",
+        "params": {},
+        "tipo": "termometro",
+        "x": 900,
+        "y": 730
+      },
+      {
+        "id": "est_zoh",
+        "nombre": "P media (5 min)",
+        "params": {
+          "Ts": 300.0
+        },
+        "tipo": "retenedor_zoh",
+        "x": 760,
+        "y": 620
+      },
+      {
+        "id": "est_zth",
+        "nombre": "Foster unión-cápsula",
+        "params": {
+          "R": [
+            0.006,
+            0.008,
+            0.007,
+            0.004
+          ],
+          "modo": "foster",
+          "tau": [
+            0.001,
+            0.005,
+            0.015,
+            0.04
+          ]
+        },
+        "tipo": "red_termica_rc",
+        "x": 1040,
+        "y": 620
+      },
+      {
+        "id": "gnd",
+        "nombre": "",
+        "params": {},
+        "tipo": "tierra",
+        "x": 760,
+        "y": 420
+      },
+      {
+        "id": "irr",
+        "nombre": "",
+        "params": {
+          "variable": "irr_ts"
+        },
+        "tipo": "desde_espacio",
+        "x": 20,
+        "y": 300
+      },
+      {
+        "id": "pac",
+        "nombre": "",
+        "params": {
+          "k": 1.97
+        },
+        "tipo": "ganancia",
+        "x": 440,
+        "y": 150
+      },
+      {
+        "id": "pac_log",
+        "nombre": "",
+        "params": {
+          "variable": "Pac"
+        },
+        "tipo": "a_espacio",
+        "x": 540,
+        "y": 150
+      },
+      {
+        "id": "pdc",
+        "nombre": "",
+        "params": {},
+        "tipo": "producto",
+        "x": 360,
+        "y": 150
+      },
+      {
+        "id": "pe_frac",
+        "nombre": "",
+        "params": {
+          "k": 0.7
+        },
+        "tipo": "ganancia",
+        "x": 540,
+        "y": 380
+      },
+      {
+        "id": "pf",
+        "nombre": "",
+        "params": {
+          "c": 0.99
+        },
+        "tipo": "constante",
+        "x": 440,
+        "y": 300
+      },
+      {
+        "id": "pf_log",
+        "nombre": "",
+        "params": {
+          "variable": "PF1_2_3"
+        },
+        "tipo": "a_espacio",
+        "x": 540,
+        "y": 300
+      },
+      {
+        "id": "pigbt",
+        "nombre": "P_igbt = F_PE·P_loss/N_IGBT",
+        "params": {
+          "k": 0.05833333333333333
+        },
+        "tipo": "ganancia",
+        "x": 660,
+        "y": 560
+      },
+      {
+        "id": "ploss",
+        "nombre": "",
+        "params": {
+          "k": 0.03
+        },
+        "tipo": "ganancia",
+        "x": 440,
+        "y": 420
+      },
+      {
+        "id": "pvfun",
+        "nombre": "",
+        "params": {
+          "codigo": "Iph = 9.94 * (u[1] / 1000.0)\nvc = u[0] / 2016.0\nI = 134.0 * (Iph - 6.65e-11 * (math.exp(min(vc / 0.02569257912108585, 600.0)) - 1.0))\ny = max(I, 0.0)",
+          "n": 2
+        },
+        "tipo": "funcion_python",
+        "x": 60,
+        "y": 180
+      },
+      {
+        "id": "pvsrc",
+        "nombre": "",
+        "params": {},
+        "tipo": "fuente_i_ctrl",
+        "x": 250,
+        "y": 240
+      },
+      {
+        "id": "tcase",
+        "nombre": "Cápsula = PE_Temp",
+        "params": {},
+        "tipo": "fuente_temperatura",
+        "x": 1000,
+        "y": 600
+      },
+      {
+        "id": "vbus_m",
+        "nombre": "",
+        "params": {},
+        "tipo": "voltimetro",
+        "x": 150,
+        "y": 120
+      },
+      {
+        "id": "vdc_log",
+        "nombre": "",
+        "params": {
+          "variable": "Vdc_N01"
+        },
+        "tipo": "a_espacio",
+        "x": 260,
+        "y": 60
+      },
+      {
+        "id": "vsrc",
+        "nombre": "",
+        "params": {
+          "V": 1089.0185
+        },
+        "tipo": "fuente_dc",
+        "x": 660,
+        "y": 240
+      }
+    ],
+    "conexiones": [
+      {
+        "a": [
+          "CE_cap",
+          "p"
+        ],
+        "de": [
+          "CE_q",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "CE_amb",
+          "p"
+        ],
+        "de": [
+          "CE_rth",
+          "n"
+        ]
+      },
+      {
+        "a": [
+          "CE_cap",
+          "p"
+        ],
+        "de": [
+          "CE_rth",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "CE_log",
+          "u"
+        ],
+        "de": [
+          "CE_term",
+          "T"
+        ]
+      },
+      {
+        "a": [
+          "CE_cap",
+          "p"
+        ],
+        "de": [
+          "CE_term",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "PE_cap",
+          "p"
+        ],
+        "de": [
+          "PE_q",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "PE_amb",
+          "p"
+        ],
+        "de": [
+          "PE_rth",
+          "n"
+        ]
+      },
+      {
+        "a": [
+          "PE_cap",
+          "p"
+        ],
+        "de": [
+          "PE_rth",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "PE_log",
+          "u"
+        ],
+        "de": [
+          "PE_term",
+          "T"
+        ]
+      },
+      {
+        "a": [
+          "tcase",
+          "T"
+        ],
+        "de": [
+          "PE_term",
+          "T"
+        ]
+      },
+      {
+        "a": [
+          "PE_cap",
+          "p"
+        ],
+        "de": [
+          "PE_term",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "CE_q",
+          "Q"
+        ],
+        "de": [
+          "ce_frac",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "pvfun",
+          "u2"
+        ],
+        "de": [
+          "derat",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "est_m2",
+          "u"
+        ],
+        "de": [
+          "est_dt",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "est_e1",
+          "u"
+        ],
+        "de": [
+          "est_m1",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "est_e2",
+          "u"
+        ],
+        "de": [
+          "est_m2",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "est_zth",
+          "a"
+        ],
+        "de": [
+          "est_q",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "est_dt",
+          "u2"
+        ],
+        "de": [
+          "est_tc",
+          "T"
+        ]
+      },
+      {
+        "a": [
+          "est_dt",
+          "u1"
+        ],
+        "de": [
+          "est_tj",
+          "T"
+        ]
+      },
+      {
+        "a": [
+          "est_m1",
+          "u"
+        ],
+        "de": [
+          "est_tj",
+          "T"
+        ]
+      },
+      {
+        "a": [
+          "est_q",
+          "Q"
+        ],
+        "de": [
+          "est_zoh",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "est_tj",
+          "p"
+        ],
+        "de": [
+          "est_zth",
+          "a"
+        ]
+      },
+      {
+        "a": [
+          "tcase",
+          "p"
+        ],
+        "de": [
+          "est_zth",
+          "b"
+        ]
+      },
+      {
+        "a": [
+          "derat",
+          "u"
+        ],
+        "de": [
+          "irr",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "pac_log",
+          "u"
+        ],
+        "de": [
+          "pac",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "pac",
+          "u"
+        ],
+        "de": [
+          "pdc",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "ploss",
+          "u"
+        ],
+        "de": [
+          "pdc",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "PE_q",
+          "Q"
+        ],
+        "de": [
+          "pe_frac",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "pf_log",
+          "u"
+        ],
+        "de": [
+          "pf",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "est_zoh",
+          "u"
+        ],
+        "de": [
+          "pigbt",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "ce_frac",
+          "u"
+        ],
+        "de": [
+          "ploss",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "pe_frac",
+          "u"
+        ],
+        "de": [
+          "ploss",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "pigbt",
+          "u"
+        ],
+        "de": [
+          "ploss",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "pdc",
+          "u2"
+        ],
+        "de": [
+          "pvfun",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "pvsrc",
+          "i"
+        ],
+        "de": [
+          "pvfun",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "vsrc",
+          "p"
+        ],
+        "de": [
+          "pvsrc",
+          "n"
+        ]
+      },
+      {
+        "a": [
+          "gnd",
+          "t"
+        ],
+        "de": [
+          "pvsrc",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "est_tc",
+          "p"
+        ],
+        "de": [
+          "tcase",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "gnd",
+          "t"
+        ],
+        "de": [
+          "vbus_m",
+          "n"
+        ]
+      },
+      {
+        "a": [
+          "vsrc",
+          "p"
+        ],
+        "de": [
+          "vbus_m",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "pdc",
+          "u1"
+        ],
+        "de": [
+          "vbus_m",
+          "v"
+        ]
+      },
+      {
+        "a": [
+          "pvfun",
+          "u1"
+        ],
+        "de": [
+          "vbus_m",
+          "v"
+        ]
+      },
+      {
+        "a": [
+          "vdc_log",
+          "u"
+        ],
+        "de": [
+          "vbus_m",
+          "v"
+        ]
+      },
+      {
+        "a": [
+          "gnd",
+          "t"
+        ],
+        "de": [
+          "vsrc",
+          "n"
+        ]
+      }
+    ]
+  },
+  "solver": {
+    "atol": 1e-06,
+    "metodo": "bdf",
+    "rtol": 1e-07,
+    "t_fin": 3600.0
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "parametros": {
+    "V_fuente": 1100.0,
+    "Z_serie": 0.01,
+    "ESR0": 0.001,
+    "C0": 0.025,
+    "m": 0.8,
+    "f_red": 50.0,
+    "f_sw": 5000.0,
+    "R_carga": 1.0,
+    "L_carga": 0.001,
+    "paso": 1e-06,
+    "t_fin": 0.04
+  },
+  "filas": [
+    {
+      "a": 0.0,
+      "ESR": 0.001,
+      "C": 0.025,
+      "V_media": 1097.6203219868441,
+      "rizado_pp": 0.8316827870969519,
+      "rizado_rms": 0.1940237158335421,
+      "avisos": [],
+      "segundos": 8.108932600007392
+    },
+    {
+      "a": 0.25,
+      "ESR": 0.00125,
+      "C": 0.02375,
+      "V_media": 1097.6203994615169,
+      "rizado_pp": 0.9206743182360242,
+      "rizado_rms": 0.22610295079322798,
+      "avisos": [],
+      "segundos": 8.254462599987164
+    },
+    {
+      "a": 0.5,
+      "ESR": 0.0015,
+      "C": 0.022500000000000003,
+      "V_media": 1097.6204736368243,
+      "rizado_pp": 1.0076443167290563,
+      "rizado_rms": 0.25804708470931476,
+      "avisos": [],
+      "segundos": 8.497160500031896
+    },
+    {
+      "a": 0.75,
+      "ESR": 0.00175,
+      "C": 0.02125,
+      "V_media": 1097.6205447400623,
+      "rizado_pp": 1.093005418691746,
+      "rizado_rms": 0.2894700027140879,
+      "avisos": [],
+      "segundos": 8.165476499998476
+    },
+    {
+      "a": 1.0,
+      "ESR": 0.002,
+      "C": 0.020000000000000004,
+      "V_media": 1097.6206129848285,
+      "rizado_pp": 1.1772059641725718,
+      "rizado_rms": 0.32020211523894515,
+      "avisos": [],
+      "segundos": 7.784107199986465
+    }
+  ],
+  "comprobaciones": [
+    {
+      "nombre": "El rizado pico a pico crece de forma monótona con a",
+      "ok": true,
+      "detalle": "0.8317 → 1.1772 V"
+    },
+    {
+      "nombre": "El rizado RMS crece de forma monótona con a",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "nombre": "a=0.25: tensión media igual a la del condensador nuevo",
+      "ok": true,
+      "detalle": "Heliora 1097.62 V | esperado 1097.62 V | error 0.0000 % (tol 0.01 %)"
+    },
+    {
+      "nombre": "a=0.5: tensión media igual a la del condensador nuevo",
+      "ok": true,
+      "detalle": "Heliora 1097.62 V | esperado 1097.62 V | error 0.0000 % (tol 0.01 %)"
+    },
+    {
+      "nombre": "a=0.75: tensión media igual a la del condensador nuevo",
+      "ok": true,
+      "detalle": "Heliora 1097.62 V | esperado 1097.62 V | error 0.0000 % (tol 0.01 %)"
+    },
+    {
+      "nombre": "a=1: tensión media igual a la del condensador nuevo",
+      "ok": true,
+      "detalle": "Heliora 1097.62 V | esperado 1097.62 V | error 0.0000 % (tol 0.01 %)"
+    }
+  ],
+  "ok": true
+}

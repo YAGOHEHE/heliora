@@ -1,0 +1,189 @@
+{
+  "parametros": {
+    "T_case": 45.0,
+    "Ts": 300.0,
+    "Rth0": [
+      0.006,
+      0.008,
+      0.007,
+      0.004
+    ],
+    "tau0": [
+      0.001,
+      0.005,
+      0.015,
+      0.04
+    ],
+    "N_IGBT": 12
+  },
+  "parte_A": [
+    {
+      "a": 0.0,
+      "P_igbt": 2139.1945355466987,
+      "Tj_5min": 98.47986338866247,
+      "dTj_5min": 53.47986338866246,
+      "Tj_formula": 98.47986338866747,
+      "Tj_conmutado": 98.31166524128093,
+      "n_muestras": 491
+    },
+    {
+      "a": 0.25,
+      "P_igbt": 2271.2597948490247,
+      "Tj_5min": 108.87918173012258,
+      "dTj_5min": 63.87918173012259,
+      "Tj_formula": 108.87918173012882,
+      "Tj_conmutado": 108.89723997430063,
+      "n_muestras": 581
+    },
+    {
+      "a": 0.5,
+      "P_igbt": 2407.438905417762,
+      "Tj_5min": 120.23246579429755,
+      "dTj_5min": 75.23246579429755,
+      "Tj_formula": 120.23246579430506,
+      "Tj_conmutado": 120.00782240383542,
+      "n_muestras": 490
+    },
+    {
+      "a": 0.75,
+      "P_igbt": 2554.789233132433,
+      "Tj_5min": 132.8208798889183,
+      "dTj_5min": 87.82087988891831,
+      "Tj_formula": 132.82087988892738,
+      "Tj_conmutado": 132.56272278967973,
+      "n_muestras": 495
+    },
+    {
+      "a": 1.0,
+      "P_igbt": 2713.4609878560377,
+      "Tj_5min": 146.75478704459059,
+      "dTj_5min": 101.75478704459059,
+      "Tj_formula": 146.75478704460141,
+      "Tj_conmutado": 146.59550627676043,
+      "n_muestras": 495
+    }
+  ],
+  "parte_B": {
+    "perfil_W": [
+      800.0,
+      1200.0,
+      1600.0,
+      2000.0,
+      1500.0,
+      900.0,
+      400.0,
+      1100.0
+    ],
+    "peor_error_rel": 5.036032476069199e-14
+  },
+  "parte_C": {
+    "salidas": {
+      "Vdc_N01": 1089.0185,
+      "Pac": 2112018.457013998,
+      "PE_Temp": 33.827744595290106,
+      "CE_Temp": 33.86624127322648,
+      "PF1_2_3": 0.99
+    },
+    "P_loss": 32162.717619502513,
+    "P_igbt": 1876.158527804313,
+    "Tj_1h": 80.73170779039387
+  },
+  "comprobaciones": [
+    {
+      "nombre": "A a=0: Tj a 5 min frente a T_case + P·ΣRth",
+      "ok": true,
+      "detalle": "Heliora 98.4799 °C | esperado 98.4799 °C | error 0.0000 % (tol 1 %)"
+    },
+    {
+      "nombre": "A a=0: Tj a 5 min frente al Tj medio del banco conmutado",
+      "ok": true,
+      "detalle": "Heliora 98.4799 °C | esperado 98.3117 °C | error 0.1711 % (tol 1 %)"
+    },
+    {
+      "nombre": "A a=0.25: Tj a 5 min frente a T_case + P·ΣRth",
+      "ok": true,
+      "detalle": "Heliora 108.879 °C | esperado 108.879 °C | error 0.0000 % (tol 1 %)"
+    },
+    {
+      "nombre": "A a=0.25: Tj a 5 min frente al Tj medio del banco conmutado",
+      "ok": true,
+      "detalle": "Heliora 108.879 °C | esperado 108.897 °C | error 0.0166 % (tol 1 %)"
+    },
+    {
+      "nombre": "A a=0.5: Tj a 5 min frente a T_case + P·ΣRth",
+      "ok": true,
+      "detalle": "Heliora 120.232 °C | esperado 120.232 °C | error 0.0000 % (tol 1 %)"
+    },
+    {
+      "nombre": "A a=0.5: Tj a 5 min frente al Tj medio del banco conmutado",
+      "ok": true,
+      "detalle": "Heliora 120.232 °C | esperado 120.008 °C | error 0.1872 % (tol 1 %)"
+    },
+    {
+      "nombre": "A a=0.75: Tj a 5 min frente a T_case + P·ΣRth",
+      "ok": true,
+      "detalle": "Heliora 132.821 °C | esperado 132.821 °C | error 0.0000 % (tol 1 %)"
+    },
+    {
+      "nombre": "A a=0.75: Tj a 5 min frente al Tj medio del banco conmutado",
+      "ok": true,
+      "detalle": "Heliora 132.821 °C | esperado 132.563 °C | error 0.1947 % (tol 1 %)"
+    },
+    {
+      "nombre": "A a=1: Tj a 5 min frente a T_case + P·ΣRth",
+      "ok": true,
+      "detalle": "Heliora 146.755 °C | esperado 146.755 °C | error 0.0000 % (tol 1 %)"
+    },
+    {
+      "nombre": "A a=1: Tj a 5 min frente al Tj medio del banco conmutado",
+      "ok": true,
+      "detalle": "Heliora 146.755 °C | esperado 146.596 °C | error 0.1087 % (tol 1 %)"
+    },
+    {
+      "nombre": "A: Tj a 5 min crece de forma monótona con a",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "nombre": "A: Tj a 5 min cruza la alarma de 125 °C",
+      "ok": true,
+      "detalle": "98.5 → 146.8 °C"
+    },
+    {
+      "nombre": "B: cada muestra de 5 min = T_case + P(ventana anterior)·ΣRth (error <= 1 %)",
+      "ok": true,
+      "detalle": "peor error 5.57e-12 %"
+    },
+    {
+      "nombre": "C: Vdc_N01 igual al cal_model de Simulink",
+      "ok": true,
+      "detalle": "Heliora 1089.02  | esperado 1089.02  | error 0.0000 % (tol 1 %)"
+    },
+    {
+      "nombre": "C: Pac igual al cal_model de Simulink",
+      "ok": true,
+      "detalle": "Heliora 2.11202e+06  | esperado 2.11202e+06  | error 0.0001 % (tol 1 %)"
+    },
+    {
+      "nombre": "C: PE_Temp igual al cal_model de Simulink",
+      "ok": true,
+      "detalle": "Heliora 33.8277  | esperado 33.8283  | error 0.0016 % (tol 1 %)"
+    },
+    {
+      "nombre": "C: CE_Temp igual al cal_model de Simulink",
+      "ok": true,
+      "detalle": "Heliora 33.8662  | esperado 33.8664  | error 0.0005 % (tol 1 %)"
+    },
+    {
+      "nombre": "C: PF1_2_3 igual al cal_model de Simulink",
+      "ok": true,
+      "detalle": "Heliora 0.99  | esperado 0.99  | error 0.0000 % (tol 1 %)"
+    },
+    {
+      "nombre": "C: Tj a 5 min = PE_Temp + P_igbt·ΣRth en cada muestra (error <= 1 %)",
+      "ok": true,
+      "detalle": "peor error 5.04e-12 %"
+    }
+  ],
+  "ok": true
+}

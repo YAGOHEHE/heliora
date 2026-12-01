@@ -1,0 +1,175 @@
+{
+  "parametros": {
+    "VBUS": 1089.0,
+    "T_case": 45.0,
+    "Vce0": 0.8,
+    "Rth0": [
+      0.006,
+      0.008,
+      0.007,
+      0.004
+    ],
+    "tau0": [
+      0.001,
+      0.005,
+      0.015,
+      0.04
+    ],
+    "f_sw": 2000.0,
+    "D": 0.5,
+    "R_carga": 0.544,
+    "L_carga": 0.005,
+    "paso": 5e-06,
+    "t_fin": 0.5
+  },
+  "filas": [
+    {
+      "a": 0.0,
+      "Vce0": 0.8,
+      "Rth_suma": 0.025,
+      "P_igbt": 2139.1945355466987,
+      "P_cond": 1257.5641249448086,
+      "Vce_sat": 2.5235735534939616,
+      "I_on": 996.6439995104341,
+      "Tj_medio": 98.31166524128093,
+      "Tj_max": 99.13076324304835,
+      "Tj_formula": 98.47986338866747,
+      "deriva_Tj_media_50ms": 0.0003043764616137423,
+      "avisos": [],
+      "segundos": 20.393260900047608
+    },
+    {
+      "a": 0.25,
+      "Vce0": 0.9,
+      "Rth_suma": 0.028125,
+      "P_igbt": 2271.2597948490247,
+      "P_cond": 1359.3063476062957,
+      "Vce_sat": 2.7282399966625364,
+      "I_on": 996.4560780910258,
+      "Tj_medio": 108.89723997430063,
+      "Tj_max": 109.77815648742344,
+      "Tj_formula": 108.87918173012882,
+      "deriva_Tj_media_50ms": 0.0011777206725298583,
+      "avisos": [],
+      "segundos": 25.92022630001884
+    },
+    {
+      "a": 0.5,
+      "Vce0": 1.0,
+      "Rth_suma": 0.03125,
+      "P_igbt": 2407.438905417762,
+      "P_cond": 1463.7134605612937,
+      "Vce_sat": 2.9383909939482824,
+      "I_on": 996.2631198654134,
+      "Tj_medio": 120.00782240383542,
+      "Tj_max": 120.94486458364025,
+      "Tj_formula": 120.23246579430506,
+      "deriva_Tj_media_50ms": 0.0034297536720657718,
+      "avisos": [],
+      "segundos": 22.78039670002181
+    },
+    {
+      "a": 0.75,
+      "Vce0": 1.1,
+      "Rth_suma": 0.034375,
+      "P_igbt": 2554.789233132433,
+      "P_cond": 1575.106215312744,
+      "Vce_sat": 3.1626740284834116,
+      "I_on": 996.0571886879198,
+      "Tj_medio": 132.56272278967973,
+      "Tj_max": 133.56502927681797,
+      "Tj_formula": 132.82087988892738,
+      "deriva_Tj_media_50ms": 0.008546630562847213,
+      "avisos": [],
+      "segundos": 27.00995049998164
+    },
+    {
+      "a": 1.0,
+      "Vce0": 1.2000000000000002,
+      "Rth_suma": 0.037500000000000006,
+      "P_igbt": 2713.4609878560377,
+      "P_cond": 1693.6123469763697,
+      "Vce_sat": 3.4013487975150087,
+      "I_on": 995.8380507688859,
+      "Tj_medio": 146.59550627676043,
+      "Tj_max": 147.66675941901434,
+      "Tj_formula": 146.75478704460141,
+      "deriva_Tj_media_50ms": 0.018923196006312537,
+      "avisos": [],
+      "segundos": 26.932474700035527
+    }
+  ],
+  "comprobaciones": [
+    {
+      "nombre": "Vce(sat) crece de forma monótona con a",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "nombre": "Las pérdidas crecen de forma monótona con a",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "nombre": "Tj crece de forma monótona con a",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "nombre": "Tj cruza la alarma de 125 °C dentro del barrido",
+      "ok": true,
+      "detalle": "Tj(a=0) = 98.3 °C, Tj(a=1) = 146.6 °C"
+    },
+    {
+      "nombre": "a=0: Tj medio frente a T_case + P·ΣRth",
+      "ok": true,
+      "detalle": "Heliora 98.3117 °C | esperado 98.4799 °C | error 0.1708 % (tol 1 %)"
+    },
+    {
+      "nombre": "a=0: régimen alcanzado (la media de Tj cambia < 0.1 K entre las dos últimas ventanas de 50 ms)",
+      "ok": true,
+      "detalle": "+0.0003 K"
+    },
+    {
+      "nombre": "a=0.25: Tj medio frente a T_case + P·ΣRth",
+      "ok": true,
+      "detalle": "Heliora 108.897 °C | esperado 108.879 °C | error 0.0166 % (tol 1 %)"
+    },
+    {
+      "nombre": "a=0.25: régimen alcanzado (la media de Tj cambia < 0.1 K entre las dos últimas ventanas de 50 ms)",
+      "ok": true,
+      "detalle": "+0.0012 K"
+    },
+    {
+      "nombre": "a=0.5: Tj medio frente a T_case + P·ΣRth",
+      "ok": true,
+      "detalle": "Heliora 120.008 °C | esperado 120.232 °C | error 0.1868 % (tol 1 %)"
+    },
+    {
+      "nombre": "a=0.5: régimen alcanzado (la media de Tj cambia < 0.1 K entre las dos últimas ventanas de 50 ms)",
+      "ok": true,
+      "detalle": "+0.0034 K"
+    },
+    {
+      "nombre": "a=0.75: Tj medio frente a T_case + P·ΣRth",
+      "ok": true,
+      "detalle": "Heliora 132.563 °C | esperado 132.821 °C | error 0.1944 % (tol 1 %)"
+    },
+    {
+      "nombre": "a=0.75: régimen alcanzado (la media de Tj cambia < 0.1 K entre las dos últimas ventanas de 50 ms)",
+      "ok": true,
+      "detalle": "+0.0085 K"
+    },
+    {
+      "nombre": "a=1: Tj medio frente a T_case + P·ΣRth",
+      "ok": true,
+      "detalle": "Heliora 146.596 °C | esperado 146.755 °C | error 0.1085 % (tol 1 %)"
+    },
+    {
+      "nombre": "a=1: régimen alcanzado (la media de Tj cambia < 0.1 K entre las dos últimas ventanas de 50 ms)",
+      "ok": true,
+      "detalle": "+0.0189 K"
+    }
+  ],
+  "ok": true
+}

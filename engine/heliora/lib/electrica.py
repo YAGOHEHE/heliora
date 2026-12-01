@@ -71,14 +71,24 @@ class Inductor(Elemento):
 
 @registrar
 class Capacitor(Elemento):
-    """Capacidad.   C·dv/dt = i,   v(0) = v0.
+    """Capacidad con resistencia serie equivalente opcional.
 
-    Es una fuente de tensión de valor igual a su estado.
+    C·dv_C/dt = i,   v_p - v_n = v_C + ESR·i,   v_C(0) = v0
+
+    Es una fuente de tensión de valor igual a su estado (v_C); el ESR va en la ecuación de la misma
+    rama, sin nodo interno. Con ESR = 0 es la capacidad ideal. El rizado de tensión en bornes crece
+    con el ESR, mientras que la tensión media no depende de él (la corriente media es nula en régimen).
     """
     tipo = "capacitor"; nombre = "Capacidad C"; categoria = "Eléctrica · Pasivos"
-    parametros = [P("C", "Capacidad", 1e-6, "F"), P("v0", "Tensión inicial", 0.0, "V")]
+    parametros = [P("C", "Capacidad", 1e-6, "F"), P("v0", "Tensión inicial", 0.0, "V"),
+                  P("ESR", "Resistencia serie equivalente", 0.0, "Ω")]
     puertos_e = ["p", "n"]
     n_ramas = 1
+
+    @override
+    def preparar(self):
+        if float(self.p["ESR"]) < 0.0:
+            raise ValueError(f"Bloque «{self.etiqueta}»: el ESR no puede ser negativo")
 
     @override
     def n_estados(self):
@@ -95,7 +105,12 @@ class Capacitor(Elemento):
 
     @override
     def estampar_fijo(self, S):
-        S.rama_tension(self.ramas[0], self.n["p"], self.n["n"])
+        k = self.ramas[0]
+        S.rama_tension(k, self.n["p"], self.n["n"])
+        esr = float(self.p["ESR"])
+        if esr > 0.0:
+            # v_p - v_n - ESR·i = v_C: en modo DAE la misma fila reconstruye v_C a partir de z
+            S.M[k, k] -= esr
 
     @override
     def rhs(self, b, t, x, u):
@@ -736,9 +751,18 @@ class IGBT(UnionesTermicas, _Interruptor, _ParametrosIGBT):
     Modelo de conducción de `DispositivoIGBT`. Salidas: corriente i, energías acumuladas E_cond y
     E_sw [J] (la pérdida media es ΔE/Δt) y temperaturas de unión Tj (IGBT) y Tj_d (diodo) [°C].
 
+    Energía por evento de conmutación, con la tensión bloqueada del lado apagado del evento (la misma
+    regla que `_Ramas` con la tensión de bus):
+        encendido del IGBT      E_on ·(|i_después|/I_ref)^k_i·(|v_antes|/V_ref)
+        apagado del IGBT        E_off·(|i_antes|/I_ref)^k_i·(|v_después|/V_ref)
+        recuperación del diodo  E_rr ·(|i_antes|/I_ref)^k_i·(|v_después|/V_ref)
+    «antes» es el instante del evento con el estado previo y «después», la red ya resuelta con el
+    estado nuevo. Un relevo entre IGBT y diodo (conmutación a tensión casi nula) apenas suma energía.
+    El estado que se fija en el instante inicial no es una conmutación: no suma energía.
+
     Puerto térmico opcional «th» (cápsula): si se conecta, cada unión tiene su red Foster unión-
-    cápsula, recibe su energía de pérdidas (conducción v·i del dispositivo que conduce; E_off en el
-    IGBT, E_rr en el diodo) y sus parámetros siguen a su temperatura:
+    cápsula, recibe su energía de pérdidas (conducción v·i del dispositivo que conduce; E_on y E_off
+    en el IGBT, E_rr en el diodo) y sus parámetros siguen a su temperatura:
         V_ce0(Tj) = V_ce0 + a_V·ΔT,  R_on(Tj) = R_on·(1 + a_R·ΔT),  ídem V_f y R_d,
         E(Tj) = E_ref·(|i|/I_ref)^k_i·(V/V_ref)·(1 + a_E·ΔT),          ΔT = Tj - T_ref.
     Sin puerto térmico se comporta como antes, a T_ref.
@@ -755,6 +779,9 @@ class IGBT(UnionesTermicas, _Interruptor, _ParametrosIGBT):
         self.d = None
         self.Ec = self.Es = 0.0
         self.t_ant = 0.0
+        # (estado, |v_ce|, |i|) en la primera revisión de compuertas del paso en curso
+        self.previo = None
+        self.arranque = True
         self.preparar_uniones(["q", "d"])
 
     @override
@@ -763,6 +790,8 @@ class IGBT(UnionesTermicas, _Interruptor, _ParametrosIGBT):
         self.d = DispositivoIGBT(self.n["c"], self.n["e"], float(p["Ron"]), float(p["Vce0"]), float(p["Rd"]), float(p["Vf"]))
         self.Ec = self.Es = 0.0
         self.t_ant = 0.0
+        self.previo = None
+        self.arranque = True
         self.reiniciar_uniones()
 
     def _dev(self):
@@ -796,24 +825,27 @@ class IGBT(UnionesTermicas, _Interruptor, _ParametrosIGBT):
     def actualizar(self, z, t, x, u):
         d = self._dev()
         d.g = float(u[0]) >= 0.5
-        i0 = d.corriente(z)
-        v0 = abs(z[d.c] - z[d.e])
-        st0 = d.st
-        c = d.revisar(z)
-        if c:
-            p = self.p
-            if self.termico:
-                # Unión 0: IGBT (E_off); unión 1: diodo (E_rr)
-                for nombre, desde, j in (("Eoff", 1, 0), ("Err", 2, 1)):
-                    if st0 == desde and d.st == 0:
-                        e = float(p[nombre]) * self.factor_energia(j, abs(i0) / float(p["Iref"])) * v0 / float(p["Vref"])
-                        self.Es += e
-                        self.E_union[j] += e
-            elif st0 == 1 and d.st == 0:
-                self.Es += float(p["Eoff"]) * abs(i0) / float(p["Iref"]) * v0 / float(p["Vref"])
-            elif st0 == 2 and d.st == 0:
-                self.Es += float(p["Err"]) * abs(i0) / float(p["Iref"]) * v0 / float(p["Vref"])
-        return c
+        # La primera revisión del paso ve la red con el estado de todos los elementos antes del evento;
+        # las siguientes pueden ver estados intermedios (por ejemplo, un IGBT ya encendido frente al
+        # diodo que aún conduce), que no son la corriente conmutada ni la tensión bloqueada.
+        if self.previo is None:
+            self.previo = (d.st, abs(z[d.c] - z[d.e]), abs(d.corriente(z)))
+        return d.revisar(z)
+
+    def _conmutacion(self, nombre, union, i, v):
+        """Suma la energía de un evento a E_sw y, con puerto térmico, a su unión (0: IGBT, 1: diodo).
+
+        Args:
+            nombre: parámetro de energía de referencia («Eon», «Eoff» o «Err»).
+            union: índice de la unión que recibe el calor.
+            i: corriente conmutada, en A (valor absoluto).
+            v: tensión bloqueada, en V (valor absoluto).
+        """
+        p = self.p
+        e = float(p[nombre]) * self.factor_energia(union, i / float(p["Iref"])) * v / float(p["Vref"])
+        self.Es += e
+        if self.termico:
+            self.E_union[union] += e
 
     def potencia_conduccion(self, z):
         """Devuelve las pérdidas de conducción (W) del IGBT y del diodo, en ese orden."""
@@ -830,6 +862,20 @@ class IGBT(UnionesTermicas, _Interruptor, _ParametrosIGBT):
         self.t_ant = t
         if d.st:
             self.Ec += (z[d.c] - z[d.e]) * d.corriente(z) * dt
+        if self.previo is not None:
+            st0, v_antes, i_antes = self.previo
+            self.previo = None
+            # En el primer paso la red parte con todo abierto (con la corriente inicial de las bobinas
+            # forzada sobre los interruptores): su tensión no es una tensión bloqueada real
+            if d.st != st0 and not self.arranque:
+                v_despues, i_despues = abs(z[d.c] - z[d.e]), abs(d.corriente(z))
+                if d.st == 1:
+                    self._conmutacion("Eon", 0, i_despues, v_antes)
+                elif st0 == 1:
+                    self._conmutacion("Eoff", 0, i_antes, v_despues)
+                elif st0 == 2:
+                    self._conmutacion("Err", 1, i_antes, v_despues)
+        self.arranque = False
         return self.revisar_temperaturas(z, lambda Tj: aplicar_temperatura_igbt(self, d, Tj[0], Tj[1]))
 
     @override

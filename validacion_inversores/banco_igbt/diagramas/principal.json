@@ -1,0 +1,306 @@
+{
+  "formato": "heliora-diagrama/1",
+  "nombre": "Banco IGBT envejecido (a = 0)",
+  "sistema": {
+    "bloques": [
+      {
+        "id": "L",
+        "nombre": "L carga",
+        "params": {
+          "L": 0.005,
+          "i0": 1000.9191176470588
+        },
+        "tipo": "inductor",
+        "x": 420,
+        "y": 60
+      },
+      {
+        "id": "R",
+        "nombre": "R carga",
+        "params": {
+          "R": 0.544
+        },
+        "tipo": "resistor",
+        "x": 600,
+        "y": 60
+      },
+      {
+        "id": "bus",
+        "nombre": "Bus DC 1089 V",
+        "params": {
+          "V": 1089.0
+        },
+        "tipo": "fuente_dc",
+        "x": 40,
+        "y": 80
+      },
+      {
+        "id": "caps",
+        "nombre": "Cápsula a 45 °C",
+        "params": {
+          "T_amb": 45.0
+        },
+        "tipo": "ambiente",
+        "x": 220,
+        "y": 420
+      },
+      {
+        "id": "d",
+        "nombre": "Ciclo de trabajo",
+        "params": {
+          "c": 0.5
+        },
+        "tipo": "constante",
+        "x": 40,
+        "y": 220
+      },
+      {
+        "id": "dl",
+        "nombre": "Diodo libre",
+        "params": {
+          "Ron": 0.001,
+          "Vf": 0.9
+        },
+        "tipo": "diodo",
+        "x": 380,
+        "y": 200
+      },
+      {
+        "id": "g",
+        "nombre": "Tierra",
+        "params": {},
+        "tipo": "tierra",
+        "x": 380,
+        "y": 320
+      },
+      {
+        "id": "o",
+        "nombre": "IGBT: i, V_ce, Tj, E_cond, E_sw",
+        "params": {
+          "n": 5
+        },
+        "tipo": "osciloscopio",
+        "x": 800,
+        "y": 80
+      },
+      {
+        "id": "pwm",
+        "nombre": "PWM",
+        "params": {
+          "fc": 2000.0,
+          "modo": "bajada"
+        },
+        "tipo": "pwm",
+        "x": 200,
+        "y": 220
+      },
+      {
+        "id": "q",
+        "nombre": "IGBT",
+        "params": {
+          "Rth_q": [
+            0.006,
+            0.008,
+            0.007,
+            0.004
+          ],
+          "Vce0": 0.8,
+          "tau_q": [
+            0.001,
+            0.005,
+            0.015,
+            0.04
+          ]
+        },
+        "tipo": "igbt",
+        "x": 220,
+        "y": 60
+      },
+      {
+        "id": "vce",
+        "nombre": "V_ce",
+        "params": {},
+        "tipo": "voltimetro",
+        "x": 380,
+        "y": 420
+      }
+    ],
+    "conexiones": [
+      {
+        "a": [
+          "R",
+          "p"
+        ],
+        "de": [
+          "L",
+          "n"
+        ]
+      },
+      {
+        "a": [
+          "g",
+          "t"
+        ],
+        "de": [
+          "R",
+          "n"
+        ]
+      },
+      {
+        "a": [
+          "g",
+          "t"
+        ],
+        "de": [
+          "bus",
+          "n"
+        ]
+      },
+      {
+        "a": [
+          "q",
+          "c"
+        ],
+        "de": [
+          "bus",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "pwm",
+          "d"
+        ],
+        "de": [
+          "d",
+          "y"
+        ]
+      },
+      {
+        "a": [
+          "q",
+          "e"
+        ],
+        "de": [
+          "dl",
+          "n"
+        ]
+      },
+      {
+        "a": [
+          "g",
+          "t"
+        ],
+        "de": [
+          "dl",
+          "p"
+        ]
+      },
+      {
+        "a": [
+          "q",
+          "g"
+        ],
+        "de": [
+          "pwm",
+          "g"
+        ]
+      },
+      {
+        "a": [
+          "o",
+          "u4"
+        ],
+        "de": [
+          "q",
+          "E_cond"
+        ]
+      },
+      {
+        "a": [
+          "o",
+          "u5"
+        ],
+        "de": [
+          "q",
+          "E_sw"
+        ]
+      },
+      {
+        "a": [
+          "o",
+          "u3"
+        ],
+        "de": [
+          "q",
+          "Tj"
+        ]
+      },
+      {
+        "a": [
+          "vce",
+          "p"
+        ],
+        "de": [
+          "q",
+          "c"
+        ]
+      },
+      {
+        "a": [
+          "L",
+          "p"
+        ],
+        "de": [
+          "q",
+          "e"
+        ]
+      },
+      {
+        "a": [
+          "vce",
+          "n"
+        ],
+        "de": [
+          "q",
+          "e"
+        ]
+      },
+      {
+        "a": [
+          "o",
+          "u1"
+        ],
+        "de": [
+          "q",
+          "i"
+        ]
+      },
+      {
+        "a": [
+          "caps",
+          "p"
+        ],
+        "de": [
+          "q",
+          "th"
+        ]
+      },
+      {
+        "a": [
+          "o",
+          "u2"
+        ],
+        "de": [
+          "vce",
+          "v"
+        ]
+      }
+    ]
+  },
+  "solver": {
+    "metodo": "rk4",
+    "paso": 5e-06,
+    "t_fin": 0.5
+  }
+}
