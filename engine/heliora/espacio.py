@@ -4,6 +4,7 @@ from __future__ import annotations
 import ast
 import contextlib
 import io
+import os
 import sys
 import traceback
 
@@ -206,6 +207,7 @@ class Espacio:
 
     def __init__(self):
         self.g = Graficas()
+        self.matlab = None
         self.reiniciar()
 
     def reiniciar(self):
@@ -350,13 +352,50 @@ class Espacio:
             self.ns["ans"] = resultado
         return {"salida": texto, "resultado": repr_res, "error": error, "figuras": self.g.figuras, "variables": self.variables()}
 
-    def evaluar(self, codigo):
-        """Ejecuta el código en modo interactivo y devuelve el valor de la última expresión."""
+    def evaluar(self, codigo, lenguaje="python"):
+        """Ejecuta el código en modo interactivo; en Python devuelve además el valor de la última expresión."""
+        if lenguaje == "matlab":
+            return self._ejecutar_matlab(codigo)
         return self._ejecutar(codigo, True)
 
-    def ejecutar_script(self, codigo, ruta=None):
-        """Ejecuta el código completo sin evaluar la última expresión, como `__main__` y con `__file__` igual a `ruta`."""
+    def ejecutar_script(self, codigo, ruta=None, lenguaje=None):
+        """Ejecuta un script completo; sin `lenguaje`, un archivo `.m` se ejecuta como MATLAB.
+
+        En Python el script corre como `__main__`, con `__file__` igual a `ruta` y sin evaluar la última
+        expresión.
+        """
+        if lenguaje is None:
+            lenguaje = "matlab" if ruta and str(ruta).lower().endswith(".m") else "python"
+        if lenguaje == "matlab":
+            return self._ejecutar_matlab(codigo, ruta)
         return self._ejecutar(codigo, False, ruta)
+
+    def _ejecutar_matlab(self, codigo, ruta=None):
+        """Ejecuta código MATLAB sobre el mismo espacio de nombres que la consola de Python.
+
+        Los archivos `.m` se buscan en la carpeta del script. Las variables asignadas antes de un error
+        se conservan, igual que en Python.
+        """
+        from .matlab.contexto import ctx
+        from .matlab.interprete import ErrorMatlab, Interprete
+
+        carpetas = [os.path.dirname(os.path.abspath(ruta))] if ruta else []
+        if self.matlab is None or self.matlab.ruta != carpetas:
+            self.matlab = Interprete(carpetas, lambda nombre: self.es_usuario(nombre, self.ns.get(nombre)))
+        self.g.figuras = []
+        error = None
+        try:
+            texto = self.matlab.ejecutar(codigo.lstrip("\ufeff"), self.ns, ruta)
+        except ErrorMatlab as e:
+            texto = "".join(ctx.salida)
+            donde = f" en {os.path.basename(e.archivo)}" if e.archivo else ""
+            error = f"Error{donde} (línea {e.linea}): {e.mensaje}" if e.linea else f"Error{donde}: {e.mensaje}"
+        except KeyboardInterrupt:
+            texto = "".join(ctx.salida)
+            error = "Detenido por el usuario."
+        if len(texto) > MAX_SALIDA:
+            texto = texto[:MAX_SALIDA] + f"\n[salida truncada: se muestran los primeros {MAX_SALIDA // 1000} KB]"
+        return {"salida": texto, "resultado": None, "error": error, "figuras": self.g.figuras, "variables": self.variables()}
 
     def variables(self):
         """Devuelve la descripción de las variables del usuario, ordenadas por nombre."""

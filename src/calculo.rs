@@ -47,6 +47,8 @@ pub struct Calculo {
     tabla: Option<Tabla>,
     enfocar: bool,
     bajar: bool,
+    /// Lenguaje de la consola; los scripts lo toman de su extensión.
+    matlab: bool,
     pub aviso: String,
     /// Script con cambios sin guardar cuyo cierre espera confirmación
     cerrar_pendiente: Option<usize>,
@@ -157,6 +159,7 @@ impl Calculo {
             seleccion: None,
             pide_importar: false,
             pide_borrar: false,
+            matlab: false,
             pedido_figura: None,
             tabla: None,
             enfocar: false,
@@ -269,7 +272,8 @@ impl Calculo {
         self.ordenes.push(t.clone());
         self.pos_orden = None;
         self.entrada.clear();
-        self.id_eval = Some(motor.llamar("evaluar", json!({"codigo": t})));
+        let lenguaje = if self.matlab { "matlab" } else { "python" };
+        self.id_eval = Some(motor.llamar("evaluar", json!({"codigo": t, "lenguaje": lenguaje})));
         self.bajar = true;
     }
 
@@ -279,7 +283,9 @@ impl Calculo {
         }
         if let Some(g) = self.guiones.get(self.activo) {
             self.historia.push(Linea::Nota(format!("» ejecutando {}", g.nombre)));
-            self.id_eval = Some(motor.llamar("ejecutar_script", json!({"codigo": g.texto, "ruta": g.ruta.as_ref().map(|r| r.display().to_string())})));
+            let lenguaje = if es_matlab(&g.nombre) { "matlab" } else { "python" };
+            let ruta = g.ruta.as_ref().map(|r| r.display().to_string());
+            self.id_eval = Some(motor.llamar("ejecutar_script", json!({"codigo": g.texto, "ruta": ruta, "lenguaje": lenguaje})));
             self.bajar = true;
         }
     }
@@ -300,26 +306,37 @@ impl Calculo {
             let [script, consola] = interfaz::dividir(ui, "calculo_izquierda", izq, false, 14.0, 0.6, [160.0, 120.0]);
             let [espacio, figuras] = interfaz::dividir(ui, "calculo_derecha", der, false, 14.0, 0.38, [140.0, 200.0]);
             en_celda(ui, script, "calculo_script", |ui| {
-                let titulo = format!("Script · {}", self.guiones.get(self.activo).map_or("", |g| g.nombre.as_str()));
+                let nombre = self.guiones.get(self.activo).map_or("", |g| g.nombre.as_str());
+                let titulo = format!("Script · {nombre}");
+                let ayuda = if es_matlab(nombre) { "MATLAB · funciones .m de la carpeta del script" } else { "Python · np, pd, linalg, optimize, interpolate, signal, stats" };
                 let acciones = |ui: &mut egui::Ui| {
                     ejecutar |= interfaz::boton(ui, interfaz::EstiloBoton::Principal, Some(Icono::SimularLleno), "Ejecutar", "F9", true).clicked();
-                    ui.add(egui::Label::new(egui::RichText::new("Python · np, pd, linalg, optimize, interpolate, signal, stats").size(12.0).color(pal.texto_2)).truncate());
+                    ui.add(egui::Label::new(egui::RichText::new(ayuda).size(12.0).color(pal.texto_2)).truncate());
                 };
                 interfaz::tarjeta_con_titulo(ui, &titulo, acciones, |ui| self.editor(ui));
             });
             en_celda(ui, consola, "calculo_consola", |ui| {
                 let ejecutando = self.id_eval.is_some();
-                let (mut limpiar, mut detener) = (false, false);
+                let (mut limpiar, mut detener, mut cambiar) = (false, false, false);
+                let otro = if self.matlab { "Python" } else { "MATLAB" };
                 let acciones = |ui: &mut egui::Ui| {
                     limpiar = interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Limpiar", "", true).clicked();
+                    cambiar = interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, otro, "", !ejecutando)
+                        .on_hover_text(format!("Cambia la consola a {otro}; las variables se comparten"))
+                        .clicked();
                     if ejecutando {
                         detener = interfaz::boton(ui, interfaz::EstiloBoton::Secundario, Some(Icono::Detener), "Detener", "", true).clicked();
                         ui.spinner();
                     }
                 };
-                interfaz::tarjeta_con_titulo(ui, "Consola", acciones, |ui| self.consola(ui, motor));
+                let titulo = if self.matlab { "Consola · MATLAB" } else { "Consola · Python" };
+                interfaz::tarjeta_con_titulo(ui, titulo, acciones, |ui| self.consola(ui, motor));
                 if limpiar {
                     self.historia.clear();
+                }
+                if cambiar {
+                    self.matlab = !self.matlab;
+                    self.historia.push(Linea::Nota(format!("Consola de {}.", if self.matlab { "MATLAB" } else { "Python" })));
                 }
                 if detener {
                     motor.llamar("cancelar", json!({}));
@@ -361,14 +378,15 @@ impl Calculo {
 
     /// Añade un script vacío con un nombre libre y lo activa.
     fn nuevo_guion(&mut self) {
-        let nombre = nombre_libre(&self.guiones.iter().map(|g| g.nombre.as_str()).collect::<Vec<_>>());
+        let ext = if self.matlab { "m" } else { "py" };
+        let nombre = nombre_libre(&self.guiones.iter().map(|g| g.nombre.as_str()).collect::<Vec<_>>(), ext);
         self.guiones.push(Guion { nombre, ruta: None, texto: String::new(), sucio: false, motor: false });
         self.activo = self.guiones.len() - 1;
     }
 
     /// Abre un archivo `.py` elegido por el usuario como script nuevo.
     fn abrir_guion(&mut self) {
-        let Some(r) = rfd::FileDialog::new().add_filter("Python", &["py"]).pick_file() else { return };
+        let Some(r) = rfd::FileDialog::new().add_filter("Scripts", &["py", "m"]).pick_file() else { return };
         if let Ok(t) = std::fs::read_to_string(&r) {
             let nombre = r.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
             self.guiones.push(Guion { nombre, ruta: Some(r), texto: t, sucio: false, motor: false });
@@ -379,7 +397,7 @@ impl Calculo {
     /// Guarda el script activo en una ruta elegida por el usuario; el script deja de ser de la librería del motor.
     fn guardar_guion_como(&mut self, motor: &mut Motor) {
         let Some(g) = self.guiones.get_mut(self.activo) else { return };
-        let Some(r) = rfd::FileDialog::new().add_filter("Python", &["py"]).set_file_name(&g.nombre).save_file() else { return };
+        let Some(r) = rfd::FileDialog::new().add_filter("Scripts", &["py", "m"]).set_file_name(&g.nombre).save_file() else { return };
         g.nombre = r.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         g.ruta = Some(r);
         g.motor = false;
@@ -462,7 +480,7 @@ impl Calculo {
     fn guardar_guion(&mut self, motor: &mut Motor) {
         let Some(g) = self.guiones.get_mut(self.activo) else { return };
         if g.ruta.is_none() {
-            g.ruta = rfd::FileDialog::new().add_filter("Python", &["py"]).set_file_name(&g.nombre).save_file();
+            g.ruta = rfd::FileDialog::new().add_filter("Scripts", &["py", "m"]).set_file_name(&g.nombre).save_file();
             if let Some(r) = &g.ruta {
                 g.nombre = r.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
             }
@@ -516,14 +534,14 @@ impl Calculo {
         });
         egui::Frame::new().show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("»").monospace().color(pal.texto_2));
+                ui.label(egui::RichText::new(if self.matlab { ">>" } else { "»" }).monospace().color(pal.texto_2));
                 let r = ui.add(
                     egui::TextEdit::multiline(&mut self.entrada)
                         .code_editor()
                         .frame(false)
                         .desired_rows(1)
                         .desired_width(f32::INFINITY)
-                        .hint_text("Escribe aquí: A = np.eye(3)")
+                        .hint_text(if self.matlab { "Escribe aquí: A = eye(3)" } else { "Escribe aquí: A = np.eye(3)" })
                         .return_key(Some(egui::KeyboardShortcut::new(egui::Modifiers::SHIFT, Key::Enter))),
                 );
                 if self.enfocar {
@@ -761,9 +779,14 @@ impl Calculo {
     }
 }
 
-/// Primer nombre `scriptN.py` (N desde 1) que no usa ningún guion abierto.
-fn nombre_libre(usados: &[&str]) -> String {
-    (1..).map(|n| format!("script{n}.py")).find(|c| !usados.iter().any(|u| u.eq_ignore_ascii_case(c))).unwrap_or_default()
+/// Indica si un script es MATLAB por su extensión `.m`.
+fn es_matlab(nombre: &str) -> bool {
+    nombre.to_lowercase().ends_with(".m")
+}
+
+/// Primer nombre `scriptN.<ext>` (N desde 1) que no usa ningún guion abierto.
+fn nombre_libre(usados: &[&str], ext: &str) -> String {
+    (1..).map(|n| format!("script{n}.{ext}")).find(|c| !usados.iter().any(|u| u.eq_ignore_ascii_case(c))).unwrap_or_default()
 }
 
 /// Nombres de archivo sin repetidos (ni por mayúsculas, que en Windows son el mismo archivo): el segundo `a.py`
@@ -785,12 +808,12 @@ pub fn nombres_unicos(nombres: &[String]) -> Vec<String> {
     salida
 }
 
-/// Lee los `.py` de la carpeta `scripts` de un proyecto como guiones, ordenados por nombre. Los que no se
+/// Lee los `.py` y `.m` de la carpeta `scripts` de un proyecto como guiones, ordenados por nombre. Los que no se
 /// pueden leer se devuelven como errores; una carpeta ausente no da guiones ni errores.
 pub fn guiones_de(carpeta: &Path) -> (Vec<Guion>, Vec<String>) {
     let (mut guiones, mut errores) = (vec![], vec![]);
     let Ok(lista) = std::fs::read_dir(carpeta) else { return (guiones, errores) };
-    let mut rutas: Vec<PathBuf> = lista.filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|x| x == "py")).collect();
+    let mut rutas: Vec<PathBuf> = lista.filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|x| x == "py" || x == "m")).collect();
     rutas.sort();
     for r in rutas {
         match std::fs::read_to_string(&r) {
@@ -895,10 +918,11 @@ mod pruebas {
 
     #[test]
     fn un_script_nuevo_no_repite_el_nombre_de_uno_abierto() {
-        assert_eq!(nombre_libre(&["ejemplo.py"]), "script1.py");
+        assert_eq!(nombre_libre(&["ejemplo.py"], "py"), "script1.py");
+        assert_eq!(nombre_libre(&["script1.m"], "m"), "script2.m");
         // Con script1 cerrado y script2 abierto, el siguiente no puede volver a llamarse script2
-        assert_eq!(nombre_libre(&["ejemplo.py", "script2.py"]), "script1.py");
-        assert_eq!(nombre_libre(&["script1.py", "Script2.PY"]), "script3.py");
+        assert_eq!(nombre_libre(&["ejemplo.py", "script2.py"], "py"), "script1.py");
+        assert_eq!(nombre_libre(&["script1.py", "Script2.PY"], "py"), "script3.py");
     }
 
     #[test]

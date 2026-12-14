@@ -154,7 +154,7 @@ fn validar_proyecto(c: &Path) -> Result<(), String> {
 }
 
 /// Atributos de Git para la carpeta de un proyecto (los mismos que el `.gitattributes` de la app).
-const GITATTRIBUTES_PROYECTO: &str = "# Proyecto de Heliora\n*.json text eol=lf diff\n*.py text eol=lf diff=python\n*.csv text eol=lf\n*.md text eol=lf\n*.parquet binary\n*.png binary\n*.pdf binary\n";
+const GITATTRIBUTES_PROYECTO: &str = "# Proyecto de Heliora\n*.json text eol=lf diff\n*.py text eol=lf diff=python\n*.m text eol=lf\n*.csv text eol=lf\n*.md text eol=lf\n*.parquet binary\n*.png binary\n*.pdf binary\n";
 
 pub struct Opciones {
     pub captura: Option<PathBuf>,

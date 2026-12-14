@@ -1,0 +1,12640 @@
+{
+ "acumular con end+1": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     9,
+     16
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "algebra": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     14
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     3,
+     7
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     1,
+     9,
+     4,
+     16
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     0.5,
+     1.5,
+     1,
+     2
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     2,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   }
+  }
+ },
+ "algebra lineal basica": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     4,
+     1,
+     -2,
+     1
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "i": {
+    "clase": "double",
+    "real": [
+     0.16666666666666669,
+     -0.16666666666666666,
+     0.3333333333333333,
+     0.6666666666666666
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     1.3333333333333333,
+     1.6666666666666665
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   }
+  }
+ },
+ "anonima con estructura capturada": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "f": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(x, y) p.k * x + y"
+   },
+   "g": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@() 42"
+   },
+   "p": {
+    "campos": [
+     "k"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "k": {
+       "clase": "double",
+       "real": [
+        100
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     42
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "anonima identidad": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     9,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "f": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(x) x"
+   }
+  }
+ },
+ "anonima que devuelve su captura": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     9,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "C": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "f": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@() A"
+   }
+  }
+ },
+ "ans": {
+  "error": "",
+  "id": "",
+  "salida": "ans = 7\n",
+  "variables": {
+   "ans": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "ans (fase 1)": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "ans": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     10
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "aplanado por columnas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     9
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     9
+    ],
+    "tam": [
+     1,
+     9
+    ]
+   }
+  }
+ },
+ "archivo con subfuncion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "archivo que llama a otro archivo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     31
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "archivo sin end": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "argumento opcional": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     27
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "argumento por valor": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "w": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "aritmetica escalar": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "q": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     3.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "arrayfun": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1,
+       1
+      ],
+      "tam": [
+       1,
+       2
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       2,
+       2
+      ],
+      "tam": [
+       1,
+       2
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     9
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "w": {
+    "clase": "double",
+    "real": [
+     2,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "asignacion con indice no entero": {
+  "error": "x(1.5): subscripts must be either integers 1 to (2^63)-1 or logicals",
+  "id": "Octave:invalid-index",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "asignacion de tamano incompatible": {
+  "error": "=: nonconformant arguments (op1 is 2x1, op2 is 1x3)",
+  "id": "Octave:nonconformant-args",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "asignacion dentro de un elemento": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1,
+       2,
+       3,
+       4
+      ],
+      "tam": [
+       1,
+       4
+      ]
+     },
+     {
+      "campos": [
+       "k"
+      ],
+      "clase": "struct",
+      "elementos": [
+       {
+        "k": {
+         "clase": "double",
+         "real": [
+          5
+         ],
+         "tam": [
+          1,
+          1
+         ]
+        }
+       }
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "w": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "asignacion logica": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     0,
+     3,
+     0
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "asignaciones de matrices": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "C": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "D": {
+    "clase": "double",
+    "real": [
+     2,
+     4,
+     5
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "E": {
+    "clase": "double",
+    "real": [
+     1,
+     -1,
+     -1,
+     1
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "F": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "asignar elemento": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     5,
+     0
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     20,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "asignar una funcion sin salida": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "char",
+    "tam": [
+     1,
+     2
+    ],
+    "texto": "1\n"
+   }
+  }
+ },
+ "biblioteca que devuelve el operando": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     9,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "C": {
+    "clase": "double",
+    "real": [
+     9,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "E": {
+    "clase": "double",
+    "real": [
+     9,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "F": {
+    "clase": "double",
+    "real": [
+     9,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "G": {
+    "clase": "double",
+    "real": [
+     9,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "borrado": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     3,
+     6
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     5
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "borrado con indice vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "borrado en celda": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       3
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "borrado en matriz de estructuras": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "n": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        3
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "borrado y asignacion por bloques": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     7,
+     3,
+     7,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "C": {
+    "clase": "double",
+    "real": [
+     1,
+     0,
+     2,
+     0
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "D": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     5,
+     2,
+     4,
+     6
+    ],
+    "tam": [
+     3,
+     2
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "tam": [
+     1,
+     8
+    ]
+   }
+  }
+ },
+ "bucles anidados con break y continue": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "i": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "j": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     -2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "busqueda y predicados": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     0,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "a": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     2,
+     4
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "n": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     0,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "cadena de copias": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "C": {
+    "clase": "double",
+    "real": [
+     1,
+     0
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "cadenas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "q": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "it's"
+   },
+   "s": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "hola"
+   },
+   "u": {
+    "clase": "char",
+    "tam": [
+     1,
+     10
+    ],
+    "texto": "hola mundo"
+   }
+  }
+ },
+ "cadenas con numeros": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "b": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     10
+    ],
+    "texto": "12345.6789"
+   },
+   "d": {
+    "clase": "char",
+    "tam": [
+     1,
+     7
+    ],
+    "texto": "v=2.5 V"
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "campo con celda y matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "s": {
+    "campos": [
+     "c",
+     "m"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "c": {
+       "clase": "cell",
+       "elementos": [
+        {
+         "clase": "double",
+         "real": [
+          1
+         ],
+         "tam": [
+          1,
+          1
+         ]
+        },
+        {
+         "clase": "char",
+         "tam": [
+          1,
+          1
+         ],
+         "texto": "b"
+        }
+       ],
+       "tam": [
+        1,
+        2
+       ]
+      },
+      "m": {
+       "clase": "double",
+       "real": [
+        1,
+        0,
+        7,
+        1
+       ],
+       "tam": [
+        2,
+        2
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "b"
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     1,
+     0,
+     7,
+     1
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "campo dinamico": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "nombre": {
+    "clase": "char",
+    "tam": [
+     1,
+     2
+    ],
+    "texto": "kp"
+   },
+   "s": {
+    "campos": [
+     "kp"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "kp": {
+       "clase": "double",
+       "real": [
+        2.5
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     2.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     2.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "campo inexistente": {
+  "error": "structure has no member 'b'",
+  "id": "Octave:invalid-indexing",
+  "salida": "",
+  "variables": {
+   "s": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "campo que crece": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "datos"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "datos": {
+       "clase": "double",
+       "real": [
+        1,
+        4,
+        9,
+        16
+       ],
+       "tam": [
+        1,
+        4
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     9,
+     16
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "campo sobre un numero": {
+  "error": "scalar cannot be indexed with .",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "campo sobre una cadena": {
+  "error": "sq_string cannot be indexed with .",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "s": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "abc"
+   }
+  }
+ },
+ "campos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "n": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "a",
+     "b",
+     "c"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      },
+      "b": {
+       "clase": "char",
+       "tam": [
+        1,
+        5
+       ],
+       "texto": "texto"
+      },
+      "c": {
+       "clase": "double",
+       "real": [
+        1,
+        2,
+        3
+       ],
+       "tam": [
+        1,
+        3
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "t": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "campos anidados": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "f": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "c"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "d"
+     }
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "campos": [
+        "b"
+       ],
+       "clase": "struct",
+       "elementos": [
+        {
+         "b": {
+          "campos": [
+           "c",
+           "d"
+          ],
+          "clase": "struct",
+          "elementos": [
+           {
+            "c": {
+             "clase": "double",
+             "real": [
+              5
+             ],
+             "tam": [
+              1,
+              1
+             ]
+            },
+            "d": {
+             "clase": "char",
+             "tam": [
+              1,
+              1
+             ],
+             "texto": "z"
+            }
+           }
+          ],
+          "tam": [
+           1,
+           1
+          ]
+         }
+        }
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "captura de matriz por valor": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "g": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@() k (1)"
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     5,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "captura escalar por valor": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "f": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(y) x + y"
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     11
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     20
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "captura por valor": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     10
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(x) a * x"
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "captura previa a la modificacion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "f": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(i) k (i)"
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     1,
+     50,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "caracteres como numeros": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "q": {
+    "clase": "logical",
+    "real": [
+     1,
+     1,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "r": {
+    "clase": "logical",
+    "real": [
+     0,
+     1,
+     0
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "w": {
+    "clase": "char",
+    "tam": [
+     1,
+     5
+    ],
+    "texto": "abcde"
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     65
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "y": {
+    "clase": "char",
+    "tam": [
+     1,
+     2
+    ],
+    "texto": "Hi"
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     98
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "celda con hueco": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       2
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [],
+      "tam": [
+       0,
+       0
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       9
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "e": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "celda de dos dimensiones": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       3
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       2
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       4
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "f": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       2
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     2,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "celda de estructuras": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "campos": [
+       "k"
+      ],
+      "clase": "struct",
+      "elementos": [
+       {
+        "k": {
+         "clase": "double",
+         "real": [
+          10
+         ],
+         "tam": [
+          1,
+          1
+         ]
+        }
+       }
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "campos": [
+       "k"
+      ],
+      "clase": "struct",
+      "elementos": [
+       {
+        "k": {
+         "clase": "double",
+         "real": [
+          2
+         ],
+         "tam": [
+          1,
+          1
+         ]
+        }
+       }
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     10
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "celda literal y lectura": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "dos"
+   },
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       3
+      ],
+      "texto": "dos"
+     },
+     {
+      "clase": "double",
+      "real": [
+       3,
+       4
+      ],
+      "tam": [
+       1,
+       2
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "t": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "celda que crece": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       5
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "v": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "celdas anidadas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "x"
+   },
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "cell",
+      "elementos": [
+       {
+        "clase": "double",
+        "real": [
+         20
+        ],
+        "tam": [
+         1,
+         1
+        ]
+       },
+       {
+        "clase": "char",
+        "tam": [
+         1,
+         1
+        ],
+        "texto": "x"
+       }
+      ],
+      "tam": [
+       1,
+       2
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     20
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "celdas de cadenas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "c"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "k": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "m": {
+    "clase": "logical",
+    "real": [
+     1,
+     0
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "s": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "c"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "t": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "u": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "cell reserva": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [],
+      "tam": [
+       0,
+       0
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [],
+      "tam": [
+       0,
+       0
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [],
+      "tam": [
+       0,
+       0
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [],
+      "tam": [
+       0,
+       0
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [],
+      "tam": [
+       0,
+       0
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       7
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "e": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "cellfun": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       3
+      ],
+      "texto": "uno"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       3
+      ],
+      "texto": "dos"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       5
+      ],
+      "texto": "tres!"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "e": {
+    "clase": "logical",
+    "real": [
+     0,
+     1,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "k": {
+    "clase": "logical",
+    "real": [
+     0,
+     1,
+     0
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "l": {
+    "clase": "double",
+    "real": [
+     3,
+     3,
+     5
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "u": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       3
+      ],
+      "texto": "UNO"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       3
+      ],
+      "texto": "DOS"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       5
+      ],
+      "texto": "TRES!"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "class": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "cell"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "double"
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "char"
+   },
+   "d": {
+    "clase": "char",
+    "tam": [
+     1,
+     7
+    ],
+    "texto": "logical"
+   },
+   "e": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "struct"
+   },
+   "f": {
+    "clase": "char",
+    "tam": [
+     1,
+     15
+    ],
+    "texto": "function_handle"
+   }
+  }
+ },
+ "clear con nombre": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "clear dentro de una funcion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "clear sin argumentos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "columna": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   }
+  }
+ },
+ "comas y continuacion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "comentarios y continuacion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "comparacion de cadenas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "complejo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "imag": [
+     4
+    ],
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "complejos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "imag": [
+     -4
+    ],
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "imag": [
+     3
+    ],
+    "real": [
+     -4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     1.5707963267948966
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "imag": [
+     2
+    ],
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "imag": [
+     -2,
+     0
+    ],
+    "real": [
+     1,
+     3
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "imag": [
+     4
+    ],
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "concatenacion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     5,
+     2,
+     4,
+     6
+    ],
+    "tam": [
+     3,
+     2
+    ]
+   },
+   "C": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4,
+     7,
+     8
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   }
+  }
+ },
+ "concatenacion de celdas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "d": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "double",
+      "real": [
+       2
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "e": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     }
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "sd": {
+    "clase": "double",
+    "real": [
+     1,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "se": {
+    "clase": "double",
+    "real": [
+     2,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "concatenacion incompatible": {
+  "error": "vertical dimensions mismatch (1x2 vs 1x1)",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "concatenacion y mayusculas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     5
+    ],
+    "texto": "abcde"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     5
+    ],
+    "texto": "ABCDE"
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "abc"
+   },
+   "d": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "xyz"
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "concatenaciones": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     5,
+     2,
+     4,
+     6
+    ],
+    "tam": [
+     3,
+     2
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4,
+     7,
+     8
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "condicion matricial": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "q": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "condiciones sobre matrices": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "t": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "condiciones sobre matrices y vacios": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "constructores": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "I": {
+    "clase": "double",
+    "real": [
+     1,
+     0,
+     0,
+     1
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "l": {
+    "clase": "double",
+    "real": [
+     0,
+     0.25,
+     0.5,
+     0.75,
+     1
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   },
+   "o": {
+    "clase": "double",
+    "real": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   }
+  }
+ },
+ "constructores (fase 1)": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     1,
+     0,
+     0,
+     1
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     1,
+     1,
+     2,
+     2,
+     1,
+     1,
+     2,
+     2
+    ],
+    "tam": [
+     2,
+     4
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     0,
+     0.25,
+     0.5,
+     0.75,
+     1
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     3,
+     0
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     1,
+     1
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     1,
+     0,
+     0,
+     2
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "continuacion y porcentaje en cadena": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "y": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "a%b"
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "copia al asignar": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     99,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "copia de celda": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     99,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       1,
+       2,
+       3
+      ],
+      "tam": [
+       1,
+       3
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "d": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       99,
+       2,
+       3
+      ],
+      "tam": [
+       1,
+       3
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "copia de estructura": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     99,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "s": {
+    "campos": [
+     "v"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "v": {
+       "clase": "double",
+       "real": [
+        1,
+        2,
+        3
+       ],
+       "tam": [
+        1,
+        3
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "t": {
+    "campos": [
+     "v"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "v": {
+       "clase": "double",
+       "real": [
+        99,
+        2,
+        3
+       ],
+       "tam": [
+        1,
+        3
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "cortocircuito de | en una condicion": {
+  "error": "",
+  "id": "",
+  "salida": "warning: Matlab-style short-circuit operation performed for operator |\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpdapxvodh\\caso_0149.m at line 6 column 4\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "crear al asignar": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     7
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   }
+  }
+ },
+ "crecer desde vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "crecer un escalar": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     5,
+     0,
+     7
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "crecer un vector": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     0,
+     9
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   }
+  }
+ },
+ "crecer una columna": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     0,
+     9
+    ],
+    "tam": [
+     4,
+     1
+    ]
+   }
+  }
+ },
+ "crecer una copia": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "crecer una matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     0,
+     2,
+     4,
+     0,
+     0,
+     0,
+     9
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   }
+  }
+ },
+ "crecimiento": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "I": {
+    "clase": "double",
+    "real": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "a": {
+    "clase": "double",
+    "real": [
+     5,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     0,
+     1
+    ],
+    "tam": [
+     4,
+     1
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     0,
+     9
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     3,
+     0,
+     0,
+     1
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "demasiadas salidas": {
+  "error": "h: function called with too many outputs",
+  "id": "Octave:invalid-fun-call",
+  "salida": "",
+  "variables": {}
+ },
+ "demasiados argumentos": {
+  "error": "g: function called with too many inputs",
+  "id": "Octave:invalid-fun-call",
+  "salida": "",
+  "variables": {}
+ },
+ "demasiados argumentos en anonima": {
+  "error": "@<anonymous>: function called with too many inputs",
+  "id": "Octave:invalid-fun-call",
+  "salida": "",
+  "variables": {
+   "f": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(x) x"
+   }
+  }
+ },
+ "dimensiones incompatibles": {
+  "error": "operator +: nonconformant arguments (op1 is 1x3, op2 is 1x2)",
+  "id": "Octave:nonconformant-args",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "disp": {
+  "error": "",
+  "id": "",
+  "salida": "texto\n5\n   1   2   3\n0.5000\n",
+  "variables": {}
+ },
+ "disp y fprintf": {
+  "error": "",
+  "id": "",
+  "salida": "hola\n3-a\n",
+  "variables": {}
+ },
+ "division izquierda": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     -3.9999999999999987,
+     4.499999999999999
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   }
+  }
+ },
+ "divisiones": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "d": {
+    "clase": "double",
+    "real": [
+     0.5,
+     1.5,
+     1,
+     2
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     2,
+     1,
+     0.5
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "dos puntos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     9
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     2,
+     5,
+     8
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     4,
+     5,
+     6
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "dos puntos (sonda)": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     0,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     4,
+     1
+    ]
+   }
+  }
+ },
+ "dos salidas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "i": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "m": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "mm": {
+    "clase": "double",
+    "real": [
+     7,
+     5
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "eco basico": {
+  "error": "",
+  "id": "",
+  "salida": "x =\n\n   1   2\n   3   4\n\ny = 0.1000\nw =\n\n   1.5000   2.0000\n\nans = 7\n",
+  "variables": {
+   "ans": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "w": {
+    "clase": "double",
+    "real": [
+     1.5,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     0.1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "eco con factor comun": {
+  "error": "",
+  "id": "",
+  "salida": "f =\n\n   1.0000e-03   1.0000e+03\n\n",
+  "variables": {
+   "f": {
+    "clase": "double",
+    "real": [
+     0.001,
+     1000
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "eco de cinco cifras": {
+  "error": "",
+  "id": "",
+  "salida": "c = 1.2346e+05\n",
+  "variables": {
+   "c": {
+    "clase": "double",
+    "real": [
+     123456.789
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "eco de entero grande": {
+  "error": "",
+  "id": "",
+  "salida": "d = 100000\n",
+  "variables": {
+   "d": {
+    "clase": "double",
+    "real": [
+     100000
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "eco de un logico": {
+  "error": "",
+  "id": "",
+  "salida": "t = 1\n",
+  "variables": {
+   "t": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "eco de una asignacion": {
+  "error": "",
+  "id": "",
+  "salida": "x = 5\n",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "eco de una cadena": {
+  "error": "",
+  "id": "",
+  "salida": "s = abc\n",
+  "variables": {
+   "s": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "abc"
+   }
+  }
+ },
+ "eco de una matriz": {
+  "error": "",
+  "id": "",
+  "salida": "A =\n\n   1   2\n   3   4\n\n",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "eco exponencial": {
+  "error": "",
+  "id": "",
+  "salida": "b = 1.0000e+10\n",
+  "variables": {
+   "b": {
+    "clase": "double",
+    "real": [
+     10000000000
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "elemento de matriz de estructuras": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "n": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     },
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        2
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "t": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        20
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "u": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     },
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        2
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "end": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     9
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "end anidado": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "idx": {
+    "clase": "double",
+    "real": [
+     2,
+     5,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     30
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     10,
+     20,
+     30,
+     40,
+     50
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   }
+  }
+ },
+ "end dentro de una llamada": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     4,
+     5,
+     6
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "end en indices anidados y llamadas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     12
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(x) x * 2"
+   },
+   "idx": {
+    "clase": "double",
+    "real": [
+     3,
+     1
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     4,
+     5,
+     6
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "end sobre una variable que oculta una funcion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "max": {
+    "clase": "double",
+    "real": [
+     3,
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "error con identificador capturado": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "i": {
+    "clase": "char",
+    "tam": [
+     1,
+     9
+    ],
+    "texto": "mod:falta"
+   },
+   "m": {
+    "clase": "char",
+    "tam": [
+     1,
+     7
+    ],
+    "texto": "Falta x"
+   }
+  }
+ },
+ "error del usuario": {
+  "error": "fallo 3",
+  "id": "mi:id",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "error dentro de un archivo": {
+  "error": "v(5): out of bound 2 (dimensions are 1x2)",
+  "id": "Octave:index-out-of-bounds",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "error dentro de un bucle": {
+  "error": "v(4): out of bound 3 (dimensions are 1x3)",
+  "id": "Octave:index-out-of-bounds",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "error dentro de una funcion": {
+  "error": "operator *: nonconformant arguments (op1 is 1x2, op2 is 1x2)",
+  "id": "Octave:nonconformant-args",
+  "salida": "",
+  "variables": {}
+ },
+ "error sin identificador": {
+  "error": "Mensaje 5",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "escalar": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "espacio y signo en corchetes": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "w": {
+    "clase": "double",
+    "real": [
+     1,
+     1
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     1,
+     -2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     -1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "espacios y signos en la concatenacion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     3,
+     4
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     -1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     1,
+     -2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     1,
+     -2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     5
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     -1,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "p": {
+    "clase": "double",
+    "real": [
+     1,
+     -1
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "estructura como argumento": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "p": {
+    "campos": [
+     "k",
+     "x"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "k": {
+       "clase": "double",
+       "real": [
+        2
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      },
+      "x": {
+       "clase": "double",
+       "real": [
+        1,
+        2,
+        3
+       ],
+       "tam": [
+        1,
+        3
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     20,
+     40,
+     60
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "exist": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "expansion implicita": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "double",
+    "real": [
+     11,
+     21,
+     12,
+     22,
+     13,
+     23
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   }
+  }
+ },
+ "expansion implicita (fase 1)": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     11,
+     21,
+     12,
+     22,
+     13,
+     23
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     10,
+     30,
+     200,
+     400
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "c": {
+    "clase": "logical",
+    "real": [
+     0,
+     0,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "d": {
+    "clase": "logical",
+    "real": [
+     1,
+     0,
+     0,
+     1
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     3,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     2,
+     8,
+     4,
+     16
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     7,
+     15,
+     10,
+     22
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "expresiones que devuelven el operando": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     9,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "C": {
+    "clase": "double",
+    "real": [
+     9,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "D": {
+    "clase": "double",
+    "real": [
+     9,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "E": {
+    "clase": "double",
+    "real": [
+     9,
+     2
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "F": {
+    "clase": "double",
+    "real": [
+     9,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "G": {
+    "clase": "double",
+    "real": [
+     9,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "faltan argumentos": {
+  "error": "'a' undefined near line 4, column 7",
+  "id": "Octave:undefined-function",
+  "salida": "",
+  "variables": {}
+ },
+ "feval y manejador de funcion local": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     8
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     10
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     12
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "h": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "doble"
+   }
+  }
+ },
+ "fibonacci recursivo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "f": {
+    "clase": "double",
+    "real": [
+     55
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "fila con comas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "fila extraida": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     2,
+     5,
+     3,
+     6
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     50,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "filas y columnas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     9,
+     9,
+     0,
+     2,
+     0,
+     3
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   }
+  }
+ },
+ "for en el limite": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "m": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     15
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "for por columnas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "p": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "for sobre columnas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "M": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "col": {
+    "clase": "double",
+    "real": [
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "t": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "for sobre un rango": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "double",
+    "real": [
+     10
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     55
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "for vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     1,
+     0
+    ]
+   }
+  }
+ },
+ "format long": {
+  "error": "",
+  "id": "",
+  "salida": "x = 3.141592653589793\ny = 3.1416\n",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     3.141592653589793
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     3.141592653589793
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "formato corto": {
+  "error": "",
+  "id": "",
+  "salida": "x = 0.5000\ny = 3.1416\n",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     0.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     3.141592653589793
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "fprintf ciclico": {
+  "error": "",
+  "id": "",
+  "salida": "1,2,3,\nx=2.5\n",
+  "variables": {}
+ },
+ "funcion en archivo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1,
+     4
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "funcion identidad": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     9,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "funcion inexistente": {
+  "error": "'funcion_inexistente_hx' undefined near line 4, column 5",
+  "id": "Octave:undefined-function",
+  "salida": "",
+  "variables": {}
+ },
+ "funcion local con dos salidas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     8
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "funcion sin parentesis": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "ok": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     3.141592653589793
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "funcion sin salidas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "funciones elementales": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     0.7853981633974483
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "m": {
+    "clase": "double",
+    "real": [
+     1024
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "p": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "q": {
+    "clase": "double",
+    "real": [
+     120
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "funciones y tipos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     2,
+     4
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "n": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "p": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "if elseif else": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "if en una linea": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "indexado de cadenas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "abc"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "b"
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     5
+    ],
+    "texto": "abcde"
+   },
+   "d": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "cba"
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "indexado de matrices": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     16,
+     9,
+     4,
+     3,
+     6,
+     15,
+     13,
+     12,
+     1
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "a": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     5,
+     9,
+     8,
+     12
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     16,
+     5,
+     9,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     16,
+     4
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     4,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "t": {
+    "clase": "double",
+    "real": [
+     3,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "indexado logico": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     9
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     7,
+     8,
+     6,
+     9
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "m": {
+    "clase": "double",
+    "real": [
+     30,
+     40,
+     50
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     10,
+     20,
+     30,
+     40,
+     50
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   }
+  }
+ },
+ "indexado y asignacion en cadenas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "bcd"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "fedcba"
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     2
+    ],
+    "texto": "af"
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "Xbcdef"
+   },
+   "t": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "indexar un escalar": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "indice cero": {
+  "error": "v(0): subscripts must be either integers 1 to (2^63)-1 or logicals",
+  "id": "Octave:invalid-index",
+  "salida": "",
+  "variables": {
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "indice con parentesis en celda": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     },
+     {
+      "clase": "double",
+      "real": [
+       2,
+       3
+      ],
+      "tam": [
+       1,
+       2
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "d": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       2,
+       3
+      ],
+      "tam": [
+       1,
+       2
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "t": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "b"
+   }
+  }
+ },
+ "indice fuera de rango": {
+  "error": "v(5): out of bound 3 (dimensions are 1x3)",
+  "id": "Octave:index-out-of-bounds",
+  "salida": "",
+  "variables": {
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "indice fuera dentro de un bucle": {
+  "error": "v(4): out of bound 3 (dimensions are 1x3)",
+  "id": "Octave:index-out-of-bounds",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "indice lineal por columnas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     9
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "indice matricial sobre vector": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "q": {
+    "clase": "double",
+    "real": [
+     10,
+     30,
+     20,
+     40
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     10,
+     20,
+     30,
+     40,
+     50
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   }
+  }
+ },
+ "indice no entero": {
+  "error": "v(1.5): subscripts must be either integers 1 to (2^63)-1 or logicals",
+  "id": "Octave:invalid-index",
+  "salida": "",
+  "variables": {
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "indices": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     9
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "a": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     1,
+     7,
+     3,
+     9
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     2,
+     5,
+     8
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     1,
+     7
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     10,
+     20,
+     30,
+     40,
+     50
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   },
+   "w": {
+    "clase": "double",
+    "real": [
+     30,
+     40,
+     50
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     10,
+     10,
+     20
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     50,
+     40
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "isequal de estructuras": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "q": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "t": {
+    "campos": [
+     "a",
+     "b"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      },
+      "b": {
+       "clase": "double",
+       "real": [
+        2
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "u": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "w": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "la coma no suprime": {
+  "error": "",
+  "id": "",
+  "salida": "x = 1\n",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "la transpuesta no comparte memoria": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "lista separada por comas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       4
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       5
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       6
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "p": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "t": {
+    "clase": "double",
+    "real": [
+     4,
+     5,
+     6
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     4,
+     5,
+     6
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "literales numericos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1000
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     0.015
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     0.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     100
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     0.002
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "llamada frente a indice": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(x) x + 1"
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     5,
+     6,
+     7
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "llamada sin salida pedida": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "z": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "llave fuera de rango": {
+  "error": "c(5): out of bound 2 (dimensions are 1x2)",
+  "id": "Octave:index-out-of-bounds",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       2
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "llave sobre una matriz": {
+  "error": "scalar cannot be indexed with {",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "logicos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "logical",
+    "real": [
+     0,
+     1,
+     0
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "c": {
+    "clase": "logical",
+    "real": [
+     1,
+     0
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "d": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "logicos (fase 1)": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "logical",
+    "real": [
+     1,
+     0,
+     0
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "e": {
+    "clase": "logical",
+    "real": [
+     0,
+     1
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "double"
+   },
+   "h": {
+    "clase": "logical",
+    "real": [
+     1,
+     0
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "m": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "manejador como argumento": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "q": {
+    "clase": "double",
+    "real": [
+     14
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "manejador de funcion en archivo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     3,
+     6
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "h": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "triple_hx"
+   }
+  }
+ },
+ "manejadores": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "f": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "sin"
+   },
+   "g": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(a, b) a + b"
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "manejadores como argumento": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "sin"
+   },
+   "h": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(f, x) f (x)"
+   }
+  }
+ },
+ "manejadores en celda y estructura": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "ops": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "function_handle",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "sin"
+     },
+     {
+      "clase": "function_handle",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "cos"
+     },
+     {
+      "clase": "function_handle",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "@(x) x + 1"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "f"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "f": {
+       "clase": "function_handle",
+       "tam": [
+        1,
+        1
+       ],
+       "texto": "@(x) 2 * x"
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "t": {
+    "clase": "double",
+    "real": [
+     10
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "matriz de estructuras": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "n": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     },
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        5
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "t": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     5
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "matriz de estructuras con hueco": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "e": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "x"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "x": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     },
+     {
+      "x": {
+       "clase": "double",
+       "real": [],
+       "tam": [
+        0,
+        0
+       ]
+      }
+     },
+     {
+      "x": {
+       "clase": "double",
+       "real": [
+        7
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "matriz de estructuras vacia": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "r": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        4
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "matriz vacia": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "e": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "max ignora NaN": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "nargin": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "nargout": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     20
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     10
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "no definido dentro de una funcion": {
+  "error": "'noexiste' undefined near line 4, column 11",
+  "id": "Octave:undefined-function",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "nombrar una variable no asigna ans": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "ans": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "num2cell y cell2mat": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       2
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       3
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "m": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     2,
+     5,
+     3,
+     6
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "num2str": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "3"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "3.1416"
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     7
+    ],
+    "texto": "1  2  3"
+   },
+   "d": {
+    "clase": "char",
+    "tam": [
+     1,
+     11
+    ],
+    "texto": "10000000000"
+   },
+   "e": {
+    "clase": "char",
+    "tam": [
+     1,
+     9
+    ],
+    "texto": "3.1415927"
+   },
+   "f": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "1"
+   },
+   "g": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "3"
+   },
+   "h": {
+    "clase": "char",
+    "tam": [
+     1,
+     9
+    ],
+    "texto": "[1 2;3 4]"
+   },
+   "k": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "-0.5"
+   }
+  }
+ },
+ "orden y busqueda": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "d": {
+    "clase": "double",
+    "real": [
+     3,
+     2,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "e": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     1,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "i": {
+    "clase": "double",
+    "real": [
+     2,
+     3,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "m": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "u": {
+    "clase": "double",
+    "real": [
+     2,
+     1,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     3,
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "w": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "orientacion del resultado": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     4,
+     1
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "parametro modificado": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     100,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "potencia asociativa por la izquierda": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     64
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     -64
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     64
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "potencia matricial unidad no comparte memoria": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "B": {
+    "clase": "double",
+    "real": [
+     0,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "M": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "potencias": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "P": {
+    "clase": "double",
+    "real": [
+     7,
+     15,
+     10,
+     22
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "p": {
+    "clase": "double",
+    "real": [
+     8
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "q": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     9
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     2,
+     4,
+     8
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "precedencia": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "u": {
+    "clase": "double",
+    "real": [
+     -4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     0.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "w": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "precedencia de operadores": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     -4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     8
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     -1,
+     -2
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "f": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     0.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     2,
+     4,
+     6
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   }
+  }
+ },
+ "predicados de forma y clase": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "h": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "k": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "m": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "p": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "primera salida en una expresion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "producto de formas incompatibles": {
+  "error": "operator *: nonconformant arguments (op1 is 1x3, op2 is 1x3)",
+  "id": "Octave:nonconformant-args",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "producto elemento a elemento": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "C": {
+    "clase": "double",
+    "real": [
+     1,
+     9,
+     4,
+     16
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "producto matricial": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     7,
+     15,
+     10,
+     22
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "producto matricial incompatible": {
+  "error": "operator *: nonconformant arguments (op1 is 1x2, op2 is 1x2)",
+  "id": "Octave:nonconformant-args",
+  "salida": "",
+  "variables": {}
+ },
+ "punto pegado a un literal": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     -1,
+     -0.5
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     2,
+     2,
+     2
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     -2,
+     -4
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     2,
+     4
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     2,
+     4
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "punto y coma suprime": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "rango con paso": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "t": {
+    "clase": "double",
+    "real": [
+     0,
+     0.25,
+     0.5,
+     0.75,
+     1
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   }
+  }
+ },
+ "rango descendente": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     5,
+     3,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "rango infinito": {
+  "error": "range with infinite number of elements cannot be stored",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "rango vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "n": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     1,
+     0
+    ]
+   }
+  }
+ },
+ "rangos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     5,
+     4,
+     3,
+     2,
+     1
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     0,
+     0.1,
+     0.2,
+     0.3
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     11
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     1,
+     0
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   }
+  }
+ },
+ "rangos en el limite": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     1,
+     0
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1,
+     1.5,
+     2,
+     2.5,
+     3
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     10,
+     7,
+     4,
+     1
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     11
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     1,
+     0
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "recorrido de campos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "f": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "c"
+     }
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "a",
+     "b",
+     "c"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      },
+      "b": {
+       "clase": "double",
+       "real": [
+        2
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      },
+      "c": {
+       "clase": "double",
+       "real": [
+        3
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "t": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "recorrido de celda con for": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       2
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "e": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       2
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "recorrido de celda por indice": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "nombres": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       2
+      ],
+      "texto": "bb"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       3
+      ],
+      "texto": "ccc"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "total": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "recursion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "f": {
+    "clase": "double",
+    "real": [
+     120
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "redondeo y resto": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     3,
+     -3,
+     0
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     2,
+     -2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     -3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     -1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     -1,
+     0,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "reducciones": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     6,
+     10
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "mn": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "mu": {
+    "clase": "double",
+    "real": [
+     2.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "p": {
+    "clase": "double",
+    "real": [
+     24
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     4,
+     6
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "t": {
+    "clase": "double",
+    "real": [
+     3,
+     7
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "u": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "reducciones (fase 1)": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "a": {
+    "clase": "double",
+    "real": [
+     4,
+     6
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     3,
+     7
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     10
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     3,
+     8
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     6
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "m": {
+    "clase": "double",
+    "real": [
+     3,
+     5,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "n": {
+    "clase": "logical",
+    "real": [
+     0,
+     1
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "p": {
+    "clase": "logical",
+    "real": [
+     1,
+     1
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "relacionales": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "g": {
+    "clase": "logical",
+    "real": [
+     0,
+     0,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "h": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "k": {
+    "clase": "logical",
+    "real": [
+     1,
+     0
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "rellenar por columnas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "B": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "reshape": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "tam": [
+     1,
+     6
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   }
+  }
+ },
+ "reshape no comparte memoria": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "return": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     -1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "return dentro de un bucle": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "salidas ignoradas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "i": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "m": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "q": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     8
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "script en archivo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "base_hx": {
+    "clase": "double",
+    "real": [
+     10
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "t": {
+    "clase": "double",
+    "real": [
+     60
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "vec_hx": {
+    "clase": "double",
+    "real": [
+     10,
+     20,
+     30
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "sintaxis": {
+  "error": "syntax error near line 4, column 10 in file C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpdapxvodh\\caso_0095.m",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "sprintf": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "s": {
+    "clase": "char",
+    "tam": [
+     1,
+     9
+    ],
+    "texto": "3-ab-3.14"
+   },
+   "t": {
+    "clase": "char",
+    "tam": [
+     1,
+     12
+    ],
+    "texto": "  1.2|  2.5|"
+   },
+   "u": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "50%"
+   },
+   "v": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "0.0001"
+   },
+   "w": {
+    "clase": "char",
+    "tam": [
+     1,
+     12
+    ],
+    "texto": "1.234568e+04"
+   },
+   "x": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "a\nb"
+   },
+   "y": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "007"
+   },
+   "z": {
+    "clase": "char",
+    "tam": [
+     1,
+     5
+    ],
+    "texto": "abcde"
+   }
+  }
+ },
+ "str2double y str2num": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     3.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     NaN
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "d": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "str2func y func2str": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(x) x + 1"
+   },
+   "g": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "numel"
+   },
+   "i": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "t": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "sin"
+   }
+  }
+ },
+ "strrep strtrim strsplit strjoin": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     12
+    ],
+    "texto": "hola a todos"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "x"
+   },
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "c"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "d": {
+    "clase": "char",
+    "tam": [
+     1,
+     5
+    ],
+    "texto": "a-b-c"
+   },
+   "e": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "cba"
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     2,
+     10
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "char",
+    "tam": [
+     1,
+     10
+    ],
+    "texto": "hola mundo"
+   }
+  }
+ },
+ "struct con celda": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "m": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "r": {
+    "campos": [
+     "c"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "c": {
+       "clase": "cell",
+       "elementos": [
+        {
+         "clase": "double",
+         "real": [
+          1
+         ],
+         "tam": [
+          1,
+          1
+         ]
+        },
+        {
+         "clase": "double",
+         "real": [
+          2
+         ],
+         "tam": [
+          1,
+          1
+         ]
+        }
+       ],
+       "tam": [
+        1,
+        2
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "n"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "n": {
+       "clase": "char",
+       "tam": [
+        1,
+        1
+       ],
+       "texto": "a"
+      }
+     },
+     {
+      "n": {
+       "clase": "char",
+       "tam": [
+        1,
+        1
+       ],
+       "texto": "b"
+      }
+     },
+     {
+      "n": {
+       "clase": "char",
+       "tam": [
+        1,
+        1
+       ],
+       "texto": "c"
+      }
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "x": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "c"
+   }
+  }
+ },
+ "struct isfield rmfield": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "f": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "b"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "b": {
+       "clase": "char",
+       "tam": [
+        1,
+        3
+       ],
+       "texto": "dos"
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "t": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "u": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "subindices": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     9
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "a": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "submatriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     9
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "S": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     3,
+     6
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "suma de formas incompatibles": {
+  "error": "operator +: nonconformant arguments (op1 is 1x3, op2 is 1x2)",
+  "id": "Octave:nonconformant-args",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "switch": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "b"
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "switch con cadenas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "modo": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "Rapido"
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "tamanos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     9
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "l": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "sz": {
+    "clase": "double",
+    "real": [
+     3,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "tamanos distintos al asignar": {
+  "error": "=: nonconformant arguments (op1 is 2x1, op2 is 1x3)",
+  "id": "Octave:nonconformant-args",
+  "salida": "",
+  "variables": {
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "transpuesta": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "D": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   }
+  }
+ },
+ "transpuesta (sonda)": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     2,
+     5,
+     3,
+     6
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     99,
+     5,
+     6
+    ],
+    "tam": [
+     3,
+     2
+    ]
+   }
+  }
+ },
+ "transpuestas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     1,
+     4
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "imag": [
+     -2,
+     1
+    ],
+    "real": [
+     1,
+     3
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "imag": [
+     2,
+     -1
+    ],
+    "real": [
+     1,
+     3
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "imag": [
+     2,
+     -1
+    ],
+    "real": [
+     1,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "try catch": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     -1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "try catch anidado": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "i": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "m": {
+    "clase": "char",
+    "tam": [
+     1,
+     17
+    ],
+    "texto": "Sin identificador"
+   },
+   "r": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "a:b"
+   },
+   "t": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "try sin variable": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "una fila extraida no comparte memoria": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     50,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "una funcion no ve el espacio de trabajo": {
+  "error": "'oculta' undefined near line 4, column 7",
+  "id": "Octave:undefined-function",
+  "salida": "",
+  "variables": {
+   "oculta": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "una variable oculta a una funcion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "unarios y potencia": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     -4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     0.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     64
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     -0.25
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "vacios": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     0,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "valores especiales": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     Infinity
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     -Infinity
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     NaN
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "logical",
+    "real": [
+     0,
+     1
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "e": {
+    "clase": "logical",
+    "real": [
+     1,
+     0
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     Infinity
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "double",
+    "real": [
+     NaN
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     2.220446049250313e-16
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "k": {
+    "clase": "logical",
+    "real": [
+     1,
+     0,
+     0
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "m": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "varargin": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "varargin con nargin": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "s": {
+    "clase": "double",
+    "real": [
+     10
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "varargin reenviado": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "varargout": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "q": {
+    "clase": "double",
+    "real": [
+     6
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "variable con nombre reservado en Python": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "lambda": {
+    "clase": "double",
+    "real": [
+     0.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "variable de bucle": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     100,
+     4
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   }
+  }
+ },
+ "variable no definida": {
+  "error": "'z' undefined near line 5, column 5",
+  "id": "Octave:undefined-function",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "varias salidas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "p": {
+    "clase": "double",
+    "real": [
+     9,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "q": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "vector con end": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "t": {
+    "clase": "double",
+    "real": [
+     20,
+     30,
+     40
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "u": {
+    "clase": "double",
+    "real": [
+     50,
+     40,
+     30,
+     20,
+     10
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     10,
+     20,
+     30,
+     40,
+     50
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   },
+   "w": {
+    "clase": "double",
+    "real": [
+     10,
+     50
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "while con break y continue": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     16
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ }
+}

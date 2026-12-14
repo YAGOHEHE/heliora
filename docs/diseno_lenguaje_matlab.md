@@ -1,0 +1,179 @@
+# Diseño del intérprete de sintaxis MATLAB
+
+Estado: diseño de la fase 1 (núcleo del lenguaje). Sustituye al prototipo de `notebooks/matlab_fase0/`,
+que queda como referencia de lo que ya funcionó y de sus fallos (`historial/2026-12-14.md`).
+
+## 1. Objetivo y alcance
+
+La consola y los scripts aceptan sintaxis MATLAB. El código se traduce a `ast` de Python y se ejecuta
+sobre **el mismo diccionario de variables** que usa el resto del motor (`Espacio.ns`), de modo que
+formularios, bloques y consola Python siguen viendo valores NumPy normales.
+
+Es un subconjunto definido de MATLAB, no MATLAB completo.
+
+| Entra en la fase 1 | Queda fuera (error `no_admitido` con mensaje claro) |
+|---|---|
+| Matrices 2-D double, complex y logical; cadenas `'...'` de una fila | Matrices N-D, enteros (`int32`…), `single`, matrices de caracteres de varias filas |
+| Celdas, estructuras y matrices de estructuras | `classdef`, tablas, `containers.Map`, tipo `string` (las `"..."` se tratan como `'...'`) |
+| Funciones locales, funciones y scripts en archivos `.m`, anónimas y manejadores | Funciones anidadas, `global`, `persistent` |
+| `nargin`, `nargout`, `varargin`, `varargout`, `return` | `parfor`, `spmd`, `input`, `keyboard` |
+| `if`, `for`, `while`, `switch`, `try/catch`, `break`, `continue` | Gráficas (fase 2) y E/S de archivos (`load`, `save`: fase 2) |
+| Sintaxis de orden (`clear x`, `format long`) | |
+
+## 2. Módulos (`engine/heliora/matlab/`)
+
+| Módulo | Responsabilidad |
+|---|---|
+| `volcado.py` | Modelo de datos y su forma neutra (`volcar`, `diferencia`). Ya existe. |
+| `valores.py` | Tipos (`Manejador`, `Excepcion`, `ErrorMatlab`), `normalizar`, `desde_python`. |
+| `contexto.py` | Estado de una ejecución: salida, propiedad de memoria, pila de `end`, pila de espacios, formato. |
+| `operadores.py` | Operadores aritméticos, relacionales y lógicos; rangos; concatenación. |
+| `indexado.py` | Lectura `()`, `{}` y `.campo`; asignación y borrado por ruta; `end`. |
+| `formato.py` | Eco de sentencias y `disp` al estilo `format short` / `format long`. |
+| `biblioteca/` | Funciones incorporadas, un archivo por familia, apuntadas en un registro. |
+| `funciones.py` | Funciones de usuario, archivos `.m`, ruta de búsqueda, llamada con `nargout`. |
+| `traductor.py` | Árbol de `tree-sitter-matlab` → `ast` de Python. |
+| `interprete.py` | API pública: `Interprete.ejecutar`. |
+
+API pública:
+
+```python
+class Interprete:
+    def __init__(self, ruta=(), es_usuario=None): ...
+    def ejecutar(self, codigo, ns, archivo=None) -> str: ...   # devuelve la salida de texto; lanza ErrorMatlab
+```
+
+- `ns` es un `dict` normal, propiedad de quien llama. Tras un error conserva lo asignado antes.
+- `ruta`: carpetas donde se buscan archivos `.m`. `es_usuario(nombre)`: predicado que dice qué entradas de
+  `ns` son variables del usuario (el motor guarda también `np`, `plot`… en ese diccionario); `clear`,
+  `who` y `whos` solo tocan esas.
+- `ErrorMatlab`: `identificador`, `mensaje`, `linea` (1-based, del código MATLAB), `archivo` (None si es el
+  código recibido) y `pila`. `str(e)` es el mensaje.
+
+## 3. Modelo de datos
+
+| MATLAB | Python en el espacio de trabajo |
+|---|---|
+| double 1×1 | `float` (o `complex`) |
+| logical 1×1 | `bool` |
+| matriz | `numpy.ndarray` 2-D, dtype `float64`, `complex128` o `bool` |
+| char 1×N | `str` |
+| celda | `numpy.ndarray` 2-D de dtype `object` |
+| struct 1×1 | `dict` (el orden de inserción es el orden de los campos) |
+| struct M×N | `volcado.Estructuras` (ndarray 2-D de `dict`) |
+| manejador | `valores.Manejador` |
+| `[]` | `np.zeros((0, 0))` |
+
+Reglas:
+
+- **Normalización**: todo resultado numérico o lógico 1×1 es un escalar de Python; todo complejo con parte
+  imaginaria nula pasa a real; una `Estructuras` 1×1 pasa a `dict`. Las celdas nunca se desenvuelven.
+- **Orden por columnas** en índice lineal, `(:)`, `reshape`, `find` y rellenado.
+- **Aritmética**: lógicos y caracteres promocionan a double (`true + true` es `2.0`; `'a' + 1` es `98.0`).
+- **Frontera con Python** (`desde_python`): lo que otro código Python dejó en `ns` se normaliza *al leerlo*,
+  sin escribirlo de vuelta: `int` y escalares NumPy → `float`/`bool`; lista o tupla de números → fila;
+  ndarray 1-D → fila 1×N (vista); ndarray entero → `float64`; ndarray de más de 2 dimensiones →
+  `no_admitido`. Un objeto de otro tipo (DataFrame, modelo) es opaco: se puede asignar y pasar, pero operar
+  con él da `tipo`. Una función Python de `ns` (`plot`, `simular`) se puede llamar desde MATLAB; su
+  resultado pasa por `desde_python`.
+- Lo que MATLAB escribe en `ns` es siempre canónico. Una variable que el código *asigna* se normaliza en
+  `ns` al empezar la ejecución, porque va a quedar escrita por MATLAB.
+
+## 4. Semántica de valor sin contar referencias
+
+Invariante único: **una matriz, celda o estructura solo se modifica en sitio si está en `propios`**, y
+está en `propios` solo mientras la referencia un único lugar (una variable o un hueco de un contenedor).
+
+- `contexto.propios` es un `WeakValueDictionary` de `id` → objeto, vacío al empezar cada ejecución de
+  primer nivel. Así, lo que venga de fuera (Python u otra orden anterior) se copia antes de la primera
+  escritura y nunca se modifica el array que tiene la aplicación.
+- La asignación indexada (`A(i) = v`, `c{i} = v`, `s.f = v`) copia el contenedor si no es propio, lo
+  registra y escribe en sitio. Si crece, registra el nuevo. Las estructuras propias son `dict` de una
+  subclase con referencias débiles (`valores.Estructura`).
+- **Cesión** (`ceder`): cuando un valor gana una segunda referencia deja de ser propio. Se emite en:
+  1. el lado derecho de una asignación cuando es una expresión de referencia (identificador, `s.f`, `c{i}`,
+     con o sin paréntesis);
+  2. todo valor que entra en un contenedor o en una captura (elementos de `{...}`, `c{i} = v`, `s.f = v`,
+     variables capturadas por una anónima);
+  3. al entrar en una función de usuario, los parámetros que su cuerpo modifica por índice o campo.
+- **Las funciones de la biblioteca no devuelven memoria compartida con sus argumentos** ni el propio
+  argumento. Lo comprueba una prueba automática con `np.shares_memory` sobre todo el registro.
+- Las anónimas capturan por valor las variables libres en el momento de crearse.
+- Crecimiento de vectores con `end+1`: el vector propio reserva capacidad de sobra (factor 1.5) para que el
+  coste amortizado sea constante.
+
+## 5. Traducción y ejecución
+
+- **Espacios de trabajo**: todo espacio es un `dict`. El código de un script, de una orden y del cuerpo de
+  una función se compila como módulo y se ejecuta con `exec(codigo, globales, espacio)`. `return` se
+  implementa con una excepción interna. `contexto.pila_espacios` guarda el espacio activo (lo usan
+  `clear`, `who`, `exist`, `eval` y los scripts en archivo, que se ejecutan en el espacio de quien los llama).
+- **Resolución de nombres en ejecución**: variable del espacio → función local del archivo (en `globales`)
+  → función o script en la ruta → biblioteca. Las dos últimas viven en el `__builtins__` del `globales`
+  privado. Una variable oculta a una función del mismo nombre y `clear` la recupera.
+- **Identificador suelto**: si el nombre se asigna en la unidad que se traduce (script o cuerpo de función)
+  es una variable y se lee directamente; si no, se envuelve en `valor(x)`, que llama a la función sin
+  argumentos si lo es (`x = pi`, `prepara;`) y normaliza con `desde_python` si es un valor de fuera.
+- **`nombre(args)`** se decide en ejecución: dato → indexado; manejador o función → llamada con el número
+  de salidas pedido (0 en una sentencia, 1 en una expresión, n en `[a, b] = f()`).
+- **`end`** se resuelve en ejecución contra el objeto que se indexa en ese nivel (pila en el contexto),
+  también anidado y dentro de llamadas (`v(min(end, 10))`). Con un índice vale `numel`.
+- **Listas separadas por comas**: `c{:}`, `c{2:3}` y `s.campo` sobre una matriz de estructuras se expanden
+  en argumentos de llamada, en `[...]`, en `{...}` y en `[a, b] = c{:}`.
+- **Asignación por ruta**: el destino `base` + accesos `()`, `{}`, `.campo`, `.(expr)` se traduce a una sola
+  llamada `asignar_ruta(base, ruta, valor)`, que crea lo que falte (`s.a.b = 1`, `c{3} = 1`, `s(2).x = 1`).
+- **Funciones de usuario**: `nargin`, `nargout`, `varargin`, `varargout`; una salida sin asignar solo es
+  error si se pide. Funciones locales al final del script; en un archivo de función, la primera es la
+  principal y el resto son locales a ese archivo.
+- **Archivos `.m`**: se buscan en `ruta` por nombre; se recompilan si cambia su fecha.
+- **Sintaxis de orden**: `nombre palabra…` equivale a `nombre('palabra', …)` sin salidas.
+- **Eco**: una sentencia sin `;` muestra `nombre = valor`; una expresión suelta asigna y muestra `ans`,
+  salvo que sea solo el nombre de una variable.
+- **`if` y `while`**: verdadero si el valor no está vacío y todos sus elementos son distintos de cero; `&`
+  y `|` cortocircuitan en ese contexto.
+- **Punto pegado a un literal** (`2.^x`) y **asociatividad de la potencia** (`2^3^2 = 64`, `-2^2 = -4`): la
+  gramática los analiza distinto de MATLAB; se corrigen como en el prototipo (`_separar_puntos`, `_potencias`).
+- **Errores**: los nodos `ast` llevan la línea MATLAB y cada unidad se compila con el nombre de su archivo,
+  de modo que la línea y el archivo salen del traceback. Toda excepción de Python o NumPy se convierte en
+  `ErrorMatlab`; una que no se sepa clasificar lleva el identificador `interno` y nunca escapa cruda.
+  `try/catch` captura exactamente lo que `ejecutar` informaría como `ErrorMatlab`.
+
+Identificadores de error propios: `sintaxis`, `no_definido`, `dimensiones`, `indice_fuera`,
+`indice_invalido`, `campo_inexistente`, `tipo`, `faltan_argumentos`, `demasiados_argumentos`,
+`demasiadas_salidas`, `tamano_maximo`, `no_admitido`, `interno`. `error('a:b', ...)` conserva el del
+usuario; `error('mensaje')` lo deja vacío.
+
+## 6. Biblioteca de la fase 1
+
+Registro con un decorador que anota el nombre MATLAB y si la función recibe el número de salidas pedido.
+Familias (las funciones que usa el corpus y las evidentes de su familia; la fase 2 la amplía):
+
+- Construcción: `zeros ones eye rand randn linspace repmat diag magic cat horzcat vertcat reshape cell struct`.
+- Forma y clase: `size numel length ndims isempty isscalar isvector isrow iscolumn class isa isnumeric
+  islogical ischar iscell isstruct isreal isequal logical double char`.
+- Matemática: `abs sqrt exp log log2 log10 sin cos tan asin acos atan atan2 sinh cosh tanh hypot power
+  nthroot factorial floor ceil round fix mod rem sign real imag conj angle isnan isinf isfinite`.
+- Reducción y orden: `sum prod cumsum cumprod mean max min any all find sort unique fliplr flipud ismember`.
+- Álgebra lineal: `det inv norm trace transpose`.
+- Cadenas: `sprintf fprintf disp num2str int2str mat2str str2double str2num strcat strcmp strcmpi strncmp
+  strrep strtrim strsplit strjoin strfind upper lower fliplr isspace`.
+- Celdas y estructuras: `cellfun arrayfun num2cell cell2mat fieldnames isfield rmfield deal`.
+- Funciones y control: `feval func2str str2func error rethrow exist eval nargin nargout`.
+- Órdenes: `clear clearvars who whos format clc close addpath rmpath`.
+- Constantes: `pi Inf NaN eps true false i j`.
+
+## 7. Verificación
+
+- **Corpus** `engine/heliora/validacion/matlab_casos.py`: las variables finales de cada caso se comparan
+  con `matlab_esperado.json`, generado por GNU Octave (`engine/oraculo/oraculo.py`). Octave no se
+  distribuye. La salida de texto y el identificador y la línea de los errores se anotan a mano.
+- **Frontera con Python**: vectores 1-D, enteros, listas, arrays de solo lectura y arrays compartidos
+  escritos desde Python; ninguna escritura de MATLAB modifica el array que conserva Python.
+- **Memoria compartida**: ninguna función del registro devuelve memoria de sus argumentos.
+- **Rendimiento** (informativo): bucle escalar, asignación indexada, crecimiento con `end+1`, llamada a
+  función de usuario.
+
+## 8. Integración (después del núcleo)
+
+`Espacio.evaluar` y `Espacio.ejecutar_script` reciben el lenguaje; un script `.m` se ejecuta como MATLAB.
+La ventana (selector de lenguaje, resaltado, `>>`) corresponde a la fase 3.

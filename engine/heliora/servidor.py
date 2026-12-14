@@ -202,13 +202,13 @@ class Motor:
         self.raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
     # ---------------------------------------------------------------- consola
-    def evaluar(self, codigo):
-        """Atiende la orden `evaluar`: ejecuta el código en la consola y devuelve su resultado."""
-        return self.espacio.evaluar(codigo)
+    def evaluar(self, codigo, lenguaje="python"):
+        """Atiende la orden `evaluar`: ejecuta el código en la consola, en Python o en MATLAB."""
+        return self.espacio.evaluar(codigo, lenguaje)
 
-    def ejecutar_script(self, codigo, ruta=None):
-        """Atiende la orden `ejecutar_script`: ejecuta el script en la consola, con `__file__` igual a `ruta`."""
-        return self.espacio.ejecutar_script(codigo, ruta)
+    def ejecutar_script(self, codigo, ruta=None, lenguaje=None):
+        """Atiende la orden `ejecutar_script`: ejecuta el script; un `.m` se ejecuta como MATLAB."""
+        return self.espacio.ejecutar_script(codigo, ruta, lenguaje)
 
     def variables(self):
         """Atiende la orden `variables`: devuelve la descripción de las variables del espacio."""
