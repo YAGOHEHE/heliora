@@ -61,7 +61,11 @@ class Interprete:
         Raises:
             ErrorMatlab: con identificador, mensaje, línea y archivo del error.
         """
+        # Una función de Python llamada desde MATLAB puede ejecutar más código MATLAB: el estado de la
+        # ejecución exterior se guarda y se restituye al salir, también con excepción.
+        exterior = (ctx.guardar(), self._en_ejecucion) if ctx.activa else None
         ctx.reiniciar()
+        ctx.activa = True
         ctx.interprete = self
         ctx.es_usuario = self.es_usuario
         ctx.pila_espacios.append(ns)
@@ -74,27 +78,32 @@ class Interprete:
                 # MATLAB devuelve Inf y NaN en la división por cero y en los logaritmos de cero sin avisar.
                 with np.errstate(all="ignore"):
                     funciones.ejecutar_codigo(unidad.codigo, globales, ns)
+            return "".join(ctx.salida)
         except Exception as exc:  # noqa: BLE001 - frontera pública: toda excepción sale como ErrorMatlab
             error = funciones.convertir(exc, None)
             self._situar(error, archivo)
             raise error from None
-        return "".join(ctx.salida)
+        finally:
+            if exterior is None:
+                ctx.activa = False
+            else:
+                ctx.restaurar(exterior[0])
+                ctx.propios.clear()
+                self._en_ejecucion = exterior[1]
 
     @staticmethod
     def _situar(error, archivo):
-        """Fija `linea` y `archivo` del error: la línea es la de la última unidad del código recibido."""
-        if error.linea is not None and not error.pila:
+        """Fija `linea` y `archivo` del error en el sitio donde ocurrió, el último de su pila de llamadas."""
+        if error.pila:
+            ruta, error.linea = error.pila[-1]
+            error.archivo = ruta or archivo
+        elif error.linea is not None:
             error.archivo = archivo
-            return
-        if not error.pila:
-            return
-        propias = [linea for ruta, linea in error.pila if ruta is None]
-        error.archivo = error.pila[-1][0] or archivo
-        error.linea = propias[-1] if propias else error.pila[-1][1]
 
     def ejecutar_aqui(self, codigo):
         """Ejecuta código en el espacio de trabajo activo (el de la función que llama a `eval`)."""
-        unidad = traducir(codigo, "<matlab>")
+        # El código de una cadena no tiene posición propia: sus errores se sitúan en la llamada a `eval`.
+        unidad = traducir(codigo, "<eval>")
         espacio = ctx.pila_espacios[-1]
         funciones.normalizar_asignados(espacio, unidad.asignados)
         if unidad.codigo is not None:
@@ -143,6 +152,7 @@ class Interprete:
             unidad = traducir(texto, f"<matlab:{ruta}>")
         except ErrorMatlab as error:
             error.archivo = ruta
+            error.pila.append((ruta, error.linea))
             raise
         globales = self.crear_globales(unidad)
         objeto = globales[unidad.funciones[0].nombre] if unidad.es_funcion else funciones.Script(unidad, globales)

@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 from heliora.matlab.indexado import forma
-from heliora.matlab.valores import ErrorMatlab, Estructuras, como_matriz, normalizar
+from heliora.matlab.valores import ErrorMatlab, Estructuras, como_matriz
 
 REGISTRO = {}
 
@@ -102,8 +102,3 @@ def texto_de_celda(c):
     if not (isinstance(c, np.ndarray) and c.dtype == object) or isinstance(c, Estructuras):
         raise ErrorMatlab("tipo", "Argument must be a cell array of character vectors.")
     return [a_texto(v) for v in c.ravel(order="F")]
-
-
-def resultado(x):
-    """Normaliza el resultado de una función incorporada."""
-    return normalizar(x)

@@ -296,6 +296,47 @@
    }
   }
  },
+ "anonima identidad tras crecer": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "g": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(x) x"
+   }
+  }
+ },
  "anonima que devuelve su captura": {
   "error": "",
   "id": "",
@@ -341,6 +382,221 @@
      1
     ],
     "texto": "@() A"
+   }
+  }
+ },
+ "anonima que devuelve un campo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "g": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(t) t.a"
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "s": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1,
+        2,
+        3
+       ],
+       "tam": [
+        1,
+        3
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "anonima que devuelve un elemento capturado": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "g": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@() v {1}"
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "v": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1,
+       2,
+       3
+      ],
+      "tam": [
+       1,
+       3
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "anonima que devuelve un elemento de celda": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1,
+       2,
+       3
+      ],
+      "tam": [
+       1,
+       3
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(x) x {1}"
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "anonima que devuelve una captura": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "g": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@() a"
    }
   }
  },
@@ -404,6 +660,87 @@
     "tam": [
      1,
      1
+    ]
+   }
+  }
+ },
+ "ans de una anonima": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "ans": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1,
+       2,
+       3
+      ],
+      "tam": [
+       1,
+       3
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@(x) x {1}"
+   }
+  }
+ },
+ "ans de una llamada": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "ans": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
     ]
    }
   }
@@ -1275,6 +1612,31 @@
     "tam": [
      1,
      8
+    ]
+   }
+  }
+ },
+ "borrar todos los elementos de una matriz de estructuras": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "struct"
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
     ]
    }
   }
@@ -2182,6 +2544,71 @@
    }
   }
  },
+ "celda asignada en uno de sus elementos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       0
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "cell",
+      "elementos": [
+       {
+        "clase": "double",
+        "real": [
+         0
+        ],
+        "tam": [
+         1,
+         1
+        ]
+       },
+       {
+        "clase": "double",
+        "real": [
+         2
+        ],
+        "tam": [
+         1,
+         1
+        ]
+       }
+      ],
+      "tam": [
+       1,
+       2
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "k": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
  "celda con hueco": {
   "error": "",
   "id": "",
@@ -2992,6 +3419,63 @@
     "tam": [
      1,
      3
+    ]
+   }
+  }
+ },
+ "cellstr de una celda": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "d": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "z"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     }
+    ],
+    "tam": [
+     1,
+     2
     ]
    }
   }
@@ -4121,6 +4605,48 @@
    }
   }
  },
+ "contenido de celda con parentesis vacios": {
+  "error": "",
+  "id": "",
+  "salida": "warning: 'matrix' object indexed with empty index list\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp0zrg9_k8\\caso_0273.m at line 6 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1,
+       2,
+       3,
+       4
+      ],
+      "tam": [
+       1,
+       4
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     9,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
  "continuacion y porcentaje en cadena": {
   "error": "",
   "id": "",
@@ -4368,7 +4894,7 @@
  "cortocircuito de | en una condicion": {
   "error": "",
   "id": "",
-  "salida": "warning: Matlab-style short-circuit operation performed for operator |\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpdapxvodh\\caso_0149.m at line 6 column 4\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: Matlab-style short-circuit operation performed for operator |\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp0zrg9_k8\\caso_0149.m at line 6 column 4\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "r": {
     "clase": "double",
@@ -5001,6 +5527,26 @@
    }
   }
  },
+ "eco de un complejo de partes enteras": {
+  "error": "",
+  "id": "",
+  "salida": "z =  1 + 2i\n",
+  "variables": {
+   "z": {
+    "clase": "double",
+    "imag": [
+     2
+    ],
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
  "eco de un logico": {
   "error": "",
   "id": "",
@@ -5507,9 +6053,43 @@
    }
   }
  },
+ "error de sintaxis en un archivo": {
+  "error": "syntax error near line 2, column 12 in file C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp0zrg9_k8\\ruta_0267\\rota_hx.m",
+  "id": "Octave:parse-error",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
  "error del usuario": {
   "error": "fallo 3",
   "id": "mi:id",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "error dentro de eval en un archivo": {
+  "error": "v(5): out of bound 2 (dimensions are 1x2)",
+  "id": "Octave:index-out-of-bounds",
   "salida": "",
   "variables": {
    "x": {
@@ -5780,6 +6360,152 @@
    }
   }
  },
+ "estructura asignada en un campo anidado": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "x",
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "campos": [
+        "b"
+       ],
+       "clase": "struct",
+       "elementos": [
+        {
+         "b": {
+          "campos": [
+           "x"
+          ],
+          "clase": "struct",
+          "elementos": [
+           {
+            "x": {
+             "clase": "double",
+             "real": [
+              1
+             ],
+             "tam": [
+              1,
+              1
+             ]
+            }
+           }
+          ],
+          "tam": [
+           1,
+           1
+          ]
+         }
+        }
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      },
+      "x": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "estructura asignada en uno de sus campos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "a",
+     "f"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      },
+      "f": {
+       "campos": [
+        "a"
+       ],
+       "clase": "struct",
+       "elementos": [
+        {
+         "a": {
+          "clase": "double",
+          "real": [
+           1
+          ],
+          "tam": [
+           1,
+           1
+          ]
+         }
+        }
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
  "estructura como argumento": {
   "error": "",
   "id": "",
@@ -5838,6 +6564,25 @@
      20,
      40,
      60
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "eval dentro de una funcion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
     ],
     "tam": [
      1,
@@ -6277,6 +7022,124 @@
    }
   }
  },
+ "for no ve las escrituras del cuerpo en el vector": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     99
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "for no ve las escrituras del cuerpo en la celda": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       2
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "z"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "t": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       6
+      ],
+      "texto": "double"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       6
+      ],
+      "texto": "double"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       6
+      ],
+      "texto": "double"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
  "for por columnas": {
   "error": "",
   "id": "",
@@ -6386,6 +7249,61 @@
     "clase": "double",
     "real": [
      55
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "for sobre una estructura": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "s": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "t": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        2
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
     ],
     "tam": [
      1,
@@ -6536,6 +7454,39 @@
    }
   }
  },
+ "funcion identidad tras crecer": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
  "funcion inexistente": {
   "error": "'funcion_inexistente_hx' undefined near line 4, column 5",
   "id": "Octave:undefined-function",
@@ -6575,6 +7526,61 @@
     "tam": [
      1,
      1
+    ]
+   }
+  }
+ },
+ "funcion que solo modifica en una rama": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     0.5,
+     2,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     9,
+     1,
+     0.5
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     0.1,
+     0.2,
+     0.3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     9,
+     0.2,
+     0.3
+    ],
+    "tam": [
+     1,
+     3
     ]
    }
   }
@@ -6868,6 +7874,36 @@
    },
    "p": {
     "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "i como unidad imaginaria antes de usarla como indice": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "i": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "imag": [
+     2
+    ],
     "real": [
      0
     ],
@@ -7769,6 +8805,46 @@
    }
   }
  },
+ "j como unidad imaginaria antes de asignarla": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "j": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "w": {
+    "clase": "double",
+    "imag": [
+     4
+    ],
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
  "la coma no suprime": {
   "error": "",
   "id": "",
@@ -7825,6 +8901,41 @@
     "tam": [
      2,
      2
+    ]
+   }
+  }
+ },
+ "lectura con parentesis vacios": {
+  "error": "",
+  "id": "",
+  "salida": "warning: 'matrix' object indexed with empty index list\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp0zrg9_k8\\caso_0272.m at line 6 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     0,
+     0
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     9,
+     2,
+     3,
+     0,
+     0
+    ],
+    "tam": [
+     1,
+     5
     ]
    }
   }
@@ -10695,6 +11806,81 @@
    }
   }
  },
+ "repmat de una estructura": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "struct"
+   },
+   "r": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     },
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        5
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "s": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
  "reshape": {
   "error": "",
   "id": "",
@@ -10732,6 +11918,69 @@
    }
   }
  },
+ "reshape de una estructura": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "k": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "struct"
+   },
+   "r": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "s": {
+    "campos": [
+     "a"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
  "reshape no comparte memoria": {
   "error": "",
   "id": "",
@@ -10761,6 +12010,23 @@
     "tam": [
      2,
      2
+    ]
+   }
+  }
+ },
+ "rethrow conserva la posicion": {
+  "error": "v(5): out of bound 2 (dimensions are 1x2)",
+  "id": "Octave:index-out-of-bounds",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
     ]
    }
   }
@@ -10815,6 +12081,46 @@
     "tam": [
      1,
      1
+    ]
+   }
+  }
+ },
+ "salida por varargout": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1,
+       2,
+       3
+      ],
+      "tam": [
+       1,
+       3
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "h": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
     ]
    }
   }
@@ -10925,11 +12231,207 @@
    }
   }
  },
+ "script en archivo que modifica una variable de la funcion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
  "sintaxis": {
-  "error": "syntax error near line 4, column 10 in file C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpdapxvodh\\caso_0095.m",
+  "error": "syntax error near line 4, column 10 in file C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp0zrg9_k8\\caso_0095.m",
   "id": "",
   "salida": "",
   "variables": {}
+ },
+ "sort de una celda de textos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "c"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "d": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "c"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "sort descendente de una celda con repetidos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "i": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "s": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "sort descendente de una celda de textos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "d": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "c"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
  },
  "sprintf": {
   "error": "",
@@ -12548,6 +14050,111 @@
     "tam": [
      1,
      2
+    ]
+   }
+  }
+ },
+ "varias salidas por varargout": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1,
+       2,
+       3
+      ],
+      "tam": [
+       1,
+       3
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       3,
+       4
+      ],
+      "tam": [
+       1,
+       2
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "p": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "q": {
+    "clase": "double",
+    "real": [
+     3,
+     4
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "varias salidas que devuelven el mismo parametro": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "p": {
+    "clase": "double",
+    "real": [
+     7,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "q": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
     ]
    }
   }

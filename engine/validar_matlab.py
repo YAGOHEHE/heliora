@@ -20,6 +20,7 @@ import time
 from collections import Counter
 
 import numpy as np
+import pandas as pd
 
 from heliora.matlab.interprete import ErrorMatlab, Interprete
 from heliora.matlab.volcado import diferencia, volcar
@@ -204,10 +205,67 @@ def _frontera():
         ns = correr("x = 1;\ny = f(x);\nz = @(t) t + x;\nfunction r = f(a)\n  r = a + 1;\nend", {})
         return None if sorted(ns) == ["x", "y", "z"] else f"espacio {sorted(ns)}"
 
+    def argumentos_a_python():
+        guardados = []
+        ns = correr("a = [1 2]; a(3) = 3; guarda(a); a(1) = 9;", {"guarda": guardados.append})
+        return None if guardados[0].tolist() == [[1.0, 2.0, 3.0]] and ns["a"][0, 0] == 9.0 else f"{guardados}"
+
+    def valor_de_python_sin_equivalente():
+        tabla = pd.DataFrame({"a": [1.0, 2.0]})
+        ns = {"df": tabla}
+        try:
+            Interprete().ejecutar("x = 1;\ny = df + 1;", ns)
+        except ErrorMatlab as e:
+            ok = e.identificador == "tipo" and e.linea == 2 and "y" not in ns and ns["df"] is tabla
+            return None if ok else f"({e.identificador}, {e.linea}) {e}; espacio {sorted(ns)}"
+        return "operar con un DataFrame no da error"
+
+    def ejecucion_anidada():
+        interior = Interprete()
+        ns_interior = {}
+
+        def anidada():
+            interior.ejecutar("q = [1 2];\nq(3) = 3;\ndisp(5)", ns_interior)
+
+        ns = {"anidada": anidada}
+        salida = Interprete().ejecutar("a = [1 2];\na(3) = 3;\ndisp(1)\nanidada();\nb = a;\nb(1) = 9;\ndisp(2)", ns)
+        ok = ns["a"].tolist() == [[1.0, 2.0, 3.0]] and ns["b"].tolist() == [[9.0, 2.0, 3.0]]
+        ok = ok and ns_interior["q"].tolist() == [[1.0, 2.0, 3.0]] and salida.split() == ["1", "2"]
+        return None if ok else f"salida {salida!r}, a {ns['a']}, b {ns.get('b')}, q {ns_interior.get('q')}"
+
+    def resultado_anidado_de_python():
+        ns = correr("c = {{[1 2]}};\nc{1}{1}(3) = 3;\nh = primero(c);\nh(1) = 0;", {"primero": lambda c: c[0, 0][0, 0]})
+        return None if ns["c"][0, 0][0, 0].tolist() == [[1.0, 2.0, 3.0]] else f"c{{1}}{{1}} = {ns['c'][0, 0][0, 0]}"
+
+    def ejecucion_anidada_sobre_el_mismo_espacio():
+        interior, ns = Interprete(), {}
+        ns["sub"] = lambda: interior.ejecutar("b = a;", ns)
+        correr("a = [1 2];\na(3) = 3;\nsub();\na(1) = 0;", ns)
+        return None if ns["b"].tolist() == [[1.0, 2.0, 3.0]] and ns["a"][0, 0] == 0.0 else f"a {ns['a']}, b {ns['b']}"
+
+    def python_que_toca_el_espacio():
+        ns = {}
+        ns["copia"] = lambda: ns.__setitem__("b", ns["a"])
+        correr("a = [1 2];\na(3) = 3;\ncopia();\na(1) = 0;", ns)
+        return None if ns["b"].tolist() == [[1.0, 2.0, 3.0]] else f"b {ns['b']}"
+
+    def archivo_del_error():
+        with tempfile.TemporaryDirectory() as carpeta:
+            with open(os.path.join(carpeta, "falla_hx.m"), "w", encoding="utf-8") as f:
+                f.write("function y = falla_hx(x)\nv = [1 2];\ny = v(5);\nend\n")
+            try:
+                Interprete([carpeta]).ejecutar("a = 1;\nb = falla_hx(a);", {})
+            except ErrorMatlab as e:
+                ok = e.linea == 3 and e.archivo and os.path.basename(e.archivo) == "falla_hx.m"
+                return None if ok else f"línea {e.linea}, archivo {e.archivo}"
+        return "no hubo error"
+
     return [(f.__name__, f) for f in (
         vector_1d, enteros_y_listas, no_modifica_el_array_de_python, no_modifica_entre_ordenes, solo_lectura,
         contenedores_de_python, objeto_opaco, funcion_de_python, tres_dimensiones, clear_respeta_lo_ajeno,
-        conserva_lo_previo_al_error, tipos_canonicos, sin_nombres_internos)]
+        conserva_lo_previo_al_error, tipos_canonicos, sin_nombres_internos, argumentos_a_python,
+        valor_de_python_sin_equivalente, ejecucion_anidada, archivo_del_error, resultado_anidado_de_python,
+        ejecucion_anidada_sobre_el_mismo_espacio, python_que_toca_el_espacio)]
 
 
 def evaluar_frontera(detalle):
@@ -236,12 +294,21 @@ _LLAMADAS = (
 )
 
 
-def evaluar_memoria(detalle):
-    """Comprueba que modificar un argumento no altera el resultado de ninguna función de la biblioteca.
+def _comparte(a, b):
+    """Indica si dos valores del espacio de trabajo son el mismo objeto mutable o comparten memoria."""
+    if isinstance(a, (float, bool, complex, str)) or isinstance(b, (float, bool, complex, str)):
+        return False
+    if a is b:
+        return True
+    return isinstance(a, np.ndarray) and isinstance(b, np.ndarray) and np.shares_memory(a, b)
 
-    Para cada función y forma de llamada que no dé error, el argumento se hace propio (asignación en
-    sitio), se llama a la función, se modifica el argumento en sitio y se compara el resultado con su
-    volcado previo.
+
+def evaluar_memoria(detalle):
+    """Comprueba que ninguna función de la biblioteca devuelve memoria compartida con sus argumentos.
+
+    Cada llamada se ejecuta dentro de una sola ejecución, tras una asignación indexada que hace propio el
+    argumento, que es la situación en la que el intérprete modifica en sitio. Se comprueba que el
+    resultado no comparte memoria con el argumento y que modificar uno no altera el otro.
 
     Returns:
         Par (funciones sin memoria compartida, funciones probadas).
@@ -249,34 +316,46 @@ def evaluar_memoria(detalle):
     from heliora.matlab.biblioteca import REGISTRO
 
     probadas, culpables = set(), {}
+
+    def probar(funcion, codigo, motivo):
+        """Ejecuta `codigo` (que deja `A` y `B`, y `A0`/`B0` como volcados previos) y anota el resultado."""
+        ns = {}
+        try:
+            Interprete().ejecutar(codigo, ns)
+        except ErrorMatlab as e:
+            if e.identificador == "interno":
+                culpables.setdefault(funcion, f"{motivo}: error interno ({e})")
+            return
+        except (TypeError, KeyError):
+            return
+        probadas.add(funcion)
+        if "A" in ns and _comparte(ns["A"], ns["B"]):
+            culpables.setdefault(funcion, f"{motivo}: el resultado comparte memoria con el argumento")
+
     for funcion in sorted(REGISTRO):
         for clase, literal in _ARGUMENTOS.items():
+            # En una celda también se hace propio y se modifica un elemento, que el nivel superior no ve.
+            preparar = "A(1) = A(1); A{2}(1) = 1;" if clase == "celda" else "A(1) = A(1);"
+            mutar = "A(1) = A(end); A{2}(1) = 9;" if clase == "celda" else "A(1) = A(end);"
             for llamada in _LLAMADAS:
                 expresion = llamada.format(f=funcion)
-                interprete, ns = Interprete(), {}
+                # Una lectura y una escritura que no cambian nada dejan A como propia.
+                probar(funcion, f"A = {literal}; A(1) = A(1); B = {expresion};", expresion)
+                ns = {}
                 try:
-                    interprete.ejecutar(f"A = {literal}; A(1) = A(1); B = {expresion};", ns)
-                    antes = json.dumps(volcar(ns["B"]), sort_keys=True)
-                    interprete.ejecutar("A(1) = A(end); A(end) = [];" if clase != "estructura" else "A.a(1) = 77;", ns)
-                    despues = json.dumps(volcar(ns["B"]), sort_keys=True)
+                    Interprete().ejecutar(f"A = {literal}; B = {expresion};", ns)
+                    esperado = json.dumps(volcar(ns["B"]), sort_keys=True)
+                    Interprete().ejecutar(f"A = {literal}; B = {expresion};", ns)
+                    repetido = json.dumps(volcar(ns["B"]), sort_keys=True)
+                    Interprete().ejecutar(f"A = {literal}; {preparar} B = {expresion}; {mutar}", ns)
+                    obtenido = json.dumps(volcar(ns["B"]), sort_keys=True)
                 except (ErrorMatlab, TypeError, KeyError):
                     continue
                 probadas.add(funcion)
-                if antes != despues:
-                    culpables.setdefault(funcion, f"{expresion} con {clase}")
-    for funcion in sorted(REGISTRO):
-        # Sin argumentos: dos llamadas no deben devolver la misma memoria.
-        interprete, ns = Interprete(), {}
-        try:
-            interprete.ejecutar(f"B = {funcion}(); C = {funcion}();", ns)
-            antes = json.dumps(volcar(ns["C"]), sort_keys=True)
-            interprete.ejecutar("B(1) = 7;", ns)
-            despues = json.dumps(volcar(ns["C"]), sort_keys=True)
-        except (ErrorMatlab, TypeError, KeyError):
-            continue
-        probadas.add(funcion)
-        if antes != despues:
-            culpables.setdefault(funcion, f"{funcion}() devuelve memoria compartida entre llamadas")
+                # Una función no determinista (rand) no admite comparar el resultado.
+                if esperado == repetido and esperado != obtenido:
+                    culpables.setdefault(funcion, f"{expresion}: modificar el argumento altera el resultado")
+        probar(funcion, f"B = {funcion}(); B(1) = B(1); A = {funcion}();", f"{funcion}()")
     if detalle:
         for funcion, motivo in culpables.items():
             print(f"FALLA [memoria] {funcion}: {motivo}")

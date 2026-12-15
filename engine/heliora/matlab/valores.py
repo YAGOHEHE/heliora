@@ -1,6 +1,8 @@
 """Tipos del modelo de datos del intérprete MATLAB y conversiones desde y hacia Python."""
 from __future__ import annotations
 
+import os
+
 import numpy as np
 
 from heliora.matlab.volcado import Estructuras
@@ -31,6 +33,9 @@ class ErrorMatlab(Exception):
         self.linea = linea
         self.archivo = archivo
         self.pila = pila or []
+        # Marco de Python de la unidad que capturó el error que `rethrow` relanza: la pila ya contiene esa
+        # unidad, y `situar` no la añade ni añade las que se ejecutan por debajo de ella.
+        self.relanzado_en = None
 
 
 class Estructura(dict):
@@ -40,14 +45,32 @@ class Estructura(dict):
 class Excepcion:
     """Valor que `catch ident` asigna: mensaje, identificador y pila del error capturado."""
 
-    def __init__(self, identificador, mensaje, pila=()):
-        """Crea la excepción capturada."""
+    def __init__(self, identificador, mensaje, pila=(), marco=None):
+        """Crea la excepción capturada; `marco` es el marco de Python de la unidad que la capturó."""
         self.identifier = identificador
         self.message = mensaje
-        self.stack = list(pila)
+        self.marco = marco
+        self.pila = list(pila)
+        self.stack = _pila_matlab(self.pila)
 
 
-class Manejador:
+def _pila_matlab(pila):
+    """Convierte los pares (archivo, línea) en la matriz N×1 de estructuras `file`, `name`, `line` de MATLAB."""
+    r = np.empty((len(pila), 1), dtype=object).view(Estructuras)
+    for k, (archivo, linea) in enumerate(reversed(pila)):
+        archivo = archivo or ""
+        r[k, 0] = Estructura(file=archivo, name=os.path.splitext(os.path.basename(archivo))[0],
+                             line=float(linea or 0))
+    return r
+
+
+class Invocable:
+    """Base de los objetos que el intérprete invoca con `llamar(args, nargout)`: manejadores, funciones y scripts."""
+
+    __slots__ = ()
+
+
+class Manejador(Invocable):
     """Manejador de función: `@nombre` (envuelve una función ya resuelta) o `@(args) expresión`."""
 
     es_manejador = True
@@ -81,7 +104,7 @@ class Manejador:
 
 def es_dato(x):
     """Indica si `x` es un valor de datos MATLAB (no una función ni un manejador)."""
-    return not hasattr(x, "llamar") and not callable(x)
+    return not isinstance(x, Invocable) and not callable(x)
 
 
 def _real_si_cabe(z):

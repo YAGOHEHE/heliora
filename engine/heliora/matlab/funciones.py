@@ -8,12 +8,14 @@ import types
 import numpy as np
 
 from heliora.matlab import indexado, operadores
-from heliora.matlab.contexto import ceder, ceder_hijos, copiar, ctx
+from heliora.matlab.contexto import ceder, ceder_hijos, copiar, ctx, es_propio
 from heliora.matlab.formato import eco
 from heliora.matlab.valores import (
     ErrorMatlab,
+    Estructura,
     Estructuras,
     Excepcion,
+    Invocable,
     Manejador,
     desde_python,
     normalizar,
@@ -37,7 +39,7 @@ class Marco:
         self.funcion, self.nargin, self.nargout = funcion, nargin, nargout
 
 
-class FuncionUsuario:
+class FuncionUsuario(Invocable):
     """Función definida con `function` en un script o en un archivo `.m`."""
 
     def __init__(self, definicion, globales):
@@ -67,7 +69,7 @@ class FuncionUsuario:
             raise ErrorMatlab("demasiadas_salidas", f"'{self.nombre}' called with too many outputs.")
         espacio = {}
         for nombre, v in zip(entradas[:fijas], args):
-            espacio[nombre] = ceder(v) if nombre in d.modificados else v
+            espacio[nombre] = ceder(v)
         if con_varargin:
             resto = args[fijas:]
             espacio["varargin"] = operadores.celda([list(resto)] if resto else [])
@@ -106,7 +108,7 @@ class FuncionUsuario:
         return tuple(resultado)
 
 
-class Script:
+class Script(Invocable):
     """Archivo `.m` de script: se ejecuta en el espacio de trabajo de quien lo llama."""
 
     def __init__(self, unidad, globales):
@@ -138,7 +140,7 @@ def es_funcion(x):
     """Indica si un objeto se invoca al nombrarlo sin argumentos (no un manejador ni un objeto opaco)."""
     if isinstance(x, Manejador):
         return False
-    return hasattr(x, "llamar") or isinstance(x, _TIPOS_FUNCION)
+    return isinstance(x, (Invocable, *_TIPOS_FUNCION))
 
 
 def _como_tupla(resultado):
@@ -150,16 +152,55 @@ def _como_tupla(resultado):
     return (resultado,)
 
 
+def _aislar(r, args):
+    """Copia el resultado de una incorporada si es un argumento, un objeto propio o comparte memoria con uno."""
+    if not isinstance(r, (np.ndarray, dict)):
+        return r
+    if es_propio(r) or any(r is a for a in args):
+        return copiar(r)
+    if isinstance(r, np.ndarray) and r.base is not None:
+        return copiar(r) if any(isinstance(a, np.ndarray) and np.may_share_memory(r, a) for a in args) else r
+    return r
+
+
+def resolver(nombre):
+    """Busca una función por nombre como lo hace el código traducido (archivo de la ruta o biblioteca).
+
+    Raises:
+        ErrorMatlab: `no_definido` si no existe.
+    """
+    try:
+        return ctx.interprete.resolvedor[nombre]
+    except KeyError:
+        raise ErrorMatlab("no_definido", f"'{nombre}' undefined.") from None
+
+
 def llamar(f, args, nargout):
-    """Invoca una función de usuario, incorporada, manejador o de Python y devuelve la tupla de salidas."""
-    metodo = getattr(f, "llamar", None)
-    if metodo is not None:
-        return metodo(args, nargout)
-    if getattr(f, "es_incorporada", False):
+    """Invoca una función de usuario, incorporada, manejador o de Python y devuelve la tupla de salidas.
+
+    Todo valor que cruza la llamada se cede: los argumentos al entrar (en `FuncionUsuario.llamar` y
+    `evaluar_anonima`) y los resultados al salir, aquí. Una función de Python invalida además toda la propiedad,
+    porque puede conservar o escribir cualquier objeto alcanzable desde sus argumentos o desde el espacio.
+    """
+    if isinstance(f, Invocable):
+        r = f.llamar(args, nargout)
+    elif getattr(f, "es_incorporada", False):
         resultado = f(*args, nargout=nargout) if f.con_nargout else f(*args)
-        return _como_tupla(resultado)[:max(nargout, 1)]
-    resultado = f(*args)
-    return tuple(desde_python(v) for v in _como_tupla(resultado))[:max(nargout, 1)]
+        r = tuple(_aislar(v, args) for v in _como_tupla(resultado)[:max(nargout, 1)])
+        # Una incorporada puede devolver un contenedor nuevo con los elementos de un argumento (`sort`, `reshape`
+        # de una celda): se ceden para que escribir en uno no modifique el otro.
+        for v in r:
+            ceder_hijos(v)
+    else:
+        ctx.propios.clear()
+        try:
+            resultado = f(*args)
+        finally:
+            ctx.propios.clear()
+        r = tuple(desde_python(v) for v in _como_tupla(resultado))[:max(nargout, 1)]
+    for v in r:
+        ceder(v)
+    return r
 
 
 def ll(f, *args, nargout=1):
@@ -173,7 +214,7 @@ def ll(f, *args, nargout=1):
     Raises:
         ErrorMatlab: `demasiadas_salidas` si la función no devuelve las salidas pedidas.
     """
-    if not callable(f) and not hasattr(f, "llamar"):
+    if not callable(f) and not isinstance(f, Invocable):
         if nargout > 1:
             raise ErrorMatlab("demasiadas_salidas", "Indexing produces a single output.")
         if type(f) is not float and not (type(f) is np.ndarray and f.ndim == 2 and f.dtype == np.float64):
@@ -213,7 +254,7 @@ def evaluar_anonima(m, args, nargout):
     if len(args) > fijos and not con_varargin:
         raise ErrorMatlab("demasiados_argumentos", "Anonymous function called with too many inputs.")
     espacio = dict(m.capturas)
-    espacio.update(zip(parametros[:fijos], args))
+    espacio.update(zip(parametros[:fijos], map(ceder, args)))
     if con_varargin:
         espacio["varargin"] = operadores.celda([list(args[fijos:])] if args[fijos:] else [])
     ctx.pila_espacios.append(espacio)
@@ -252,13 +293,34 @@ def ejecutar_codigo(codigo, globales, espacio, funcion=None):
 
 def situar(error, traceback):
     """Añade a la pila del error la posición (archivo, línea) del primer marco MATLAB del traceback."""
-    while traceback is not None:
-        nombre = traceback.tb_frame.f_code.co_filename
-        if nombre.startswith("<matlab"):
-            archivo = nombre[len("<matlab:"):-1] if nombre.startswith("<matlab:") else None
-            error.pila.insert(0, (archivo, traceback.tb_lineno))
+    marco = primer_marco_matlab(traceback)
+    if marco is None:
+        return
+    if error.relanzado_en is not None:
+        if _cuelga_de(marco.tb_frame, error.relanzado_en):
+            if marco.tb_frame is error.relanzado_en:
+                error.relanzado_en = None
             return
+        error.relanzado_en = None
+    nombre = marco.tb_frame.f_code.co_filename
+    archivo = nombre[len("<matlab:"):-1] if nombre.startswith("<matlab:") else None
+    error.pila.insert(0, (archivo, marco.tb_lineno))
+
+
+def primer_marco_matlab(traceback):
+    """Devuelve el primer elemento del traceback cuyo código es de una unidad MATLAB, o None."""
+    while traceback is not None and not traceback.tb_frame.f_code.co_filename.startswith("<matlab"):
         traceback = traceback.tb_next
+    return traceback
+
+
+def _cuelga_de(marco, antecesor):
+    """Indica si `marco` es `antecesor` o se ejecuta por debajo de él."""
+    while marco is not None:
+        if marco is antecesor:
+            return True
+        marco = marco.f_back
+    return False
 
 
 def convertir(exc, funcion):
@@ -349,7 +411,7 @@ def _con_vacio(nombre, iterable, vacio):
         hubo = True
         yield x
     if not hubo:
-        ctx.pila_espacios[-1][nombre] = vacio
+        ctx.pila_espacios[-1][nombre] = ceder(vacio)
 
 
 def para_rango(nombre, *extremos):
@@ -359,6 +421,9 @@ def para_rango(nombre, *extremos):
 
 def para_columnas(nombre, v):
     """Columnas de un valor para `for`; un valor vacío se asigna tal cual a la variable."""
+    # El generador recorre `v` mientras corre el cuerpo: se cede para que una escritura del cuerpo en la
+    # variable recorrida copie en lugar de modificar lo que el bucle aún no ha leído.
+    ceder(v)
     return _con_vacio(nombre, columnas(v), v if isinstance(v, np.ndarray) else np.zeros((0, 0)))
 
 
@@ -367,7 +432,7 @@ def columnas(v):
     if type(v) is str:
         return iter(v)
     if not isinstance(v, np.ndarray):
-        return iter((v,))
+        return iter((copiar(v),))
     if v.size == 0:
         return iter(())
     if v.dtype == object:
@@ -427,9 +492,11 @@ def capturar():
     """Devuelve la `Excepcion` del error activo y restablece las pilas al estado del `try`."""
     exc = sys.exception()
     error = convertir(exc, ctx.marcos[-1].funcion if ctx.marcos else None)
+    situar(error, exc.__traceback__)
+    propio = primer_marco_matlab(exc.__traceback__)
     fin, tmp, espacios, marcos = ctx.pila_corte[-1]
     del ctx.pila_fin[fin:], ctx.pila_tmp[tmp:], ctx.pila_espacios[espacios:], ctx.marcos[marcos:]
-    return Excepcion(error.identificador, error.mensaje, error.pila)
+    return Excepcion(error.identificador, error.mensaje, error.pila, propio and propio.tb_frame)
 
 
 def retorno():
@@ -505,7 +572,10 @@ def _llave(x, *args):
     return indexado.llave(x, args)
 
 
+_DATOS = frozenset({float, bool, str, complex, np.ndarray, Estructura, Estructuras})
+
 AYUDANTES = {
+    "_m_datos": _DATOS,
     "_m_ll": ll, "_m_valor": valor, "_m_ceder": ceder, "_m_ans": ans, "_m_nombre": nombre_suelto,
     "_m_mostrar": mostrar, "_m_asignar": indexado.asignar, "_m_BORRAR": indexado.BORRAR,
     "_m_vertedero": _Vertedero(), "_m_destino": _Destino, "_m_prefijo": indexado.prefijo,

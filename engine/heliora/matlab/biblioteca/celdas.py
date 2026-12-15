@@ -5,7 +5,7 @@ import numpy as np
 
 from heliora.matlab import funciones
 from heliora.matlab.biblioteca.base import a_texto, celda_de, matlab, texto_de_celda
-from heliora.matlab.contexto import ceder, ceder_hijos, ctx
+from heliora.matlab.contexto import ceder, ceder_hijos
 from heliora.matlab.valores import (
     ErrorMatlab,
     Estructura,
@@ -55,6 +55,8 @@ def isfield(s, nombre):
 @matlab("rmfield")
 def rmfield(s, nombre):
     """Copia de la estructura sin los campos indicados."""
+    if not isinstance(s, (dict, Estructuras)):
+        raise ErrorMatlab("tipo", "rmfield: S must be a struct.")
     nombres = texto_de_celda(nombre)
     elementos = list(s.flat) if isinstance(s, Estructuras) else [s]
     for n in nombres:
@@ -72,7 +74,7 @@ def rmfield(s, nombre):
 def _funcion(f):
     """Resuelve el argumento función de `cellfun` y `arrayfun`: manejador o nombre."""
     if type(f) is str:
-        return ctx.interprete.resolvedor[f]
+        return funciones.resolver(f)
     return f
 
 
@@ -151,6 +153,8 @@ def arrayfun(f, *args, nargout=1):
 @matlab("cell2struct")
 def cell2struct(c, campos, dim=1.0):
     """Estructura con los valores de la celda columna `c` y los nombres de `campos`."""
+    if not _es_celda(c):
+        raise ErrorMatlab("tipo", "cell2struct: C must be a cell array.")
     nombres = texto_de_celda(campos)
     if c.size != len(nombres):
         raise ErrorMatlab("dimensiones", "Number of fields does not match the cell.")
@@ -160,6 +164,8 @@ def cell2struct(c, campos, dim=1.0):
 @matlab("struct2cell")
 def struct2cell(s):
     """Celda columna con los valores de los campos."""
+    if not isinstance(s, dict):
+        raise ErrorMatlab("tipo", "struct2cell: S must be a struct.")
     return celda_de(list(s.values()), (len(s), 1))
 
 

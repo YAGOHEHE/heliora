@@ -94,10 +94,35 @@ está en `propios` solo mientras la referencia un único lugar (una variable o u
   1. el lado derecho de una asignación cuando es una expresión de referencia (identificador, `s.f`, `c{i}`,
      con o sin paréntesis);
   2. todo valor que entra en un contenedor o en una captura (elementos de `{...}`, `c{i} = v`, `s.f = v`,
-     variables capturadas por una anónima);
-  3. al entrar en una función de usuario, los parámetros que su cuerpo modifica por índice o campo.
+     variables capturadas por una anónima). La asignación indexada cede el valor *antes* de decidir si el
+     contenedor se modifica en sitio: en `s.f = s` o `c{2} = c` el contenedor deja de ser propio, se copia
+     y no se forma un ciclo;
+  3. **R1: todo valor que cruza el límite de una llamada se cede.** Los argumentos al entrar en funciones
+     de usuario y anónimas (`FuncionUsuario.llamar`, `evaluar_anonima`) y todos los resultados al salir, en
+     un único punto por el que pasa toda llamada (`funciones.llamar`): funciones de usuario, anónimas,
+     manejadores, `varargout`, asignaciones múltiples y `ans`. Ceder no copia: solo saca de `propios`.
+- **R2: llamar a código que no es del intérprete invalida toda la propiedad.** Antes y después de llamar a
+  una función de Python del espacio, y al restaurar el contexto exterior tras una ejecución anidada,
+  `ctx.propios` se vacía, porque Python puede conservar cualquier objeto alcanzable desde sus argumentos o
+  desde el espacio compartido. R2 protege los valores de MATLAB frente a las referencias que Python retiene,
+  no frente a lo que Python escribe en sitio: si una función de Python modifica el array que recibe, el
+  cambio se ve en MATLAB, como en cualquier llamada de Python. Coste: tras cada llamada a Python, la primera
+  escritura en cada variable copia el objeto entero; un bucle que alterna `A(end+1) = ...` con una llamada a
+  Python pasa a ser O(n²).
 - **Las funciones de la biblioteca no devuelven memoria compartida con sus argumentos** ni el propio
-  argumento. Lo comprueba una prueba automática con `np.shares_memory` sobre todo el registro.
+  argumento. La guarda `_aislar` de `funciones.llamar` copia el resultado que es un argumento, un objeto
+  propio o una vista que comparte memoria con un argumento, y cede los elementos de todo contenedor que
+  devuelve (un `sort` o un `reshape` de una celda reutiliza los elementos del argumento). Lo comprueba el
+  bloque Memoria del verificador.
+- El código compilado desde una cadena (`eval`, `str2func`) no tiene posición propia: sus errores toman la
+  posición de la llamada. `rethrow` conserva la pila del error original sin modificar la excepción
+  capturada ni añadir el marco del `rethrow`; `e.stack` es una matriz N×1 de estructuras con `file`, `name`
+  y `line`, de dentro hacia fuera. La pila se construye al desapilar: dentro del `catch` solo contiene las
+  unidades entre el error y el `try`, no las que llamaron a la unidad del `try`.
+- `for` cede el valor que recorre antes de la primera vuelta: el cuerpo puede escribir en la variable
+  recorrida sin alterar las columnas que quedan.
+- Limitación del modelo: una matriz de estructuras vacía no guarda los nombres de sus campos
+  (`struct('a', {})`, `s(:) = []`); MATLAB sí los conserva.
 - Las anónimas capturan por valor las variables libres en el momento de crearse.
 - Crecimiento de vectores con `end+1`: el vector propio reserva capacidad de sobra (factor 1.5) para que el
   coste amortizado sea constante.

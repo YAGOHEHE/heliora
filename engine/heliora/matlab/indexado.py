@@ -196,7 +196,7 @@ def indexar(x, args):
         if k == args[0] - 1 and 0 <= k < a.size:
             return normalizar(a[k % a.shape[0], k // a.shape[0]])
     if not args:
-        return _cerrar_lectura(a)
+        return _cerrar_lectura(a if a.dtype == object else a.copy())
     return _cerrar_lectura(_leer(a, args))
 
 
@@ -328,6 +328,9 @@ def asignar(nombre, ruta, valor):
     Raises:
         ErrorMatlab: si la ruta no es aplicable al valor actual.
     """
+    # Ceder el valor antes de decidir si `actual` se modifica en sitio: si el valor es la propia variable
+    # (`s.f = s`, `c{2} = c`), `actual` deja de ser propio, se copia y no se forma un ciclo.
+    ceder(valor)
     espacio = ctx.pila_espacios[-1]
     actual = espacio.get(nombre)
     if actual is not None and not es_propio(actual):
@@ -626,6 +629,8 @@ def _borrar(actual, args):
         nuevo = _borrar_doble(a, args[0], args[1])
     if nuevo is a:
         return actual
+    if isinstance(a, Estructuras) and not isinstance(nuevo, Estructuras):
+        nuevo = nuevo.view(Estructuras)
     ceder_hijos(nuevo)
     return _a_texto(hacer_propio(nuevo), actual)
 

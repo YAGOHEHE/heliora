@@ -362,7 +362,9 @@ def norm(x, p=2.0):
     a = numerico(x)
     orden = p if type(p) is str else float(numerico(p)[0, 0])
     if type(p) is str:
-        orden = {"fro": "fro", "inf": np.inf}[p.lower()]
+        orden = {"fro": "fro", "inf": np.inf}.get(p.lower())
+        if orden is None:
+            raise ErrorMatlab("tipo", "norm: P must be a number, 'fro' or 'inf'.")
     if a.shape[0] == 1 or a.shape[1] == 1:
         orden = None if orden == "fro" else orden
         return normalizar(np.linalg.norm(a.ravel(), orden if orden is not None else 2))
@@ -373,8 +375,10 @@ def norm(x, p=2.0):
 def sort(x, direccion="ascend", nargout=1):
     """Ordena por columnas (o una fila); NaN al final. Devuelve también los índices si se piden."""
     if isinstance(x, np.ndarray) and x.dtype == object:
+        if not all(type(e) is str for e in x.flat):
+            raise ErrorMatlab("tipo", "Only cell arrays of character vectors can be sorted.")
         plano = x.ravel(order="F")
-        orden = sorted(range(x.size), key=lambda k: plano[k])
+        orden = sorted(range(x.size), key=lambda k: plano[k], reverse=str(direccion).lower() == "descend")
         r = np.empty(x.size, dtype=object)
         for k, i in enumerate(orden):
             r[k] = plano[i]
@@ -414,6 +418,8 @@ def ismember(x, conjunto):
         elementos = set(conjunto.ravel())
         if type(x) is str:
             return x in elementos
+        if not (isinstance(x, np.ndarray) and x.dtype == object):
+            raise ErrorMatlab("tipo", "ismember: A must be a string or a cell array when S is a cell array.")
         return normalizar(np.array([[v in elementos for v in x.ravel(order="F")]]).reshape(x.shape))
     a = numerico(x)
     return normalizar(np.isin(a, numerico(conjunto)))

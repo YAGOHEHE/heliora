@@ -84,7 +84,10 @@ def repmat(x, *veces):
         if m > 1 and x:
             raise ErrorMatlab("no_admitido", "Character matrices with several rows are not supported.")
         return x * n
-    a = x if isinstance(x, np.ndarray) else np.array([[x]], dtype=object if isinstance(x, dict) else None)
+    if isinstance(x, dict):
+        a = np.array([[x]], dtype=object).view(Estructuras)
+    else:
+        a = x if isinstance(x, np.ndarray) else np.array([[x]])
     r = np.tile(a, (m, n))
     ceder_hijos(r)
     return normalizar(r.view(type(a)) if isinstance(a, Estructuras) else r)
@@ -167,7 +170,13 @@ def reshape(x, *dims):
     """Cambia la forma de una matriz conservando el orden por columnas."""
     if type(x) is str:
         return x
-    a = x if isinstance(x, np.ndarray) else np.array([[x]])
+    if isinstance(x, np.ndarray):
+        a = x
+    else:
+        a = np.empty((1, 1), dtype=object if isinstance(x, dict) else None)
+        a[0, 0] = x
+        if isinstance(x, dict):
+            a = a.view(Estructuras)
     if len(dims) == 1:
         d = [int(v) for v in numerico(dims[0]).ravel()]
     else:

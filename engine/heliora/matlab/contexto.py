@@ -15,7 +15,16 @@ class Contexto:
         """Crea un contexto vacío."""
         self.interprete = None
         self.formato = "short"
+        self.activa = False
         self.reiniciar()
+
+    def guardar(self):
+        """Instantánea del estado de la ejecución en curso, sin el formato numérico, que es de la sesión."""
+        return {k: v for k, v in vars(self).items() if k != "formato"}
+
+    def restaurar(self, estado):
+        """Devuelve el contexto al estado de una instantánea de `guardar`."""
+        vars(self).update(estado)
 
     def reiniciar(self):
         """Vacía el estado de una ejecución; el formato numérico se conserva."""

@@ -37,13 +37,13 @@ def _cientifico(x, d):
     return f"{x:.{d}e}"
 
 
-def _escalar_real(x):
-    """Texto de un real escalar en el formato activo."""
+def _escalar_real(x, enteros=True):
+    """Texto de un real escalar en el formato activo; con `enteros` False un entero lleva decimales."""
     texto = _especial(x)
     if texto:
         return texto
     d = _decimales()
-    if _es_entero(x):
+    if enteros and _es_entero(x):
         return f"{x:.0f}" if abs(x) < _ENTERO_MAXIMO else _cientifico(x, d)
     if abs(x) >= 10 ** (d + 1 if d > 4 else 3) or (0 < abs(x) < 1e-3):
         return _cientifico(x, d)
@@ -53,9 +53,9 @@ def _escalar_real(x):
 
 
 def _escalar_complejo(z):
-    """Texto de un complejo escalar."""
+    """Texto de un complejo escalar; MATLAB no usa el formato de enteros en las partes de un complejo."""
     signo = "-" if (z.imag < 0 or (z.imag == 0 and math.copysign(1, z.imag) < 0)) else "+"
-    return f"{_escalar_real(z.real)} {signo} {_escalar_real(abs(z.imag))}i"
+    return f"{_escalar_real(z.real, False)} {signo} {_escalar_real(abs(z.imag), False)}i"
 
 
 def _escalar(x):

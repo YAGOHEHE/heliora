@@ -61,7 +61,9 @@ def error(*args):
 def rethrow(e):
     """Vuelve a lanzar un error capturado."""
     if isinstance(e, Excepcion):
-        raise ErrorMatlab(e.identifier, e.message)
+        error = ErrorMatlab(e.identifier, e.message, pila=list(e.pila))
+        error.relanzado_en = e.marco
+        raise error
     if isinstance(e, dict) and "message" in e:
         raise ErrorMatlab(str(e.get("identifier", "")), str(e["message"]))
     raise ErrorMatlab("tipo", "rethrow: ERR must be a struct or an MException.")
@@ -71,7 +73,7 @@ def rethrow(e):
 def feval(f, *args, nargout=1):
     """Llama a una función dada por nombre o manejador."""
     if type(f) is str:
-        f = ctx.interprete.resolvedor[f]
+        f = funciones.resolver(f)
     resultado = funciones.llamar(f, list(args), nargout)
     return resultado if len(resultado) != 1 else resultado[0]
 
@@ -82,7 +84,7 @@ def str2func(texto):
     texto = a_texto(texto).strip()
     if texto.startswith("@"):
         return ctx.interprete.evaluar_expresion(texto)
-    return Manejador(texto, funcion=ctx.interprete.resolvedor[texto])
+    return Manejador(texto, funcion=funciones.resolver(texto))
 
 
 @matlab("exist")

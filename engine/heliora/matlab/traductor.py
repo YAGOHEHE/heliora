@@ -93,13 +93,12 @@ def _es_corto(arbol):
 
 @dataclasses.dataclass
 class Funcion:
-    """Función de usuario traducida: firma, código del cuerpo y parámetros que el cuerpo modifica."""
+    """Función de usuario traducida: firma y código del cuerpo."""
 
     nombre: str
     entradas: list
     salidas: list
     codigo: CodeType
-    modificados: frozenset
     linea: int
 
 
@@ -197,8 +196,8 @@ def _raiz(nodo):
     return _texto(base) if base.type == "identifier" else None
 
 
-def _asignados(nodo, nombres, por_ruta):
-    """Acumula los nombres asignados en un subárbol y los que se asignan por índice o campo."""
+def _asignados(nodo, nombres):
+    """Acumula los nombres asignados en un subárbol."""
     t = nodo.type
     if t in ("function_definition", "lambda"):
         return
@@ -209,8 +208,6 @@ def _asignados(nodo, nombres, por_ruta):
             raiz = _raiz(d) if d.type != "ignored_argument" else None
             if raiz:
                 nombres.add(raiz)
-                if d.type != "identifier":
-                    por_ruta.add(raiz)
     elif t == "iterator":
         nombres.add(_texto(_hijos(nodo)[0]))
     elif t == "catch_clause":
@@ -218,7 +215,7 @@ def _asignados(nodo, nombres, por_ruta):
         if ident is not None:
             nombres.add(_texto(ident))
     for c in nodo.children:
-        _asignados(c, nombres, por_ruta)
+        _asignados(c, nombres)
 
 
 def _separar_puntos(fuente):
@@ -379,10 +376,18 @@ class _Traductor:
         return self._const(texto[1:-1].replace(texto[0] * 2, texto[0]))
 
     def _identificador(self, n):
-        """Identificador suelto: variable asignada en la unidad o nombre que puede ser una función sin argumentos."""
+        """Identificador suelto: variable o función sin argumentos.
+
+        Un nombre asignado en la unidad puede no ser aún variable (`i`, `j`), así que lo que se carga es un dato
+        solo si su tipo es de datos; en otro caso se resuelve como en un nombre no asignado.
+        """
         nombre = self._variable(n)
         carga = self._nombre(nombre)
-        return carga if nombre in self.asignados else self._ayuda("valor", carga)
+        if nombre not in self.asignados:
+            return self._ayuda("valor", carga)
+        clase = self._n(ast.Attribute, self._nombre(nombre), "__class__", _CARGA)
+        es_dato = self._n(ast.Compare, clase, [self._n(ast.In)], [self._nombre("_m_datos")])
+        return self._n(ast.IfExp, es_dato, carga, self._ayuda("valor", self._nombre(nombre)))
 
     def _variable(self, n):
         """Nombre de un identificador, rechazando los que Python no admite como variable."""
@@ -832,14 +837,14 @@ class _Traductor:
         argumentos = next((c for c in n.children if c.type == "function_arguments"), None)
         entradas = self._nombres_de(argumentos)
         bloque = next((c for c in n.children if c.type == "block"), None)
-        nombres, por_ruta = set(entradas) | set(salidas), set()
+        nombres = set(entradas) | set(salidas)
         if bloque is not None:
-            _asignados(bloque, nombres, por_ruta)
+            _asignados(bloque, nombres)
         nodos = [] if bloque is None else bloque.children
         cuerpo = self.cuerpo(nodos, frozenset(nombres)) or [self._n(ast.Pass)]
         modulo = ast.fix_missing_locations(ast.Module(cuerpo, []))
         codigo = compile(modulo, self.nombre_archivo, "exec")
-        return Funcion(nombre, entradas, salidas, codigo, frozenset(por_ruta & set(entradas)), self.linea)
+        return Funcion(nombre, entradas, salidas, codigo, self.linea)
 
     def _nombres_de(self, nodo):
         """Identificadores de una lista de parámetros o salidas (`~` se conserva como `~`)."""
@@ -879,8 +884,8 @@ def traducir(codigo, nombre_archivo="<matlab>"):
     hijos = [c for c in raiz.children if c.type not in _IGNORADOS]
     funciones = [traductor.funcion(c) for c in hijos if c.type == "function_definition"]
     sentencias = [c for c in raiz.children if c.type != "function_definition"]
-    nombres, por_ruta = set(), set()
-    _asignados(raiz, nombres, por_ruta)
+    nombres = set()
+    _asignados(raiz, nombres)
     cuerpo = traductor.cuerpo(sentencias, frozenset(nombres))
     codigo_script = None
     if cuerpo:
