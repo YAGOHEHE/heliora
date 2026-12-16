@@ -31,7 +31,7 @@ const REPETIBLES: &[&str] = &[
     "plan_inicial", "plan_generar", "plan_tablero", "plan_cerrar", "plan_cargar", "plan_vacio", "plan_operar", "amef_rpn",
 ];
 /// Peticiones que el motor contesta aunque esté ocupado: no cuentan para cancelar.
-const SOLO_LECTURA: &[&str] = &["variables", "ver_variable"];
+const SOLO_LECTURA: &[&str] = &["variables", "ver_variable", "completar", "carpeta"];
 
 pub enum Mensaje {
     Listo,
@@ -513,6 +513,17 @@ mod pruebas {
             _ => None,
         })
         .0
+    }
+
+    #[test]
+    fn las_peticiones_de_solo_lectura_coinciden_con_las_del_motor() {
+        let fuente = include_str!("../engine/heliora/servidor.py");
+        let linea = fuente.lines().find(|l| l.starts_with("SOLO_LECTURA = {")).expect("SOLO_LECTURA en servidor.py");
+        let mut motor: Vec<&str> = linea.split('"').skip(1).step_by(2).collect();
+        let mut ventana = SOLO_LECTURA.to_vec();
+        motor.sort();
+        ventana.sort();
+        assert_eq!(motor, ventana);
     }
 
     #[test]

@@ -1,6 +1,7 @@
 //! La ventana principal: barra de módulos, proyecto y reparto de mensajes del motor.
 use crate::bloques::{self, Editor};
 use crate::calculo::Calculo;
+use crate::carpeta::{AccionCarpeta, PanelCarpeta};
 use crate::comandos;
 use crate::grafica::{self, Figura};
 use crate::iconos::Icono;
@@ -211,8 +212,9 @@ pub struct App {
     paleta: comandos::Paleta,
     /// Esquema del proyecto plegado (None: según el ancho de la ventana).
     esquema_plegado: Option<bool>,
-    /// Pestaña del panel izquierdo: 0 esquema, 1 opciones.
+    /// Pestaña del panel izquierdo: índice en `PESTANAS_ESQUEMA`.
     pestana_esquema: usize,
+    panel_carpeta: PanelCarpeta,
     filtro_esquema: String,
     /// Nodos del esquema que la persona ha cerrado.
     esquema_cerrados: std::collections::HashSet<String>,
@@ -268,6 +270,10 @@ impl App {
             Some("referencia") => Modulo::Referencia,
             _ => Modulo::Inicio,
         };
+        let mut calculo = Calculo::nuevo();
+        if let Some(s) = cc.storage {
+            calculo.fijar_historiales(&s.get_string("historial_matlab").unwrap_or_default(), &s.get_string("historial_python").unwrap_or_default());
+        }
         let mut editor = Editor::nuevo();
         if let Some(r) = cc.storage.and_then(|s| s.get_string("recientes")) {
             editor.recientes = r.split(',').filter(|t| !t.is_empty()).map(String::from).collect();
@@ -281,7 +287,7 @@ impl App {
             modulo,
             compartido: Compartido::default(),
             editor,
-            calculo: Calculo::nuevo(),
+            calculo,
             potencia: Pagina::nueva("potencia", "Electrónica de potencia", "Cálculos de apoyo para el diseño. Los modelos dinámicos están en la librería del editor de Bloques."),
             fotovoltaica: Pagina::nueva("fv", "Fotovoltaica", "Modelo de un diodo, sombreado y recurso solar con pvlib."),
             estadistica: Pagina::nueva("estadistica", "Estadística", "Descripción, distribuciones, pruebas, regresión, ANOVA, series temporales y control de procesos."),
@@ -315,6 +321,7 @@ impl App {
             paleta: comandos::Paleta::default(),
             esquema_plegado: None,
             pestana_esquema: 0,
+            panel_carpeta: PanelCarpeta::nuevo(),
             filtro_esquema: String::new(),
             esquema_cerrados: Default::default(),
             filtro_inicio: "30".into(),
@@ -329,6 +336,7 @@ impl App {
         self.id_catalogo = Some(self.motor.llamar("catalogo", json!({})));
         self.id_herr = Some(self.motor.llamar("herramientas", json!({})));
         self.id_ejemplos = Some(self.motor.llamar("ejemplos", json!({})));
+        self.calculo.pedir_carpeta(&mut self.motor);
         self.validacion.pedir_catalogo(&mut self.motor);
         // Tras un reinicio del motor no se pisa lo que la persona tenía abierto
         if self.mantenimiento.estado.is_null() {
@@ -965,7 +973,19 @@ impl App {
             });
     }
 
-    /// Panel izquierdo de 280 px «Esquema del proyecto | Opciones» con el árbol del proyecto; se
+    /// Traslada al motor o al editor lo que pide el panel Carpeta; las órdenes se evalúan siempre como MATLAB.
+    fn atender_carpeta(&mut self, accion: AccionCarpeta) {
+        match accion {
+            AccionCarpeta::AbrirScript(ruta) => {
+                self.calculo.abrir_ruta(&ruta, None);
+                self.modulo = Modulo::Calculo;
+            }
+            AccionCarpeta::CargarMat(ruta) => self.calculo.evaluar_matlab(&mut self.motor, &orden_load(&ruta)),
+            AccionCarpeta::Cambiar(ruta) => self.calculo.evaluar_matlab(&mut self.motor, &orden_cd(&ruta)),
+        }
+    }
+
+    /// Panel izquierdo de 330 px «Esquema del proyecto | Carpeta | Opciones» con el árbol del proyecto; se
     /// pliega con «« y, por debajo de 1100 px de ancho, empieza plegado.
     fn esquema(&mut self, ctx: &egui::Context) {
         let pal = tema::p();
@@ -980,10 +1000,10 @@ impl App {
             });
             return;
         }
-        egui::SidePanel::left("esquema").default_width(280.0).width_range(200.0..=520.0).resizable(true).frame(egui::Frame::new().fill(pal.panel).stroke(egui::Stroke::new(1.0_f32, pal.linea))).show(ctx, |ui| {
+        egui::SidePanel::left("esquema").default_width(330.0).width_range(200.0..=520.0).resizable(true).frame(egui::Frame::new().fill(pal.panel).stroke(egui::Stroke::new(1.0_f32, pal.linea))).show(ctx, |ui| {
             egui::Frame::new().inner_margin(egui::Margin { left: 10, right: 6, top: 6, bottom: 0 }).show(ui, |ui| {
                 let mut pestana = self.pestana_esquema;
-                ui::barra_pestanas(ui, &["Esquema del proyecto", "Opciones"], &mut pestana, |ui| {
+                ui::barra_pestanas(ui, &PESTANAS_ESQUEMA, &mut pestana, |ui| {
                     if ui::boton_icono(ui, Icono::Plegar, 14.0, "Plegar el esquema").clicked() {
                         self.esquema_plegado = Some(true);
                     }
@@ -991,7 +1011,13 @@ impl App {
                 self.pestana_esquema = pestana;
             });
             tema::separador(ui);
-            if self.pestana_esquema == 1 {
+            if self.pestana_esquema == PESTANA_CARPETA {
+                if let Some(a) = self.panel_carpeta.ui(ui) {
+                    self.atender_carpeta(a);
+                }
+                return;
+            }
+            if self.pestana_esquema == PESTANA_OPCIONES {
                 egui::Frame::new().inner_margin(16).show(ui, |ui| {
                     self.control_zoom(ui);
                     ui.separator();
@@ -2052,6 +2078,26 @@ fn guardar_png(img: &egui::ColorImage, ruta: &std::path::Path) {
     }
 }
 
+/// Pestañas del panel izquierdo, en el orden en que se dibujan.
+const PESTANAS_ESQUEMA: [&str; 3] = ["Esquema del proyecto", "Carpeta", "Opciones"];
+const PESTANA_CARPETA: usize = 1;
+const PESTANA_OPCIONES: usize = 2;
+
+/// Indica si F5 simula en el módulo: en Cálculo lo consume el módulo para ejecutar el script.
+fn f5_simula(modulo: Modulo) -> bool {
+    modulo != Modulo::Calculo
+}
+
+/// Orden MATLAB que cambia la carpeta actual; las comillas simples se duplican como exige MATLAB.
+fn orden_cd(ruta: &Path) -> String {
+    format!("cd('{}')", ruta.display().to_string().replace('\'', "''"))
+}
+
+/// Orden MATLAB que carga un archivo `.mat`.
+fn orden_load(ruta: &Path) -> String {
+    format!("load('{}')", ruta.display().to_string().replace('\'', "''"))
+}
+
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.atender_motor();
@@ -2079,8 +2125,12 @@ impl eframe::App for App {
             self.calculo.abrir_codigo(&mut self.motor, ruta, linea);
             self.modulo = Modulo::Calculo;
         }
-        // Atajos globales: F5 simula y Ctrl K abre la paleta de comandos
-        let (f5, ctrl_k) = ctx.input_mut(|i| (i.consume_key(egui::Modifiers::NONE, egui::Key::F5), i.consume_key(egui::Modifiers::COMMAND, egui::Key::K)));
+        if let Some(c) = self.calculo.carpeta_nueva.take() {
+            self.panel_carpeta.fijar_ruta(PathBuf::from(c));
+        }
+        // Atajos globales: F5 simula (en Cálculo ejecuta el script) y Ctrl K abre la paleta de comandos
+        let simula_f5 = f5_simula(self.modulo);
+        let (f5, ctrl_k) = ctx.input_mut(|i| (simula_f5 && i.consume_key(egui::Modifiers::NONE, egui::Key::F5), i.consume_key(egui::Modifiers::COMMAND, egui::Key::K)));
         // Con un campo de texto activo, F5 no saca a la persona de lo que está escribiendo
         if f5 && !ctx.wants_keyboard_input() && !self.paleta.abierta {
             self.simular();
@@ -2138,6 +2188,9 @@ impl eframe::App for App {
         storage.set_string("modo", self.modo.clave().to_string());
         storage.set_string("zoom", format!("{:.2}", self.zoom));
         storage.set_string("recientes", self.editor.recientes.join(","));
+        let (matlab, python) = self.calculo.historiales();
+        storage.set_string("historial_matlab", matlab);
+        storage.set_string("historial_python", python);
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
@@ -2195,6 +2248,25 @@ mod pruebas {
         assert_eq!(sumar_dias("2028-02-28", 1).as_deref(), Some("2028-02-29"));
         assert_eq!(sumar_dias("2027-02-28", 1).as_deref(), Some("2027-03-01"));
         assert_eq!(sumar_dias("fecha", 1), None);
+    }
+
+    #[test]
+    fn f5_solo_simula_fuera_de_calculo() {
+        assert!(!f5_simula(Modulo::Calculo));
+        assert!(f5_simula(Modulo::Bloques));
+    }
+
+    #[test]
+    fn las_pestanas_del_esquema_conservan_su_orden() {
+        assert_eq!(PESTANAS_ESQUEMA[0], "Esquema del proyecto");
+        assert_eq!(PESTANAS_ESQUEMA[PESTANA_CARPETA], "Carpeta");
+        assert_eq!(PESTANAS_ESQUEMA[PESTANA_OPCIONES], "Opciones");
+    }
+
+    #[test]
+    fn las_ordenes_de_carpeta_duplican_las_comillas_simples() {
+        assert_eq!(orden_cd(Path::new("C:/datos/it's")), "cd('C:/datos/it''s')");
+        assert_eq!(orden_load(Path::new("a.mat")), "load('a.mat')");
     }
 
     #[test]

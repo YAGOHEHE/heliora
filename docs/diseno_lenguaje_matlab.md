@@ -240,3 +240,53 @@ La ventana (selector de lenguaje, resaltado, `>>`) corresponde a la fase 3.
   referencias de Octave en `<familia>.json`.
 - Tipos enteros y `single` quedan fuera de la fase: `int8`…`uint64` y `single` dan un error claro de
   función no admitida. `save`/`load` leen y escriben `.mat` v5/v7 con `scipy.io`; v7.3 (HDF5) no.
+
+## 10. Fase 3: escritorio
+
+Decisiones del usuario (2026-12-16): en Cálculo, F5 ejecuta el script y F9 la selección (fuera de Cálculo, F5
+sigue siendo Simular); la carpeta actual es una pestaña del panel izquierdo; el editor de variables edita
+solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lectura.
+
+### 10.1 Órdenes nuevas o ampliadas del motor (`servidor.py` → `espacio.py`)
+- `completar(texto, lenguaje)` → `{"inicio": i, "candidatos": [...]}`. `texto` es lo escrito hasta el
+  cursor; `inicio` es el índice, en caracteres Unicode, donde empieza la palabra que se completa; como mucho
+  50 candidatos, sin repetir, ordenados. MATLAB: tras `s.` (o `s.a.`) los campos de la estructura `s`; si no,
+  variables del usuario, funciones de la biblioteca, archivos `.m` de la ruta (carpeta de trabajo y
+  `addpath`) y palabras clave. Python: nombres del espacio y, tras `objeto.`, sus atributos públicos. Es de
+  solo lectura y no ejecuta código del usuario (ni `__getattr__` ni propiedades de objetos arbitrarios: solo
+  `dir()` de módulos, y claves de dict/estructuras).
+- `ver_variable(nombre)` acepta una ruta de MATLAB con índices literales (`s.a`, `c{2}`, `c{2,1}.b`,
+  `s(3).x`; `s(1)` sobre una estructura 1×1 es la propia estructura) y devuelve además `"editable"` (bool) y `"clase"` (`double`, `logical`, `cell`, `struct`, ...).
+  Una matriz editable (numérica o lógica, 2-D, hasta 1000×1000) se devuelve entera, cada celda con el texto
+  más corto que reproduce el valor (`repr` de float; complejos como `1+2i`; lógicos `true`/`false`). Una celda
+  se devuelve como rejilla de resúmenes (`[3×3 double]`, `'texto'`, ...) y una estructura escalar como tabla
+  `campo | valor`; sus elementos llevan en `"rutas"` (misma forma que `filas`) la ruta para abrirlos.
+- `asignar_elemento(nombre, fila, columna, valor)`: `fila`/`columna` desde 1, `valor` texto escrito por el
+  usuario (`3.5`, `-1e3`, `NaN`, `Inf`, `1+2i`, y en lógicas `0`/`1`/`true`/`false`). Si cae fuera, la matriz
+  crece con ceros, como en MATLAB. Error si la variable no es editable o el texto no es un número. Devuelve
+  `{"variables": [...], "tabla": <lo mismo que ver_variable>}`.
+- `carpeta()` → `{"carpeta": pwd}` (solo lectura). Las respuestas de `evaluar` y `ejecutar_script` llevan
+  también `"carpeta"`.
+- Las respuestas de `evaluar` y `ejecutar_script` llevan `"limpiar": true` si la orden ejecutó `clc` (la
+  salida anterior a `clc` se descarta), y con un error situado en un archivo, `"error_ruta"` (ruta completa)
+  y `"error_linea"` (desde 1).
+- `addpath` y `rmpath` resuelven las carpetas relativas contra `pwd`, como MATLAB; la búsqueda de `.m` recorre
+  la carpeta de trabajo y después la ruta, y vuelve a buscar tras `cd`, `addpath` o `rmpath`.
+
+### 10.2 Ventana
+- `src/resaltado.rs`: resaltado MATLAB (comentarios `%` y bloques `%{ ... %}`, `...` de continuación, palabras
+  clave, textos `'...'` y `"..."`, números; la comilla tras un identificador, `)`, `]`, `}`, `.'` o otra
+  comilla de traspuesta es traspuesta, no texto), secciones `%%`, comentar/descomentar líneas, buscar y
+  reemplazar. Funciones puras con pruebas.
+- `src/ordenes.rs`: historial de órdenes por lenguaje (1000 como máximo, sin repetir la última), ↑/↓ que
+  filtran por el prefijo escrito, prefijo común de los candidatos de Tab, serialización a texto para
+  `eframe::Storage`.
+- `src/carpeta.rs`: panel «Carpeta» (ruta, subir, lista con carpetas primero). Devuelve acciones: abrir un
+  `.m` en el editor, cargar un `.mat` (la ventana envía `load('ruta')` como orden MATLAB, visible en la
+  consola, como hace MATLAB) y cambiar de carpeta (envía `cd('ruta')`).
+- F9 y Ctrl+Intro envían el fragmento como `ejecutar_script` con la ruta del script, precedido de tantas
+  líneas vacías como tiene delante en el archivo: el motor numera los errores como en el archivo.
+- F5, F9, Ctrl+Intro y Ctrl+F/H solo actúan sin foco o con el foco en el editor (no en la consola ni en el
+  editor de variables). En la consola, Tab completa tras un nombre o un punto y, si no, sangra.
+- `src/editor_variables.rs`: ventana con la rejilla de `ver_variable`; edición en sitio de las celdas si
+  `editable`, que envía `asignar_elemento`; doble clic en un elemento de una celda o estructura abre su ruta.

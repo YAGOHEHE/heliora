@@ -163,19 +163,27 @@ def clear(*nombres):
 
 @matlab("clc")
 def clc(*_):
-    """Orden sin efecto en un intérprete sin ventana de comandos."""
+    """Marca que la consola de la ventana debe vaciarse y descarta la salida anterior de la ejecución."""
+    ctx.interprete.limpiar = True
+    ctx.salida.clear()
+
+
+def _carpeta_absoluta(carpeta):
+    """Ruta absoluta y normalizada de una carpeta, resuelta contra `pwd` si es relativa."""
+    return os.path.normpath(en_carpeta(a_texto(carpeta)))
 
 
 @matlab("addpath")
 def addpath(*carpetas):
-    """Añade carpetas al principio de la ruta de búsqueda."""
-    ctx.interprete.ruta[:0] = [a_texto(c) for c in carpetas if type(c) is str]
+    """Añade carpetas al principio de la ruta de búsqueda; como en MATLAB, las relativas se fijan contra `pwd`."""
+    ctx.interprete.ruta[:0] = [_carpeta_absoluta(c) for c in carpetas]
 
 
 @matlab("rmpath")
 def rmpath(*carpetas):
-    """Quita carpetas de la ruta de búsqueda."""
-    ctx.interprete.ruta[:] = [r for r in ctx.interprete.ruta if r not in carpetas]
+    """Quita carpetas de la ruta de búsqueda, comparadas como rutas del sistema de archivos."""
+    quitar = {os.path.normcase(_carpeta_absoluta(c)) for c in carpetas}
+    ctx.interprete.ruta[:] = [r for r in ctx.interprete.ruta if os.path.normcase(os.path.normpath(r)) not in quitar]
 
 
 @matlab("who", "whos")

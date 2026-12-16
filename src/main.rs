@@ -5,12 +5,16 @@
 mod app;
 mod bloques;
 mod calculo;
+mod carpeta;
 mod comandos;
+mod editor_variables;
 mod grafica;
 mod herramientas;
 mod iconos;
 mod motor;
+mod ordenes;
 mod plan;
+mod resaltado;
 mod tema;
 mod ui;
 mod validacion;

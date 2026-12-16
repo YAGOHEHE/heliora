@@ -50,6 +50,8 @@ class Interprete:
         # Carpeta de trabajo (`pwd`): las rutas relativas de `save`, `load`, `delete` y `exist` se resuelven
         # contra ella y no contra el directorio del proceso del motor.
         self.carpeta = os.getcwd()
+        # Lo activa `clc`; quien ejecuta lo lee y lo desactiva.
+        self.limpiar = False
         self.resolvedor = Resolvedor(self)
         self._archivos = {}
         self._en_ejecucion = {}
@@ -135,16 +137,21 @@ class Interprete:
         return g
 
     def buscar(self, nombre):
-        """Función o script `nombre.m` de la ruta, o None; se recompila si el archivo cambió."""
-        if nombre in self._en_ejecucion:
-            return self._en_ejecucion[nombre]
+        """Función o script `nombre.m` de la carpeta de trabajo o de la ruta, o None; se recompila si cambió.
+
+        Como en MATLAB, la carpeta de trabajo (`pwd`) va antes que las carpetas de `addpath`.
+        """
+        # La clave incluye la ruta: tras `addpath`, `rmpath` o `cd`, un nombre no encontrado se vuelve a buscar.
+        clave = (self.carpeta, tuple(self.ruta), nombre)
+        if clave in self._en_ejecucion:
+            return self._en_ejecucion[clave]
         encontrado = None
-        for carpeta in self.ruta:
+        for carpeta in [self.carpeta, *self.ruta]:
             ruta = os.path.join(carpeta, nombre + ".m")
             if os.path.isfile(ruta):
                 encontrado = self._cargar(ruta)
                 break
-        self._en_ejecucion[nombre] = encontrado
+        self._en_ejecucion[clave] = encontrado
         return encontrado
 
     def _cargar(self, ruta):

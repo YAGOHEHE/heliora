@@ -222,6 +222,18 @@ class Motor:
         """Atiende la orden `ver_variable`: devuelve el contenido tabular de la variable."""
         return self.espacio.ver(nombre)
 
+    def asignar_elemento(self, nombre, fila, columna, valor):
+        """Atiende la orden `asignar_elemento`: escribe un elemento de una matriz editable."""
+        return self.espacio.asignar_elemento(nombre, fila, columna, valor)
+
+    def completar(self, texto, lenguaje="python"):
+        """Atiende la orden `completar`: devuelve los candidatos para la palabra que termina `texto`."""
+        return self.espacio.completar(texto, lenguaje)
+
+    def carpeta(self):
+        """Atiende la orden `carpeta`: devuelve la carpeta de trabajo de MATLAB."""
+        return {"carpeta": self.espacio.carpeta_matlab}
+
     def borrar_variable(self, nombre):
         """Atiende la orden `borrar_variable`: elimina la variable y devuelve las restantes."""
         self.espacio.borrar(nombre)
@@ -627,7 +639,7 @@ class Motor:
 EN_CURSO = {"id": None, "hilo": None}
 CANDADO_CURSO = threading.Lock()
 ESPERA_INTERRUPCION = 0.3     # s: margen para una cancelación cooperativa antes de interrumpir
-SOLO_LECTURA = {"variables", "ver_variable"}
+SOLO_LECTURA = {"variables", "ver_variable", "completar", "carpeta"}
 
 
 def _interrumpir(ident):

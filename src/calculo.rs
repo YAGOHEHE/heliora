@@ -2,23 +2,33 @@
 use crate::app::{Compartido, Variable};
 use crate::grafica::{self, Figura};
 use crate::iconos::Icono;
+use crate::editor_variables::{AccionVariable, EditorVariables, Vista};
 use crate::motor::Motor;
+use crate::ordenes::{prefijo_comun, Historial};
+use crate::resaltado::{self, byte_de_caracter, caracter_de_byte};
 use crate::tema;
 use crate::ui as interfaz;
 use egui::text::{LayoutJob, TextFormat};
-use egui::{Align2, FontId, Key, Pos2, Rect, Sense, Stroke, Vec2};
+use egui::text::{CCursor, CCursorRange};
+use egui::{Align2, FontId, Id, Key, Modifiers, Pos2, Rect, Sense, Stroke, Vec2};
 use serde_json::{json, Value};
 use std::cell::Cell;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 enum Linea {
     Orden(String),
     Salida(String),
     Error(String),
+    /// Error situado en una línea de un archivo; la consola lo muestra como enlace al editor.
+    ErrorEnArchivo(String, String, usize),
     Nota(String),
 }
 
 pub struct Guion {
+    /// Identificador estable del script: el estado del editor (cursor, deshacer) va ligado a él y no a
+    /// la posición de la pestaña, que cambia al cerrar otras.
+    clave: u64,
     pub nombre: String,
     pub ruta: Option<PathBuf>,
     pub texto: String,
@@ -26,25 +36,119 @@ pub struct Guion {
     pub motor: bool,
 }
 
-/// Tabla que se muestra de una variable: nombre, columnas, filas y número total de filas.
-type Tabla = (String, Vec<String>, Vec<Vec<String>>, usize);
+impl Guion {
+    /// Crea un script sin cambios pendientes con una clave nueva.
+    fn nuevo(nombre: String, ruta: Option<PathBuf>, texto: String, motor: bool) -> Self {
+        static CLAVES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let clave = CLAVES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Guion { clave, nombre, ruta, texto, sucio: false, motor }
+    }
+}
+
+/// Candidatos de completado con Tab que la consola muestra bajo la entrada.
+struct Candidatos {
+    lista: Vec<String>,
+    /// Caracteres donde empieza y termina la palabra que sustituye el candidato elegido.
+    inicio: usize,
+    fin: usize,
+    elegido: usize,
+}
+
+/// Órdenes de la barra de búsqueda recogidas en un fotograma.
+#[derive(Clone, Copy, Default)]
+struct OrdenBusqueda {
+    uno: bool,
+    todos: bool,
+    /// `Some(true)` avanza a la siguiente coincidencia y `Some(false)` retrocede.
+    mover: Option<bool>,
+    ir: bool,
+}
+
+/// Aplica las órdenes de la barra de búsqueda sobre el texto.
+///
+/// Las coincidencias se calculan con el patrón vigente al aplicar, no con el del principio del
+/// fotograma, porque el campo de búsqueda puede haber cambiado entretanto.
+///
+/// Returns:
+///     Si el texto cambió y la coincidencia que se selecciona, en bytes.
+fn aplicar_busqueda(texto: &mut String, b: &mut Busqueda, orden: OrdenBusqueda) -> (bool, Option<Range<usize>>) {
+    let mut coincidencias = resaltado::buscar(texto, &b.texto, b.mayusculas);
+    let (mut modificado, mut ir) = (false, orden.ir);
+    if orden.uno {
+        if let Some(m) = coincidencias.get(b.actual.min(coincidencias.len().saturating_sub(1))).cloned() {
+            let tras = m.start + b.reemplazo.len();
+            texto.replace_range(m, &b.reemplazo);
+            coincidencias = resaltado::buscar(texto, &b.texto, b.mayusculas);
+            // Sigue tras lo insertado, que puede contener el patrón; al final vuelve a la primera.
+            b.actual = coincidencias.iter().position(|c| c.start >= tras).unwrap_or(0);
+            modificado = true;
+            ir = true;
+        }
+    }
+    if orden.todos && !coincidencias.is_empty() {
+        *texto = resaltado::reemplazar_todo(texto, &b.texto, &b.reemplazo, b.mayusculas).0;
+        coincidencias.clear();
+        modificado = true;
+    }
+    let n = coincidencias.len();
+    if let Some(adelante) = orden.mover.filter(|_| n > 0) {
+        b.actual = if adelante { (b.actual + 1) % n } else { (b.actual + n - 1) % n };
+        ir = true;
+    }
+    if !ir || n == 0 {
+        return (modificado, None);
+    }
+    b.actual = b.actual.min(n - 1);
+    (modificado, Some(coincidencias[b.actual].clone()))
+}
+
+/// Barra de búsqueda y reemplazo del editor.
+#[derive(Default)]
+struct Busqueda {
+    texto: String,
+    reemplazo: String,
+    mayusculas: bool,
+    con_reemplazo: bool,
+    /// Coincidencia actual, por posición en la lista de coincidencias.
+    actual: usize,
+    enfocar: bool,
+}
+
+const FILAS_CANDIDATOS: usize = 8;
+const ID_CONSOLA: &str = "entrada_consola";
+const ID_BUSCAR: &str = "editor_buscar";
+const ID_REEMPLAZAR: &str = "editor_reemplazar";
 
 pub struct Calculo {
     historia: Vec<Linea>,
     entrada: String,
-    ordenes: Vec<String>,
-    pos_orden: Option<usize>,
+    hist_python: Historial,
+    hist_matlab: Historial,
+    candidatos: Option<Candidatos>,
+    /// Petición `completar` en curso: entrada y cursor (en caracteres) con que se envió.
+    id_completar: Option<(u64, String, usize)>,
+    /// Posición del cursor de la entrada que se aplica en el siguiente fotograma.
+    cursor_entrada: Option<usize>,
     pub guiones: Vec<Guion>,
     pub activo: usize,
     figuras: Vec<Figura>,
     fig_activa: usize,
     id_eval: Option<u64>,
     id_ver: Option<(u64, String)>,
+    id_asignar: Option<(u64, String)>,
+    id_carpeta: Option<u64>,
+    /// Carpeta actual del motor aún sin trasladar al panel Carpeta.
+    pub carpeta_nueva: Option<String>,
+    editor_variables: EditorVariables,
+    /// Línea (desde 1) del script activo que se desplaza y selecciona al abrirlo desde un error.
+    ir_a_linea: Option<usize>,
+    /// Rango de caracteres que el editor selecciona y deja a la vista en el siguiente fotograma.
+    seleccionar: Option<Range<usize>>,
+    busqueda: Option<Busqueda>,
     id_leer: Option<(u64, String, usize)>,
     id_guardar: Option<u64>,
     id_escribir: Option<(u64, PathBuf)>,
     escritura_fallida: bool,
-    tabla: Option<Tabla>,
     enfocar: bool,
     bajar: bool,
     /// Lenguaje de la consola; los scripts lo toman de su extensión.
@@ -110,7 +214,7 @@ impl Calculo {
             }
         });
         interfaz::grupo_cinta(ui, "Ejecutar", |ui| {
-            if interfaz::boton_cinta(ui, Icono::Simular, "Ejecutar F9", false).clicked() {
+            if interfaz::boton_cinta(ui, Icono::Simular, "Ejecutar F5", false).clicked() {
                 self.correr_guion(motor);
             }
         });
@@ -143,14 +247,24 @@ impl Calculo {
         Calculo {
             historia: vec![Linea::Nota("Consola de Python con NumPy y SciPy. Escribe una expresión y pulsa Intro.".into())],
             entrada: String::new(),
-            ordenes: vec![],
-            pos_orden: None,
-            guiones: vec![Guion { nombre: "ejemplo.py".into(), ruta: None, texto: GUION_INICIAL.into(), sucio: false, motor: false }],
+            hist_python: Historial::nuevo(),
+            hist_matlab: Historial::nuevo(),
+            candidatos: None,
+            id_completar: None,
+            cursor_entrada: None,
+            guiones: vec![Guion::nuevo("ejemplo.py".into(), None, GUION_INICIAL.into(), false)],
             activo: 0,
             figuras: vec![],
             fig_activa: 0,
             id_eval: None,
             id_ver: None,
+            id_asignar: None,
+            id_carpeta: None,
+            carpeta_nueva: None,
+            editor_variables: EditorVariables::default(),
+            ir_a_linea: None,
+            seleccionar: None,
+            busqueda: None,
             id_leer: None,
             id_guardar: None,
             id_escribir: None,
@@ -161,7 +275,6 @@ impl Calculo {
             pide_borrar: false,
             matlab: false,
             pedido_figura: None,
-            tabla: None,
             enfocar: false,
             bajar: false,
             aviso: String::new(),
@@ -175,8 +288,39 @@ impl Calculo {
         self.aviso.clear();
     }
 
+    /// Pregunta al motor por su carpeta actual.
+    pub fn pedir_carpeta(&mut self, motor: &mut Motor) {
+        self.id_carpeta = Some(motor.llamar("carpeta", json!({})));
+    }
+
+    fn recibir_carpeta(&mut self, v: &Value) {
+        if let Some(c) = v["carpeta"].as_str().filter(|c| !c.is_empty()) {
+            self.carpeta_nueva = Some(c.to_string());
+        }
+    }
+
+    /// Abre un script por su ruta, sin diálogo, y lo activa; si ya está abierto solo lo activa. Con `linea`
+    /// (desde 1) el editor se desplaza a ella.
+    pub fn abrir_ruta(&mut self, ruta: &Path, linea: Option<usize>) {
+        match self.guiones.iter().position(|g| g.ruta.as_deref().is_some_and(|r| misma_ruta(r, ruta))) {
+            Some(i) => self.activo = i,
+            None => match std::fs::read_to_string(ruta) {
+                Ok(texto) => {
+                    let nombre = ruta.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                    self.guiones.push(Guion::nuevo(nombre, Some(ruta.to_path_buf()), texto, false));
+                    self.activo = self.guiones.len() - 1;
+                }
+                Err(e) => {
+                    self.aviso = format!("No se abrió {}: {e}", ruta.display());
+                    return;
+                }
+            },
+        }
+        self.ir_a_linea = linea;
+    }
+
     pub fn abrir_codigo(&mut self, motor: &mut Motor, ruta: String, linea: usize) {
-        if let Some(i) = self.guiones.iter().position(|g| g.ruta.as_ref().is_some_and(|r| r.display().to_string() == ruta)) {
+        if let Some(i) = self.guiones.iter().position(|g| g.ruta.as_deref().is_some_and(|r| misma_ruta(r, Path::new(&ruta)))) {
             self.activo = i;
             return;
         }
@@ -187,6 +331,10 @@ impl Calculo {
         if Some(id) == self.id_eval {
             self.id_eval = None;
             if ok {
+                if v["limpiar"].as_bool() == Some(true) {
+                    self.historia.clear();
+                }
+                self.recibir_carpeta(v);
                 let s = v["salida"].as_str().unwrap_or("");
                 if !s.is_empty() {
                     self.historia.push(Linea::Salida(s.trim_end().to_string()));
@@ -195,7 +343,7 @@ impl Calculo {
                     self.historia.push(Linea::Salida(r.to_string()));
                 }
                 if let Some(e) = v["error"].as_str() {
-                    self.historia.push(Linea::Error(e.to_string()));
+                    self.historia.push(error_de(e, v));
                 }
                 let nuevas = v["figuras"].as_array().map(|f| f.iter().map(Figura::desde_json).collect()).unwrap_or_default();
                 let cerrar: Vec<u32> = v["cerrar"].as_array().map(|c| c.iter().filter_map(|n| n.as_u64()).map(|n| n as u32).collect()).unwrap_or_default();
@@ -210,9 +358,40 @@ impl Calculo {
         if self.id_ver.as_ref().is_some_and(|a| a.0 == id) {
             let nombre = self.id_ver.take().unwrap().1;
             if ok {
-                let col = v["columnas"].as_array().map(|c| c.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-                let fil = v["filas"].as_array().map(|f| f.iter().map(|r| r.as_array().map(|c| c.iter().map(|x| x.as_str().unwrap_or("").to_string()).collect()).unwrap_or_default()).collect()).unwrap_or_default();
-                self.tabla = Some((nombre, col, fil, v["total"].as_u64().unwrap_or(0) as usize));
+                self.editor_variables.abrir(Vista::desde_json(&nombre, v));
+            } else if self.editor_variables.abierto() {
+                self.editor_variables.fijar_error(Some(err.to_string()));
+            } else {
+                self.aviso = err.to_string();
+            }
+            return true;
+        }
+        if self.id_carpeta == Some(id) {
+            self.id_carpeta = None;
+            if ok {
+                self.recibir_carpeta(v);
+            }
+            return true;
+        }
+        if self.id_asignar.as_ref().is_some_and(|a| a.0 == id) {
+            let nombre = self.id_asignar.take().unwrap().1;
+            if ok {
+                c.fijar_variables(&v["variables"]);
+                self.editor_variables.actualizar(Vista::desde_json(&nombre, &v["tabla"]));
+            } else {
+                self.editor_variables.fijar_error(Some(err.to_string()));
+            }
+            return true;
+        }
+        if self.id_completar.as_ref().is_some_and(|a| a.0 == id) {
+            let (_, entrada, cursor) = self.id_completar.take().unwrap();
+            if ok && entrada == self.entrada {
+                let candidatos: Vec<String> = v["candidatos"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect();
+                let inicio = v["inicio"].as_u64().unwrap_or(0) as usize;
+                if let Some(c) = completar(&entrada, cursor, inicio, &candidatos) {
+                    self.fijar_entrada(c.texto, c.cursor);
+                    self.candidatos = c.mostrar_lista.then_some(Candidatos { lista: candidatos, inicio: c.inicio, fin: c.cursor, elegido: 0 });
+                }
             }
             return true;
         }
@@ -222,7 +401,7 @@ impl Calculo {
                 let texto = v.as_str().unwrap_or("").to_string();
                 let p = PathBuf::from(&ruta);
                 let nombre = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                self.guiones.push(Guion { nombre, ruta: Some(p), texto, sucio: false, motor: true });
+                self.guiones.push(Guion::nuevo(nombre, Some(p), texto, true));
                 self.activo = self.guiones.len() - 1;
                 self.aviso = format!("Código de la librería abierto (la clase del bloque empieza en la línea {linea}). Al guardar, el motor recarga los bloques.");
             } else {
@@ -258,31 +437,72 @@ impl Calculo {
         false
     }
 
+    fn historial(&mut self) -> &mut Historial {
+        if self.matlab {
+            &mut self.hist_matlab
+        } else {
+            &mut self.hist_python
+        }
+    }
+
+    /// Historiales de órdenes serializados, de MATLAB y de Python, para guardarlos entre sesiones.
+    pub fn historiales(&self) -> (String, String) {
+        (self.hist_matlab.a_texto(), self.hist_python.a_texto())
+    }
+
+    /// Restituye los historiales guardados por `historiales`.
+    pub fn fijar_historiales(&mut self, matlab: &str, python: &str) {
+        self.hist_matlab = Historial::desde_texto(matlab);
+        self.hist_python = Historial::desde_texto(python);
+    }
+
     fn enviar(&mut self, motor: &mut Motor) {
         let t = self.entrada.trim().to_string();
         if t.is_empty() || self.id_eval.is_some() {
             return;
         }
-        self.historia.push(Linea::Orden(t.clone()));
-        self.ordenes.push(t.clone());
-        self.pos_orden = None;
+        self.historial().anadir(&t);
         self.entrada.clear();
+        self.candidatos = None;
         let lenguaje = if self.matlab { "matlab" } else { "python" };
-        self.id_eval = Some(motor.llamar("evaluar", json!({"codigo": t, "lenguaje": lenguaje})));
+        self.evaluar(motor, &t, lenguaje);
+    }
+
+    /// Evalúa una orden en la consola y la deja anotada en la historia.
+    fn evaluar(&mut self, motor: &mut Motor, codigo: &str, lenguaje: &str) {
+        self.historia.push(Linea::Orden(codigo.to_string()));
+        self.id_eval = Some(motor.llamar("evaluar", json!({"codigo": codigo, "lenguaje": lenguaje})));
         self.bajar = true;
     }
 
+    /// Evalúa una orden MATLAB aunque la consola esté en Python (acciones del panel Carpeta).
+    pub fn evaluar_matlab(&mut self, motor: &mut Motor, codigo: &str) {
+        if self.id_eval.is_some() {
+            self.aviso = "El motor está ocupado: repite la acción cuando termine la ejecución en curso.".into();
+            return;
+        }
+        self.evaluar(motor, codigo, "matlab");
+    }
+
     pub fn correr_guion(&mut self, motor: &mut Motor) {
+        let Some(g) = self.guiones.get(self.activo) else { return };
+        let (texto, nota) = (g.texto.clone(), format!("» ejecutando {}", g.nombre));
+        self.ejecutar_texto(motor, texto, 0, nota);
+    }
+
+    /// Ejecuta un fragmento del script activo como `ejecutar_script` con la ruta del script: así MATLAB
+    /// fija la carpeta del script, cosa que `evaluar` no hace. `previas` son las líneas anteriores al
+    /// fragmento: se envían como líneas vacías para que el motor numere los errores como en el archivo.
+    fn ejecutar_texto(&mut self, motor: &mut Motor, texto: String, previas: usize, nota: String) {
         if self.id_eval.is_some() {
             return;
         }
-        if let Some(g) = self.guiones.get(self.activo) {
-            self.historia.push(Linea::Nota(format!("» ejecutando {}", g.nombre)));
-            let lenguaje = if es_matlab(&g.nombre) { "matlab" } else { "python" };
-            let ruta = g.ruta.as_ref().map(|r| r.display().to_string());
-            self.id_eval = Some(motor.llamar("ejecutar_script", json!({"codigo": g.texto, "ruta": ruta, "lenguaje": lenguaje})));
-            self.bajar = true;
-        }
+        let Some(g) = self.guiones.get(self.activo) else { return };
+        let lenguaje = if es_matlab(&g.nombre) { "matlab" } else { "python" };
+        let ruta = g.ruta.as_ref().map(|r| r.display().to_string());
+        self.historia.push(Linea::Nota(nota));
+        self.id_eval = Some(motor.llamar("ejecutar_script", json!({"codigo": con_lineas_previas(&texto, previas), "ruta": ruta, "lenguaje": lenguaje})));
+        self.bajar = true;
     }
 
     pub fn ui(&mut self, ui: &mut egui::Ui, motor: &mut Motor, c: &mut Compartido) {
@@ -290,7 +510,9 @@ impl Calculo {
         let borrar = std::mem::take(&mut self.pide_borrar);
         let importar = std::mem::take(&mut self.pide_importar);
         self.atender_acciones_variables(motor, c, borrar, importar);
-        let mut ejecutar = ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::F9));
+        let editor = self.guiones.get(self.activo).map(id_editor);
+        let libre = editor.is_some_and(|id| atajo_del_editor(ui.memory(|m| m.focused()), &[id])) && self.cerrar_pendiente.is_none();
+        let mut ejecutar = libre && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::F5));
         egui::CentralPanel::default().frame(egui::Frame::new().fill(pal.fondo)).show_inside(ui, |ui| {
             ui.spacing_mut().item_spacing = Vec2::ZERO;
             self.pestanas(ui);
@@ -305,10 +527,10 @@ impl Calculo {
                 let titulo = format!("Script · {nombre}");
                 let ayuda = if es_matlab(nombre) { "MATLAB · funciones .m de la carpeta del script" } else { "Python · np, pd, linalg, optimize, interpolate, signal, stats" };
                 let acciones = |ui: &mut egui::Ui| {
-                    ejecutar |= interfaz::boton(ui, interfaz::EstiloBoton::Principal, Some(Icono::SimularLleno), "Ejecutar", "F9", true).clicked();
+                    ejecutar |= interfaz::boton(ui, interfaz::EstiloBoton::Principal, Some(Icono::SimularLleno), "Ejecutar", "F5", true).clicked();
                     ui.add(egui::Label::new(egui::RichText::new(ayuda).size(12.0).color(pal.texto_2)).truncate());
                 };
-                interfaz::tarjeta_con_titulo(ui, &titulo, acciones, |ui| self.editor(ui));
+                interfaz::tarjeta_con_titulo(ui, &titulo, acciones, |ui| self.editor(ui, motor));
             });
             en_celda(ui, consola, "calculo_consola", |ui| {
                 let ejecutando = self.id_eval.is_some();
@@ -352,7 +574,20 @@ impl Calculo {
             self.correr_guion(motor);
         }
         self.confirmar_cierre(ui.ctx());
-        self.ventana_tabla(ui.ctx());
+        if let Some(a) = self.editor_variables.ui(ui.ctx()) {
+            self.atender_editor_variables(motor, a);
+        }
+    }
+
+    /// Traslada al motor lo que pide el editor de variables.
+    fn atender_editor_variables(&mut self, motor: &mut Motor, accion: AccionVariable) {
+        match accion {
+            AccionVariable::Asignar { nombre, fila, columna, valor } => {
+                let id = motor.llamar("asignar_elemento", json!({"nombre": nombre, "fila": fila, "columna": columna, "valor": valor}));
+                self.id_asignar = Some((id, nombre));
+            }
+            AccionVariable::Abrir(ruta) => self.id_ver = Some((motor.llamar("ver_variable", json!({"nombre": ruta})), ruta)),
+        }
     }
 
     /// Pestañas de documento con los scripts abiertos; la cruz cierra el script (con confirmación si tiene cambios).
@@ -375,17 +610,14 @@ impl Calculo {
     fn nuevo_guion(&mut self) {
         let ext = if self.matlab { "m" } else { "py" };
         let nombre = nombre_libre(&self.guiones.iter().map(|g| g.nombre.as_str()).collect::<Vec<_>>(), ext);
-        self.guiones.push(Guion { nombre, ruta: None, texto: String::new(), sucio: false, motor: false });
+        self.guiones.push(Guion::nuevo(nombre, None, String::new(), false));
         self.activo = self.guiones.len() - 1;
     }
 
-    /// Abre un archivo `.py` elegido por el usuario como script nuevo.
+    /// Abre un archivo `.py` o `.m` elegido por el usuario como script.
     fn abrir_guion(&mut self) {
-        let Some(r) = rfd::FileDialog::new().add_filter("Scripts", &["py", "m"]).pick_file() else { return };
-        if let Ok(t) = std::fs::read_to_string(&r) {
-            let nombre = r.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-            self.guiones.push(Guion { nombre, ruta: Some(r), texto: t, sucio: false, motor: false });
-            self.activo = self.guiones.len() - 1;
+        if let Some(r) = rfd::FileDialog::new().add_filter("Scripts", &["py", "m"]).pick_file() {
+            self.abrir_ruta(&r, None);
         }
     }
 
@@ -447,29 +679,155 @@ impl Calculo {
         }
     }
 
-    /// Cuerpo de la tarjeta del script: aviso del último guardado y editor con números de línea.
-    fn editor(&mut self, ui: &mut egui::Ui) {
+    /// Cuerpo de la tarjeta del script: aviso del último guardado, barra de búsqueda y editor con números
+    /// de línea; en `.m` marca las secciones `%%` y resalta la del cursor.
+    fn editor(&mut self, ui: &mut egui::Ui, motor: &mut Motor) {
         ui.spacing_mut().item_spacing.y = 4.0;
         if !self.aviso.is_empty() {
             ui.label(egui::RichText::new(&self.aviso).small().color(tema::p().texto));
         }
         let activo = self.activo.min(self.guiones.len().saturating_sub(1));
+        let Some(matlab) = self.guiones.get(activo).map(|g| es_matlab(&g.nombre)) else { return };
+        let id = id_editor(&self.guiones[activo]);
+        let foco = ui.memory(|m| m.focused());
+        let enfocado = foco == Some(id);
+        let libre = atajo_del_editor(foco, &[id]) && self.cerrar_pendiente.is_none();
+        let en_busqueda = atajo_del_editor(foco, &[id, Id::new(ID_BUSCAR), Id::new(ID_REEMPLAZAR)]) && self.cerrar_pendiente.is_none();
+        let (f9, seccion, comentar, descomentar, buscar, reemplazar) = ui.input_mut(|i| {
+            (
+                libre && i.consume_key(Modifiers::NONE, Key::F9),
+                libre && matlab && i.consume_key(Modifiers::COMMAND, Key::Enter),
+                enfocado && i.consume_key(Modifiers::COMMAND, Key::R),
+                enfocado && i.consume_key(Modifiers::COMMAND, Key::T),
+                en_busqueda && i.consume_key(Modifiers::COMMAND, Key::F),
+                en_busqueda && i.consume_key(Modifiers::COMMAND, Key::H),
+            )
+        });
+        if buscar || reemplazar {
+            let b = self.busqueda.get_or_insert(Busqueda { texto: String::new(), reemplazo: String::new(), mayusculas: false, con_reemplazo: false, actual: 0, enfocar: true });
+            b.con_reemplazo = reemplazar || (b.con_reemplazo && !buscar);
+            b.enfocar = true;
+        }
+        self.barra_busqueda(ui, activo);
+
+        let mut pedido: Option<(String, usize, String)> = None;
+        let linea = self.ir_a_linea.take();
+        let seleccionar = self.seleccionar.take().or_else(|| linea.and_then(|l| self.guiones.get(activo).map(|g| rango_de_linea(&g.texto, l))));
+        let pal = tema::p();
         egui::ScrollArea::both().id_salt("scroll_guion").auto_shrink([false, false]).show(ui, |ui| {
             let Some(g) = self.guiones.get_mut(activo) else { return };
+            if let Some(r) = &seleccionar {
+                fijar_seleccion(ui.ctx(), id, r.clone());
+            }
+            let sel = rango_seleccionado(ui.ctx(), id, &g.texto);
+            if comentar || descomentar {
+                let prefijo = if matlab { "% " } else { "# " };
+                let (nuevo, r) = resaltado::alternar_comentario(&g.texto, sel.clone(), comentar, prefijo);
+                if nuevo != g.texto {
+                    fijar_seleccion(ui.ctx(), id, caracter_de_byte(&nuevo, r.start)..caracter_de_byte(&nuevo, r.end));
+                    g.texto = nuevo;
+                    g.sucio = true;
+                }
+            }
+            if seccion {
+                let r = resaltado::seccion_en(&g.texto, sel.start);
+                pedido = Some((g.texto[r.clone()].to_string(), g.texto[..r.start].matches('\n').count(), "» ejecutando la sección".into()));
+            } else if f9 {
+                let (t, previas) = fragmento_a_ejecutar(&g.texto, sel.clone());
+                let nota = if sel.is_empty() { format!("» ejecutando la línea {}", previas + 1) } else { "» ejecutando la selección".to_string() };
+                pedido = Some((t, previas, nota));
+            }
             let lineas = g.texto.split('\n').count().max(1);
             let numeros: String = (1..=lineas).map(|i| format!("{i:>4}")).collect::<Vec<_>>().join("\n");
             let mut lay = |ui: &egui::Ui, b: &dyn egui::TextBuffer, _ancho: f32| {
-                let j = resaltar(b.as_str());
+                let j = if matlab { resaltado::resaltar_matlab(b.as_str()) } else { resaltar(b.as_str()) };
                 ui.fonts_mut(|f| f.layout_job(j))
             };
+            let fondo = ui.painter().add(egui::Shape::Noop);
             ui.horizontal_top(|ui| {
-                ui.label(egui::RichText::new(numeros).font(FontId::monospace(13.5)).color(tema::p().texto_3));
-                let r = ui.add(egui::TextEdit::multiline(&mut g.texto).code_editor().frame(false).desired_width(f32::INFINITY).desired_rows(12).layouter(&mut lay));
-                if r.changed() {
+                ui.label(egui::RichText::new(numeros).font(FontId::monospace(13.5)).color(pal.texto_3));
+                let salida = egui::TextEdit::multiline(&mut g.texto).id(id).code_editor().frame(false).desired_width(f32::INFINITY).desired_rows(12).layouter(&mut lay).show(ui);
+                if salida.response.changed() {
                     g.sucio = true;
+                }
+                let mut formas = Vec::new();
+                if matlab {
+                    formas = formas_de_secciones(&salida, &g.texto, rango_seleccionado(ui.ctx(), id, &g.texto).start, ui.clip_rect().right());
+                }
+                if let Some(b) = self.busqueda.as_ref().filter(|b| !b.texto.is_empty()) {
+                    formas.extend(formas_de_coincidencias(&salida, &g.texto, b));
+                }
+                ui.painter().set(fondo, egui::Shape::Vec(formas));
+                if let Some(r) = seleccionar {
+                    let p = salida.galley.pos_from_cursor(CCursor::new(r.start));
+                    let y = salida.galley_pos.y + p.min.y;
+                    ui.scroll_to_rect(Rect::from_min_size(Pos2::new(salida.galley_pos.x + p.min.x, y), Vec2::new(1.0, p.height())), Some(egui::Align::Center));
                 }
             });
         });
+        if let Some((texto, previas, nota)) = pedido {
+            self.ejecutar_texto(motor, texto, previas, nota);
+        }
+    }
+
+    /// Barra de búsqueda y reemplazo sobre el editor; navegar selecciona la coincidencia en el editor.
+    fn barra_busqueda(&mut self, ui: &mut egui::Ui, activo: usize) {
+        let (Some(b), Some(g)) = (self.busqueda.as_mut(), self.guiones.get_mut(activo)) else { return };
+        let (mut cerrar, mut mover, mut uno, mut todos, mut ir) = (false, None::<bool>, false, false, false);
+        let coincidencias = resaltado::buscar(&g.texto, &b.texto, b.mayusculas);
+        ui.horizontal(|ui| {
+            let r = ui.add(egui::TextEdit::singleline(&mut b.texto).id(Id::new(ID_BUSCAR)).hint_text("Buscar").desired_width(180.0));
+            if std::mem::take(&mut b.enfocar) {
+                r.request_focus();
+            }
+            if r.changed() {
+                b.actual = 0;
+                ir = true;
+            }
+            if r.lost_focus() {
+                let (intro, escape, mayus) = ui.input(|i| (i.key_pressed(Key::Enter), i.key_pressed(Key::Escape), i.modifiers.shift));
+                cerrar |= escape;
+                if intro {
+                    mover = Some(!mayus);
+                }
+            }
+            let cuenta = if b.texto.is_empty() {
+                String::new()
+            } else if coincidencias.is_empty() {
+                "Sin coincidencias".to_string()
+            } else {
+                format!("{} de {}", b.actual.min(coincidencias.len() - 1) + 1, coincidencias.len())
+            };
+            ui.label(egui::RichText::new(cuenta).small().color(tema::p().texto_2));
+            if interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Anterior", "", true).clicked() {
+                mover = Some(false);
+            }
+            if interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Siguiente", "", true).clicked() {
+                mover = Some(true);
+            }
+            if ui.checkbox(&mut b.mayusculas, "Aa").on_hover_text("Distinguir mayúsculas").changed() {
+                b.actual = 0;
+                ir = true;
+            }
+            cerrar |= interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Cerrar", "Esc", true).clicked();
+        });
+        if b.con_reemplazo {
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut b.reemplazo).id(Id::new(ID_REEMPLAZAR)).hint_text("Reemplazar por").desired_width(180.0));
+                uno = interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Reemplazar", "", !coincidencias.is_empty()).clicked();
+                todos = interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Reemplazar todo", "", !coincidencias.is_empty()).clicked();
+            });
+        }
+        if cerrar {
+            self.busqueda = None;
+            return;
+        }
+        let orden = OrdenBusqueda { uno, todos, mover, ir };
+        let (modificado, seleccion) = aplicar_busqueda(&mut g.texto, b, orden);
+        g.sucio |= modificado;
+        if let Some(m) = seleccion {
+            self.seleccionar = Some(caracter_de_byte(&g.texto, m.start)..caracter_de_byte(&g.texto, m.end));
+        }
     }
 
     fn guardar_guion(&mut self, motor: &mut Motor) {
@@ -503,7 +861,9 @@ impl Calculo {
         // El cuerpo de la consola llena la tarjeta de borde a borde sobre fondo gris.
         let origen = ui.max_rect();
         ui.painter().rect_filled(Rect::from_min_max(Pos2::new(origen.left() - 15.0, origen.top() - 11.0), Pos2::new(origen.right() + 15.0, origen.bottom() + 9.0)), 0.0, pal.campo);
-        let alto = (ui.available_height() - 40.0).max(40.0);
+        let filas_lista = self.candidatos.as_ref().map_or(0, |c| c.lista.len().min(FILAS_CANDIDATOS));
+        let alto = (ui.available_height() - 40.0 - filas_lista as f32 * 20.0).max(40.0);
+        let mut abrir: Option<(String, usize)> = None;
         egui::ScrollArea::vertical().id_salt("scroll_consola").max_height(alto).auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
             for l in &self.historia {
@@ -517,6 +877,12 @@ impl Calculo {
                     Linea::Error(t) => {
                         ui.label(egui::RichText::new(t).monospace().color(pal.falla));
                     }
+                    Linea::ErrorEnArchivo(t, ruta, linea) => {
+                        let r = ui.add(egui::Label::new(egui::RichText::new(t).monospace().color(pal.falla).underline()).sense(Sense::click()));
+                        if r.on_hover_text(format!("Abrir {ruta} en la línea {linea}")).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                            abrir = Some((ruta.clone(), *linea));
+                        }
+                    }
                     Linea::Nota(t) => {
                         ui.label(egui::RichText::new(t).color(pal.texto_2));
                     }
@@ -527,47 +893,140 @@ impl Calculo {
                 self.bajar = false;
             }
         });
+        if let Some((ruta, linea)) = abrir {
+            self.abrir_ruta(Path::new(&ruta), Some(linea));
+        }
         egui::Frame::new().show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new(if self.matlab { ">>" } else { "»" }).monospace().color(pal.texto_2));
-                let r = ui.add(
-                    egui::TextEdit::multiline(&mut self.entrada)
-                        .code_editor()
-                        .frame(false)
-                        .desired_rows(1)
-                        .desired_width(f32::INFINITY)
-                        .hint_text(if self.matlab { "Escribe aquí: A = eye(3)" } else { "Escribe aquí: A = np.eye(3)" })
-                        .return_key(Some(egui::KeyboardShortcut::new(egui::Modifiers::SHIFT, Key::Enter))),
-                );
-                if self.enfocar {
-                    r.request_focus();
-                    self.enfocar = false;
-                }
-                if r.has_focus() {
-                    let (enter, arriba, abajo) = ui.input(|i| (i.key_pressed(Key::Enter) && !i.modifiers.shift, i.key_pressed(Key::ArrowUp), i.key_pressed(Key::ArrowDown)));
-                    if enter {
-                        self.enviar(motor);
-                        self.enfocar = true;
-                    }
-                    if arriba && !self.entrada.contains('\n') && !self.ordenes.is_empty() {
-                        let p = self.pos_orden.map(|x| x.saturating_sub(1)).unwrap_or(self.ordenes.len() - 1);
-                        self.pos_orden = Some(p);
-                        self.entrada = self.ordenes[p].clone();
-                    }
-                    if abajo && !self.entrada.contains('\n') {
-                        if let Some(p) = self.pos_orden {
-                            if p + 1 < self.ordenes.len() {
-                                self.pos_orden = Some(p + 1);
-                                self.entrada = self.ordenes[p + 1].clone();
-                            } else {
-                                self.pos_orden = None;
-                                self.entrada.clear();
-                            }
-                        }
-                    }
+            self.entrada_consola(ui, motor);
+        });
+    }
+
+    /// Línea de entrada de la consola con historial por prefijo y completado con Tab.
+    fn entrada_consola(&mut self, ui: &mut egui::Ui, motor: &mut Motor) {
+        let pal = tema::p();
+        let id = Id::new(ID_CONSOLA);
+        let enfocada = ui.memory(|m| m.has_focus(id));
+        if let Some(n) = self.cursor_entrada.take() {
+            fijar_cursor(ui.ctx(), id, n);
+        }
+        let (mut tab, mut arriba, mut abajo, mut intro, mut escape) = (false, false, false, false, false);
+        if enfocada {
+            // El Tab se consume antes de que lo vea el campo: ni inserta un tabulador ni mueve el foco.
+            ui.input_mut(|i| {
+                tab = i.consume_key(Modifiers::NONE, Key::Tab);
+                if self.candidatos.is_some() {
+                    escape = i.consume_key(Modifiers::NONE, Key::Escape);
+                    arriba = i.consume_key(Modifiers::NONE, Key::ArrowUp);
+                    abajo = i.consume_key(Modifiers::NONE, Key::ArrowDown);
+                    // Mayús+Intro sigue partiendo la línea aunque la lista esté abierta.
+                    intro = !i.modifiers.shift && i.consume_key(Modifiers::NONE, Key::Enter);
                 }
             });
+            let cursor = cursor_de(ui.ctx(), id).unwrap_or_else(|| self.entrada.chars().count());
+            let antes: String = self.entrada.chars().take(cursor).collect();
+            if tab && !tab_completa(&antes) {
+                let (texto, nuevo) = sustituir(&self.entrada, cursor, cursor, "    ");
+                self.fijar_entrada(texto, nuevo);
+                tab = false;
+            }
+        }
+        let mut aceptar = None;
+        let mut cambio_seleccion = false;
+        if let Some(c) = self.candidatos.as_mut() {
+            if escape {
+                self.candidatos = None;
+            } else {
+                let n = c.lista.len();
+                if arriba {
+                    c.elegido = (c.elegido + n - 1) % n;
+                    cambio_seleccion = true;
+                }
+                if abajo {
+                    c.elegido = (c.elegido + 1) % n;
+                    cambio_seleccion = true;
+                }
+                if intro {
+                    aceptar = Some(c.elegido);
+                }
+            }
+        }
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new(if self.matlab { ">>" } else { "»" }).monospace().color(pal.texto_2));
+            let r = ui.add(
+                egui::TextEdit::multiline(&mut self.entrada)
+                    .id(id)
+                    .code_editor()
+                    .frame(false)
+                    .desired_rows(1)
+                    .desired_width(f32::INFINITY)
+                    .hint_text(if self.matlab { "Escribe aquí: A = eye(3)" } else { "Escribe aquí: A = np.eye(3)" })
+                    .return_key(Some(egui::KeyboardShortcut::new(Modifiers::SHIFT, Key::Enter))),
+            );
+            if r.changed() {
+                self.candidatos = None;
+                self.historial().reiniciar();
+            }
+            if self.enfocar {
+                r.request_focus();
+                self.enfocar = false;
+            }
+            if r.has_focus() {
+                let (enter, arriba, abajo) = ui.input(|i| (i.key_pressed(Key::Enter) && !i.modifiers.shift, i.key_pressed(Key::ArrowUp), i.key_pressed(Key::ArrowDown)));
+                if enter {
+                    self.enviar(motor);
+                    self.enfocar = true;
+                }
+                // Una orden de varias líneas recuperada del historial no bloquea la navegación.
+                let navegable = !self.entrada.contains('\n') || self.historial().navegando();
+                if arriba && navegable {
+                    let actual = self.entrada.clone();
+                    if let Some(o) = self.historial().anterior(&actual) {
+                        self.entrada = o;
+                        self.cursor_entrada = Some(self.entrada.chars().count());
+                    }
+                }
+                if abajo && navegable {
+                    if let Some(o) = self.historial().siguiente() {
+                        self.entrada = o;
+                        self.cursor_entrada = Some(self.entrada.chars().count());
+                    }
+                }
+                if tab && self.id_completar.is_none() {
+                    self.pedir_completado(ui.ctx(), motor, id);
+                }
+            }
         });
+        if let Some(c) = &self.candidatos {
+            let (lista, elegido) = (c.lista.clone(), c.elegido);
+            aceptar = aceptar.or(lista_candidatos(ui, &lista, elegido, cambio_seleccion));
+        }
+        if let Some(i) = aceptar {
+            self.aceptar_candidato(i);
+        }
+    }
+
+    fn pedir_completado(&mut self, ctx: &egui::Context, motor: &mut Motor, id: Id) {
+        let cursor = cursor_de(ctx, id).unwrap_or_else(|| self.entrada.chars().count());
+        let hasta: String = self.entrada.chars().take(cursor).collect();
+        let lenguaje = if self.matlab { "matlab" } else { "python" };
+        let peticion = motor.llamar("completar", json!({"texto": hasta, "lenguaje": lenguaje}));
+        self.id_completar = Some((peticion, self.entrada.clone(), cursor));
+    }
+
+    /// Sustituye la palabra en curso por el candidato `i` y cierra la lista.
+    fn aceptar_candidato(&mut self, i: usize) {
+        let Some(c) = self.candidatos.take() else { return };
+        let Some(cand) = c.lista.get(i) else { return };
+        let (texto, cursor) = sustituir(&self.entrada, c.inicio, c.fin, cand);
+        self.fijar_entrada(texto, cursor);
+        self.enfocar = true;
+    }
+
+    /// Edita la entrada desde fuera del campo; como una edición a mano, termina la navegación del historial.
+    fn fijar_entrada(&mut self, texto: String, cursor: usize) {
+        self.entrada = texto;
+        self.cursor_entrada = Some(cursor);
+        self.historial().reiniciar();
     }
 
     /// Borra el espacio de trabajo o importa un archivo de datos como variable.
@@ -753,34 +1212,179 @@ impl Calculo {
             c.exportar(ui.ctx(), a, f);
         }
     }
+}
 
-    fn ventana_tabla(&mut self, ctx: &egui::Context) {
-        let mut abierta = self.tabla.is_some();
-        let mut titulo = String::new();
-        if let Some((n, _, _, t)) = &self.tabla {
-            titulo = format!("{n} ({t} filas)");
+/// Rango en bytes de la selección del editor, o el cursor como rango vacío; sin estado, el inicio del texto.
+fn rango_seleccionado(ctx: &egui::Context, id: Id, texto: &str) -> Range<usize> {
+    let Some(r) = egui::TextEdit::load_state(ctx, id).and_then(|e| e.cursor.char_range()) else { return 0..0 };
+    let [a, b] = r.sorted_cursors();
+    byte_de_caracter(texto, a.index)..byte_de_caracter(texto, b.index)
+}
+
+/// Texto que ejecuta F9 y líneas que lo preceden: la selección, o la línea del cursor si no hay selección.
+fn fragmento_a_ejecutar(texto: &str, seleccion: Range<usize>) -> (String, usize) {
+    let previas = texto[..seleccion.start].matches('\n').count();
+    if !seleccion.is_empty() {
+        return (texto[seleccion].to_string(), previas);
+    }
+    let ini = texto[..seleccion.start].rfind('\n').map_or(0, |p| p + 1);
+    let fin = texto[seleccion.start..].find('\n').map_or(texto.len(), |p| seleccion.start + p);
+    (texto[ini..fin].to_string(), previas)
+}
+
+/// Caracteres de la línea `linea` (desde 1), sin el salto final; una línea inexistente da el final del texto.
+fn rango_de_linea(texto: &str, linea: usize) -> Range<usize> {
+    let ini: usize = texto.split_inclusive('\n').take(linea.saturating_sub(1)).map(str::len).sum();
+    let fin = texto[ini..].find('\n').map_or(texto.len(), |p| ini + p);
+    caracter_de_byte(texto, ini)..caracter_de_byte(texto, fin)
+}
+
+/// Rectángulo de la línea `n` (desde 0) del texto de un campo, en coordenadas de pantalla.
+fn fila_de(salida: &egui::text_edit::TextEditOutput, n: usize) -> Option<Rect> {
+    salida.galley.rows.get(n).map(|f| f.rect().translate(salida.galley_pos.to_vec2()))
+}
+
+/// Líneas divisorias sobre las `%%` y fondo de la sección que contiene el byte `cursor`.
+fn formas_de_secciones(salida: &egui::text_edit::TextEditOutput, texto: &str, cursor: usize, derecha: f32) -> Vec<egui::Shape> {
+    let pal = tema::p();
+    let marcas = resaltado::lineas_de_seccion(texto);
+    if marcas.is_empty() {
+        return Vec::new();
+    }
+    let izquierda = salida.response.rect.left();
+    let mut formas = Vec::new();
+    let r = resaltado::seccion_en(texto, cursor);
+    let primera = texto[..r.start].matches('\n').count();
+    let ultima = primera + texto[r].split_inclusive('\n').count().max(1) - 1;
+    if let (Some(a), Some(b)) = (fila_de(salida, primera), fila_de(salida, ultima)) {
+        formas.push(egui::Shape::rect_filled(Rect::from_min_max(Pos2::new(izquierda, a.top()), Pos2::new(derecha.max(izquierda), b.bottom())), 0.0, pal.acento_fondo.gamma_multiply(0.5)));
+    }
+    for n in marcas {
+        if let Some(f) = fila_de(salida, n) {
+            formas.push(egui::Shape::line_segment([Pos2::new(izquierda, f.top()), Pos2::new(derecha.max(izquierda), f.top())], Stroke::new(1.0_f32, pal.linea_fuerte)));
         }
-        egui::Window::new(titulo).id(egui::Id::new("tabla_var")).open(&mut abierta).default_size([640.0, 420.0]).show(ctx, |ui| {
-            if let Some((_, col, fil, _)) = &self.tabla {
-                egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
-                    egui::Grid::new("g_tabla").striped(true).num_columns(col.len()).show(ui, |ui| {
-                        for c in col {
-                            ui.label(egui::RichText::new(c).strong().color(tema::p().texto));
-                        }
-                        ui.end_row();
-                        for f in fil {
-                            for x in f {
-                                ui.label(egui::RichText::new(x).monospace());
-                            }
-                            ui.end_row();
-                        }
-                    });
-                });
+    }
+    formas
+}
+
+/// Fondos de las coincidencias de la búsqueda que caben en una sola fila; la actual va más intensa.
+fn formas_de_coincidencias(salida: &egui::text_edit::TextEditOutput, texto: &str, b: &Busqueda) -> Vec<egui::Shape> {
+    let alerta = tema::p().alerta;
+    let mut formas = Vec::new();
+    for (i, m) in resaltado::buscar(texto, &b.texto, b.mayusculas).iter().enumerate() {
+        let a = salida.galley.pos_from_cursor(CCursor::new(caracter_de_byte(texto, m.start)));
+        let z = salida.galley.pos_from_cursor(CCursor::new(caracter_de_byte(texto, m.end)));
+        if a.min.y == z.min.y {
+            let r = Rect::from_min_max(a.min, Pos2::new(z.min.x, a.max.y)).translate(salida.galley_pos.to_vec2());
+            formas.push(egui::Shape::rect_filled(r, 2.0, alerta.gamma_multiply(if i == b.actual { 0.7 } else { 0.3 })));
+        }
+    }
+    formas
+}
+
+/// Dibuja los candidatos bajo la entrada y devuelve el pulsado con el ratón, si lo hay.
+fn lista_candidatos(ui: &mut egui::Ui, lista: &[String], elegido: usize, seguir: bool) -> Option<usize> {
+    let mut clic = None;
+    egui::ScrollArea::vertical().id_salt("candidatos").max_height(FILAS_CANDIDATOS as f32 * 20.0).auto_shrink([false, true]).show(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        for (i, t) in lista.iter().enumerate() {
+            let r = ui.add_sized([ui.available_width(), 20.0], egui::Button::selectable(i == elegido, egui::RichText::new(t).monospace()).frame(false));
+            if seguir && i == elegido {
+                r.scroll_to_me(None);
             }
-        });
-        if !abierta {
-            self.tabla = None;
+            if r.clicked() {
+                clic = Some(i);
+            }
         }
+    });
+    clic
+}
+
+/// Posición del cursor (en caracteres) de un campo de texto, si ha tenido foco alguna vez.
+fn cursor_de(ctx: &egui::Context, id: Id) -> Option<usize> {
+    egui::TextEdit::load_state(ctx, id)?.cursor.char_range().map(|r| r.primary.index)
+}
+
+/// Coloca el cursor de un campo de texto en el carácter `n`.
+fn fijar_cursor(ctx: &egui::Context, id: Id, n: usize) {
+    fijar_seleccion(ctx, id, n..n);
+}
+
+/// Selecciona el rango de caracteres de un campo de texto.
+fn fijar_seleccion(ctx: &egui::Context, id: Id, r: Range<usize>) {
+    let mut estado = egui::TextEdit::load_state(ctx, id).unwrap_or_default();
+    estado.cursor.set_char_range(Some(CCursorRange::two(CCursor::new(r.start), CCursor::new(r.end))));
+    estado.store(ctx, id);
+}
+
+/// Indica si dos rutas nombran el mismo archivo; en Windows `cd` puede escribirlas con otras mayúsculas.
+fn misma_ruta(a: &Path, b: &Path) -> bool {
+    a == b || matches!((std::fs::canonicalize(a), std::fs::canonicalize(b)), (Ok(x), Ok(y)) if x == y)
+}
+
+/// Identificador del editor de un script, estable aunque cambie la posición de su pestaña.
+fn id_editor(g: &Guion) -> Id {
+    Id::new(("editor_guion", g.clave))
+}
+
+/// Indica si un atajo del editor puede actuar: sin foco o con el foco en uno de sus campos, para no
+/// robar la tecla a la consola, al editor de variables ni a otros campos de texto.
+fn atajo_del_editor(foco: Option<Id>, propios: &[Id]) -> bool {
+    foco.is_none_or(|f| propios.contains(&f))
+}
+
+/// Indica si Tab completa el texto anterior al cursor, que acaba en un nombre o en un punto; si no, sangra.
+fn tab_completa(antes: &str) -> bool {
+    antes.chars().last().is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.')
+}
+
+/// Sustituye los caracteres `inicio..fin` de `texto` por `nuevo`; devuelve el texto y el cursor tras lo insertado.
+fn sustituir(texto: &str, inicio: usize, fin: usize, nuevo: &str) -> (String, usize) {
+    let (a, b) = (byte_de_caracter(texto, inicio), byte_de_caracter(texto, fin.max(inicio)));
+    (format!("{}{}{}", &texto[..a], nuevo, &texto[b..]), inicio + nuevo.chars().count())
+}
+
+/// Resultado de aplicar los candidatos del motor a la entrada.
+struct Completado {
+    texto: String,
+    cursor: usize,
+    inicio: usize,
+    mostrar_lista: bool,
+}
+
+/// Aplica el completado de Tab: un candidato sustituye la palabra en curso (desde `inicio` hasta `cursor`,
+/// en caracteres); varios dejan su prefijo común y piden mostrar la lista. Sin candidatos no cambia nada.
+fn completar(entrada: &str, cursor: usize, inicio: usize, candidatos: &[String]) -> Option<Completado> {
+    let inicio = inicio.min(cursor);
+    let palabra = cursor - inicio;
+    match candidatos {
+        [] => None,
+        [uno] => {
+            let (texto, cursor) = sustituir(entrada, inicio, cursor, uno);
+            Some(Completado { texto, cursor, inicio, mostrar_lista: false })
+        }
+        varios => {
+            let comun = prefijo_comun(varios);
+            if comun.chars().count() > palabra {
+                let (texto, cursor) = sustituir(entrada, inicio, cursor, &comun);
+                Some(Completado { texto, cursor, inicio, mostrar_lista: true })
+            } else {
+                Some(Completado { texto: entrada.to_string(), cursor, inicio, mostrar_lista: true })
+            }
+        }
+    }
+}
+
+/// Antepone `previas` saltos de línea a un fragmento para que conserve su numeración en el archivo.
+fn con_lineas_previas(texto: &str, previas: usize) -> String {
+    format!("{}{texto}", "\n".repeat(previas))
+}
+
+/// Convierte el error de una orden en la línea de consola, con enlace si el motor lo sitúa en un archivo.
+fn error_de(texto: &str, v: &Value) -> Linea {
+    match (v["error_ruta"].as_str(), v["error_linea"].as_u64()) {
+        (Some(ruta), Some(linea)) => Linea::ErrorEnArchivo(texto.to_string(), ruta.to_string(), linea as usize),
+        _ => Linea::Error(texto.to_string()),
     }
 }
 
@@ -845,7 +1449,7 @@ pub fn guiones_de(carpeta: &Path) -> (Vec<Guion>, Vec<String>) {
     rutas.sort();
     for r in rutas {
         match std::fs::read_to_string(&r) {
-            Ok(texto) => guiones.push(Guion { nombre: r.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(), ruta: Some(r), texto, sucio: false, motor: false }),
+            Ok(texto) => guiones.push(Guion::nuevo(r.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(), Some(r), texto, false)),
             Err(e) => errores.push(format!("{}: {e}", r.display())),
         }
     }
@@ -943,6 +1547,125 @@ fn en_celda(ui: &mut egui::Ui, r: Rect, id: &str, contenido: impl FnOnce(&mut eg
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    fn lista(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn un_candidato_unico_sustituye_la_palabra_hasta_el_cursor() {
+        let c = completar("y = sin(ángulo) + 1", 7, 4, &lista(&["sinh"])).unwrap();
+        assert_eq!(c.texto, "y = sinh(ángulo) + 1");
+        assert_eq!(c.cursor, 8);
+        assert!(!c.mostrar_lista);
+    }
+
+    #[test]
+    fn varios_candidatos_aplican_el_prefijo_comun_con_texto_no_ascii() {
+        let c = completar("añ", 2, 0, &lista(&["añadir", "añadido", "año"])).unwrap();
+        assert_eq!(c.texto, "añ");
+        assert!(c.mostrar_lista);
+        let c = completar("añ", 2, 0, &lista(&["añadir", "añadido"])).unwrap();
+        assert_eq!(c.texto, "añadi");
+        assert_eq!(c.cursor, 5);
+        assert!(c.mostrar_lista);
+    }
+
+    #[test]
+    fn la_busqueda_sin_coincidencias_tras_cambiar_el_texto_no_selecciona_nada() {
+        let mut texto = "a = 1".to_string();
+        let mut b = Busqueda { actual: 0, ..Default::default() };
+        assert_eq!(aplicar_busqueda(&mut texto, &mut b, Default::default()), (false, None));
+        b.texto = "zz".into();
+        let ir = OrdenBusqueda { ir: true, ..Default::default() };
+        assert_eq!(aplicar_busqueda(&mut texto, &mut b, ir), (false, None));
+        b.texto = "a".into();
+        assert_eq!(aplicar_busqueda(&mut texto, &mut b, ir), (false, Some(0..1)));
+    }
+
+    #[test]
+    fn reemplazar_por_un_texto_que_contiene_el_patron_avanza() {
+        let mut texto = "valor x valor".to_string();
+        let mut b = Busqueda { texto: "valor".into(), reemplazo: "valor_max".into(), ..Default::default() };
+        let uno = OrdenBusqueda { uno: true, ..Default::default() };
+        assert_eq!(aplicar_busqueda(&mut texto, &mut b, uno), (true, Some(12..17)));
+        aplicar_busqueda(&mut texto, &mut b, uno);
+        assert_eq!(texto, "valor_max x valor_max");
+    }
+
+    #[test]
+    fn reemplazar_una_selecciona_la_siguiente_coincidencia() {
+        let mut texto = "añ x añ".to_string();
+        let mut b = Busqueda { texto: "añ".into(), reemplazo: "b".into(), ..Default::default() };
+        let uno = OrdenBusqueda { uno: true, ..Default::default() };
+        assert_eq!(aplicar_busqueda(&mut texto, &mut b, uno), (true, Some(4..7)));
+        assert_eq!(texto, "b x añ");
+        let todos = OrdenBusqueda { todos: true, ..Default::default() };
+        assert_eq!(aplicar_busqueda(&mut texto, &mut b, todos), (true, None));
+        assert_eq!(texto, "b x b");
+    }
+
+    #[test]
+    fn tab_completa_tras_un_nombre_y_sangra_en_lo_demas() {
+        assert!(tab_completa("x = np.li"));
+        assert!(tab_completa("s."));
+        assert!(tab_completa("año"));
+        assert!(!tab_completa(""));
+        assert!(!tab_completa("for k in r:\n"));
+        assert!(!tab_completa("x = f(1, "));
+    }
+
+    #[test]
+    fn los_atajos_del_editor_no_actuan_con_el_foco_en_otro_campo() {
+        let a = Guion::nuevo("a.m".into(), None, String::new(), false);
+        let b = Guion::nuevo("a.m".into(), None, String::new(), false);
+        assert_ne!(id_editor(&a), id_editor(&b));
+        assert!(atajo_del_editor(None, &[id_editor(&a)]));
+        assert!(atajo_del_editor(Some(id_editor(&a)), &[id_editor(&a)]));
+        assert!(!atajo_del_editor(Some(Id::new(ID_CONSOLA)), &[id_editor(&a)]));
+    }
+
+    #[test]
+    fn la_misma_ruta_se_reconoce_con_otras_mayusculas_o_separadores() {
+        let dir = std::env::temp_dir().join("heliora_misma_ruta");
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("Principal.m");
+        std::fs::write(&f, "x = 1;").unwrap();
+        assert!(misma_ruta(&f, &dir.join(".").join("Principal.m")));
+        if cfg!(windows) {
+            assert!(misma_ruta(&f, Path::new(&f.display().to_string().to_lowercase())));
+        }
+        assert!(!misma_ruta(&f, &dir.join("otro.m")));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn sin_candidatos_no_cambia_nada() {
+        assert!(completar("abc", 3, 0, &[]).is_none());
+    }
+
+    #[test]
+    fn la_seleccion_se_ejecuta_con_las_lineas_previas_y_sin_seleccion_la_linea() {
+        let t = "a = 1\nb = 2\nc = 3";
+        assert_eq!(fragmento_a_ejecutar(t, 6..11), ("b = 2".to_string(), 1));
+        assert_eq!(fragmento_a_ejecutar(t, 8..8), ("b = 2".to_string(), 1));
+        assert_eq!(fragmento_a_ejecutar(t, 15..15), ("c = 3".to_string(), 2));
+    }
+
+    #[test]
+    fn el_rango_de_una_linea_se_da_en_caracteres() {
+        assert_eq!(rango_de_linea("ñ\nabc\nz", 2), 2..5);
+        assert_eq!(rango_de_linea("ñ\nabc", 9), 5..5);
+    }
+
+    #[test]
+    fn un_fragmento_conserva_su_numeracion_y_el_error_enlaza_al_archivo() {
+        let (t, previas) = fragmento_a_ejecutar("a\nb\nñ = q", 4..10);
+        assert_eq!(con_lineas_previas(&t, previas), "\n\nñ = q");
+        let v = json!({"error_ruta": "C:/a.m", "error_linea": 3});
+        assert!(matches!(error_de("e", &v), Linea::ErrorEnArchivo(_, _, 3)));
+        assert!(matches!(error_de("e", &json!({})), Linea::Error(_)));
+    }
 
     #[test]
     fn un_script_nuevo_no_repite_el_nombre_de_uno_abierto() {

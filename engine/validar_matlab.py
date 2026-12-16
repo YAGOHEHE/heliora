@@ -475,6 +475,320 @@ def evaluar_graficas(detalle):
     return _correr("Graficas", _graficas(), detalle)
 
 
+def _escritorio():
+    """Devuelve las comprobaciones de las órdenes del escritorio como pares (nombre, función que devuelve None o el fallo)."""
+
+    def preparar(codigo="", lenguaje="matlab"):
+        """Espacio nuevo tras ejecutar `codigo`; un error de la orden aborta."""
+        espacio = Espacio()
+        r = espacio.evaluar(codigo, lenguaje)
+        if r["error"]:
+            raise AssertionError(f"{codigo!r}: {r['error']}")
+        return espacio
+
+    def comprobar(condicion, datos):
+        return None if condicion else json.dumps(datos, default=str)[:400]
+
+    def lanza(llamada):
+        try:
+            llamada()
+        except ValueError as e:
+            return str(e)
+        return None
+
+    def completar_campos_de_estructura():
+        e = preparar("s.alfa = 1; s.beta.gamma = 2; _x = 1;")
+        a, b, c = e.completar("s.", "matlab"), e.completar("s.al", "matlab"), e.completar("s.beta.", "matlab")
+        return comprobar(a == {"inicio": 2, "candidatos": ["alfa", "beta"]} and b["candidatos"] == ["alfa"] and b["inicio"] == 2
+                         and c["candidatos"] == ["gamma"], [a, b, c])
+
+    def completar_biblioteca_palabras_y_variables():
+        e = preparar("zeta_var = 1;")
+        r = e.completar("ze", "matlab")["candidatos"]
+        q = e.completar("x = pl", "matlab")
+        w = e.completar("whi", "matlab")["candidatos"]
+        return comprobar(r == ["zeros", "zeta_var"] and q["inicio"] == 4 and "plot" in q["candidatos"] and w == ["while"], [r, q, w])
+
+    def completar_nunca_ofrece_nombres_internos():
+        e = preparar("_oculta = 1; visible = 2;")
+        todos = [c for t in ("", "_", "v") for c in e.completar(t, "matlab")["candidatos"]]
+        return comprobar(not any(c.startswith("_") for c in todos) and "visible" in todos, todos[:20])
+
+    def completar_archivos_m_de_la_carpeta():
+        with tempfile.TemporaryDirectory() as d:
+            for n in ("mi_funcion_xyz.m", "otro.txt"):
+                open(os.path.join(d, n), "w").close()
+            e = preparar(f"cd('{d}')")
+            r = e.completar("mi_fun", "matlab")["candidatos"]
+        return comprobar(r == ["mi_funcion_xyz"], r)
+
+    def completar_python_usa_modulos_y_diccionarios():
+        e = preparar("import numpy as np\nd = {'clave': 1, 'otra': 2}\nx = 3", "python")
+        a, b, c = e.completar("np.lin", "python"), e.completar("d.", "python"), e.completar("x = 1 + np.linalg.no", "python")
+        return comprobar("linalg" in a["candidatos"] and a["inicio"] == 3 and b["candidatos"] == ["clave", "otra"]
+                         and c["candidatos"] == ["norm"] and c["inicio"] == 18, [a, b, c])
+
+    def completar_no_ejecuta_codigo():
+        e = preparar(
+            "class Trampa:\n    def __getattr__(self, n):\n        BANDERA.append(n)\n        return self\n"
+            "    @property\n    def prop(self):\n        BANDERA.append('prop')\n        return 1\n"
+            "    def __dir__(self):\n        BANDERA.append('dir')\n        return ['a']\n"
+            "BANDERA = []\nobj = Trampa()\nobj.otra = Trampa()\n", "python")
+        e.ns["BANDERA"].clear()
+        r = [e.completar(t, "python") for t in ("obj.", "obj.otra.", "obj.p", "obj.otra.p")]
+        s = e.completar("obj.", "matlab")
+        return comprobar(e.ns["BANDERA"] == [] and all(x["candidatos"] == [] for x in r) and s["candidatos"] == [],
+                         [e.ns["BANDERA"], r, s])
+
+    def completar_resiste_a_cambios_del_espacio():
+        e = preparar("a = 1;")
+        e.ns.update({f"v{i}": i for i in range(200)})
+        return comprobar(len(e.completar("v1", "matlab")["candidatos"]) > 10, None)
+
+    def ver_matriz_editable_con_texto_exacto():
+        e = preparar("m = [0.1 NaN; -Inf 1e-20]; z = [1+2i 3-0.5i]; l = [true false]; k = 5;")
+        m, z, lg, k = (e.ver(n) for n in "mzlk")
+        return comprobar(m["filas"] == [["0.1", "NaN"], ["-Inf", "1e-20"]] and m["editable"] and m["clase"] == "double"
+                         and z["filas"] == [["1.0+2.0i", "3.0-0.5i"]] and lg["filas"] == [["true", "false"]]
+                         and lg["clase"] == "logical" and k["filas"] == [["5.0"]] and k["editable"], [m, z, lg, k])
+
+    def ver_ida_y_vuelta_exacta():
+        e = preparar("m = [0.1 1/3 pi 1e300 2+3i];")
+        antes = e.ns["m"].copy()
+        for j, t in enumerate(e.ver("m")["filas"][0]):
+            e.asignar_elemento("m", 1, j + 1, t)
+        return comprobar(np.array_equal(e.ns["m"], antes), [e.ns["m"], antes])
+
+    def ver_celda_como_rejilla_de_resumenes():
+        e = preparar("c = {1, 'texto'; [1 2 3; 4 5 6; 7 8 9], @(x) x+1; struct('a', 1), {1; 2}};")
+        r = e.ver("c")
+        esperado = [["1", "'texto'"], ["[3×3 double]", "@(x) x+1"], ["1×1 struct", "{2×1 cell}"]]
+        rutas = [[f"c{{{i},{j}}}" for j in (1, 2)] for i in (1, 2, 3)]
+        return comprobar(r["filas"] == esperado and r["rutas"] == rutas and r["clase"] == "cell" and not r["editable"]
+                         and r["total"] == 3, r)
+
+    def ver_estructura_como_campo_valor():
+        e = preparar("s.a = 1; s.nombre = 'hola'; s.m = [1 2 3]; s.sub.x = 1;")
+        r = e.ver("s")
+        return comprobar(r["columnas"] == ["campo", "valor"] and [f[0] for f in r["filas"]] == ["a", "nombre", "m", "sub"]
+                         and r["filas"][1][1] == "'hola'" and r["filas"][2][1] == "[1×3 double]"
+                         and [x[1] for x in r["rutas"]] == ["s.a", "s.nombre", "s.m", "s.sub"] and r["clase"] == "struct", r)
+
+    def ver_matriz_de_estructuras():
+        e = preparar("t(1).x = 1; t(2).x = 2;")
+        r = e.ver("t")
+        return comprobar(r["filas"] == [["1×1 struct", "1×1 struct"]] and r["rutas"] == [["t(1)", "t(2)"]], r)
+
+    def ver_ruta_con_celda_y_estructura():
+        e = preparar("c = {1, struct('b', [1 2; 3 4])}; c{2}.b(1) = 9;")
+        r, s = e.ver("c{2}.b"), e.ver("c{2}")
+        return comprobar(r["filas"] == [["9.0", "2.0"], ["3.0", "4.0"]] and s["rutas"] == [["", "c{2}.b"]]
+                         and e.ver("c{1,1}")["filas"] == [["1.0"]], [r, s])
+
+    def ver_ruta_invalida_da_error():
+        e = preparar("c = {1, 2}; s.a = 1;")
+        fallos = [lanza(lambda r=r: e.ver(r)) for r in ("c{3}", "c{0}", "s.zz", "s(2)", "c{end}", "c{1+1}", "noexiste.a", "s..a", "s.a b")]
+        return comprobar(all(fallos), fallos)
+
+    def estructura_1x1_admite_el_indice_1():
+        e = preparar("s.a = [1 2]; s.b = 'x';")
+        vista, campos, base = e.ver("s(1)"), e.completar("s(1).", "matlab")["candidatos"], e.ver("s")
+        r = e.asignar_elemento("s(1).a", 1, 3, "5")
+        return comprobar(vista["filas"] == base["filas"] and campos == ["a", "b"] and r["tabla"]["filas"] == [["1.0", "2.0", "5.0"]]
+                         and type(e.ns["s"]).__name__ == "Estructura" and set(e.ns["s"]) == {"a", "b"},
+                         [vista, campos, r["tabla"], sorted(e.ns["s"])])
+
+    def ver_array_object_de_python_muestra_valores():
+        e = preparar("import numpy as np, pandas as pd\n"
+                     "o = np.array([[1, 'a'], [None, pd.Timestamp('2024-01-02')], [np.int64(3), np.True_],\n"
+                     "              [np.longdouble(2), np.datetime64('2024-01-02T00:00:00.000000000')]], dtype=object)", "python")
+        filas = e.ver("o")["filas"]
+        return comprobar(filas == [["1", "'a'"], ["", "2024-01-02 00:00:00"], ["3", "true"], ["2.0", "2024-01-02T00:00:00.000000000"]],
+                         filas)
+
+    def completar_no_llama_a_contains_de_un_dict_del_usuario():
+        e = preparar("class D(dict):\n    def __contains__(self, k):\n        raise RuntimeError('ejecutado')\n"
+                     "d = D(x={'y': 1})", "python")
+        try:
+            candidatos = e.completar("d.x.", "matlab")["candidatos"]
+        except RuntimeError as exc:
+            return str(exc)
+        return comprobar(candidatos == ["y"], candidatos)
+
+    def ver_no_cambia_dataframe_serie_y_otros():
+        e = preparar("import pandas as pd\nimport numpy as np\ndf = pd.DataFrame({'a': [1, 2], 'b': ['x', 'y']})\n"
+                     "se = pd.Series([1.5, 2.5], name='v')\nv1 = np.array([1, 2, 3])\nn = 7\n", "python")
+        d, s, v, n = e.ver("df"), e.ver("se"), e.ver("v1"), e.ver("n")
+        return comprobar(d["columnas"] == ["a", "b"] and d["filas"] == [["1", "x"], ["2", "y"]] and d["total"] == 2
+                         and s["columnas"] == ["v"] and v["columnas"] == ["1"] and v["total"] == 3
+                         and n["filas"] == [["7"]] and not d["editable"] and not v["editable"], [d, s, v, n])
+
+    def asignar_escribe_y_devuelve_variables_y_tabla():
+        e = preparar("m = [1 2; 3 4];")
+        r = e.asignar_elemento("m", 2, 1, "-7.5e2")
+        return comprobar(e.ns["m"][1, 0] == -750.0 and r["tabla"] == e.ver("m") and any(v["nombre"] == "m" for v in r["variables"]),
+                         [r["tabla"], e.ns["m"]])
+
+    def asignar_no_modifica_el_array_que_python_conserva():
+        e = preparar("import numpy as np\nm = np.array([[1.0, 2.0], [3.0, 4.0]])\nalias = m\nlista = [m]\n", "python")
+        original = e.ns["m"]
+        e.asignar_elemento("m", 1, 1, "99")
+        return comprobar(original[0, 0] == 1.0 and e.ns["alias"][0, 0] == 1.0 and e.ns["lista"][0][0, 0] == 1.0
+                         and e.ns["m"][0, 0] == 99.0 and e.ns["m"] is not original, [original, e.ns["m"]])
+
+    def asignar_no_modifica_lo_que_matlab_comparte():
+        e = preparar("a = [1 2; 3 4]; b = a; c = {a}; s.x = a;")
+        e.asignar_elemento("a", 1, 1, "9")
+        e.asignar_elemento("s.x", 2, 2, "8")
+        n = e.ns
+        return comprobar(n["a"][0, 0] == 9 and n["b"][0, 0] == 1 and n["c"][0, 0][0, 0] == 1 and n["s"]["x"][1, 1] == 8
+                         and n["a"][1, 1] == 4, [n["a"], n["b"], n["c"], n["s"]])
+
+    def asignar_en_ruta_no_muta_contenedores_compartidos():
+        e = preparar("s.x = [1 2]; t = s; c = {s};")
+        e.asignar_elemento("s.x", 1, 2, "5")
+        return comprobar(e.ns["t"]["x"][0, 1] == 2 and e.ns["c"][0, 0]["x"][0, 1] == 2 and e.ns["s"]["x"][0, 1] == 5,
+                         [e.ns["s"], e.ns["t"]])
+
+    def asignar_crece_con_ceros():
+        e = preparar("m = [1 2; 3 4]; l = [true false];")
+        e.asignar_elemento("m", 4, 3, "5")
+        e.asignar_elemento("l", 2, 3, "true")
+        return comprobar(e.ns["m"].shape == (4, 3) and e.ns["m"][3, 2] == 5 and e.ns["m"][2, 0] == 0
+                         and e.ns["l"].shape == (2, 3) and e.ns["l"].dtype == bool and not e.ns["l"][0, 2]
+                         and e.ns["l"][1, 2], [e.ns["m"], e.ns["l"]])
+
+    def asignar_crece_desde_vacia_y_escalar():
+        e = preparar("v = []; k = 3;")
+        e.asignar_elemento("v", 1, 2, "4")
+        e.asignar_elemento("k", 1, 2, "1")
+        return comprobar(e.ns["v"].tolist() == [[0.0, 4.0]] and e.ns["k"].tolist() == [[3.0, 1.0]], [e.ns["v"], e.ns["k"]])
+
+    def asignar_complejos_y_especiales():
+        e = preparar("m = [1 2 3];")
+        for j, t in enumerate(("1+2i", "-3.5j", "4-i", "NaN", "-Inf")):
+            e.asignar_elemento("m", 1, j + 1, t)
+        v = e.ns["m"][0]
+        return comprobar(v[0] == 1 + 2j and v[1] == -3.5j and v[2] == 4 - 1j and np.isnan(v[3]) and v[4].real == -np.inf, v)
+
+    def asignar_vuelve_a_real_canonico():
+        e = preparar("m = [1 2];")
+        e.asignar_elemento("m", 1, 1, "1+2i")
+        e.asignar_elemento("m", 1, 1, "1")
+        return comprobar(e.ns["m"].dtype == np.float64, e.ns["m"].dtype)
+
+    def asignar_texto_invalido_da_error_y_no_escribe():
+        e = preparar("m = [1 2]; l = [true false];")
+        malos = ["abc", "", "1 2", "__import__('os')", "1+", "0x10", "1_0", "infinity", "1e", "i+1"]
+        fallos = [lanza(lambda t=t: e.asignar_elemento("m", 1, 1, t)) for t in malos]
+        fallo_l = lanza(lambda: e.asignar_elemento("l", 1, 1, "2"))
+        return comprobar(all(fallos) and fallo_l and e.ns["m"].tolist() == [[1.0, 2.0]], fallos)
+
+    def asignar_indices_y_objetivos_invalidos():
+        e = preparar("m = [1 2]; c = {1}; x = 'texto'; s.a = 1;")
+        malos = [("m", 0, 1), ("m", 1, 0), ("m", -1, 1), ("m", 1, 100000), ("m", 1.5, 1), ("m", "1", 1),
+                 ("c", 1, 1), ("x", 1, 1), ("s", 1, 1), ("noexiste", 1, 1)]
+        fallos = [lanza(lambda a=a: e.asignar_elemento(a[0], a[1], a[2], "1")) for a in malos]
+        return comprobar(all(fallos), list(zip(malos, fallos)))
+
+    def carpeta_y_campo_carpeta_en_las_respuestas():
+        e = Espacio()
+        with tempfile.TemporaryDirectory() as d:
+            e.evaluar(f"cd('{d}')", "matlab")
+            r_m, r_p = e.evaluar("x = 1;", "matlab"), e.evaluar("x = 2", "python")
+            r_s = e.ejecutar_script("y = 1;", os.path.join(d, "s.m"))
+            igual = os.path.normcase(os.path.realpath(d))
+            return comprobar(all(os.path.normcase(os.path.realpath(r["carpeta"])) == igual for r in (r_m, r_p, r_s)),
+                             [r_m["carpeta"], r_p["carpeta"], r_s["carpeta"], d])
+
+    def clc_marca_limpiar_solo_si_se_ejecuta():
+        e = Espacio()
+        a, b, c = e.evaluar("clc", "matlab"), e.evaluar("x = 1;", "matlab"), e.evaluar("if false, clc, end", "matlab")
+        d = e.ejecutar_script("disp(1)\nclc\ndisp(2)\n", "s.m")
+        # Como en MATLAB, lo escrito antes de `clc` no se ve: la salida empieza tras la limpieza.
+        return comprobar(a.get("limpiar") is True and not b.get("limpiar") and not c.get("limpiar") and d.get("limpiar") is True
+                         and d["salida"] == "2\n",
+                         [a.get("limpiar"), b.get("limpiar"), c.get("limpiar"), d.get("limpiar"), d["salida"]])
+
+    def error_en_un_m_da_ruta_y_linea():
+        with tempfile.TemporaryDirectory() as d:
+            archivo = os.path.join(d, "falla.m")
+            with open(archivo, "w") as f:
+                f.write("function y = falla(x)\n  y = x;\n  error('a:b', 'boom');\nend\n")
+            principal = os.path.join(d, "principal.m")
+            r = Espacio().ejecutar_script("x = 1;\ny = falla(2);\n", principal)
+            return comprobar(r["error"] and os.path.samefile(r["error_ruta"], archivo) and r["error_linea"] == 3, r)
+
+    def error_en_el_propio_script_da_ruta_del_script():
+        ruta = os.path.join(tempfile.gettempdir(), "propio.m")
+        r = Espacio().ejecutar_script("x = 1;\nerror('boom');\n", ruta)
+        return comprobar(r["error_ruta"] == ruta and r["error_linea"] == 2, r)
+
+    def sin_error_no_hay_ruta():
+        r = Espacio().evaluar("x = 1;", "matlab")
+        return comprobar(r["error"] is None and "error_ruta" not in r and "error_linea" not in r, r)
+
+    def servidor_despacha_las_ordenes():
+        from heliora import servidor
+        motor = servidor.Motor()
+        motor.evaluar("m = [1 2];", "matlab")
+        r = [motor.completar("m", "matlab"), motor.carpeta(), motor.asignar_elemento("m", 1, 2, "7")]
+        return comprobar({"completar", "carpeta"} <= servidor.SOLO_LECTURA and "m" in r[0]["candidatos"]
+                         and os.path.isdir(r[1]["carpeta"]) and r[2]["tabla"]["filas"] == [["1.0", "7.0"]], r)
+
+    def la_carpeta_de_trabajo_va_en_la_ruta_y_addpath_persiste():
+        espacio, a, b = Espacio(), tempfile.mkdtemp(), tempfile.mkdtemp()
+        for carpeta, nombre, k in ((a, "fa_hx", 2), (b, "fb_hx", 3)):
+            with open(os.path.join(carpeta, f"{nombre}.m"), "w", encoding="utf-8") as f:
+                f.write(f"function y = {nombre}(x)\ny = {k}*x;\nend\n")
+        r = [espacio.evaluar(f"cd('{a}'); disp(fa_hx(1))", "matlab"), espacio.evaluar(f"cd('{b}');", "matlab"),
+             espacio.evaluar("disp(fa_hx(1))", "matlab"), espacio.evaluar(f"addpath('{a}');", "matlab"),
+             espacio.evaluar("disp(fa_hx(1) + fb_hx(1))", "matlab")]
+        return comprobar(r[0]["salida"].strip() == "2" and r[2]["error"] is not None
+                         and r[4]["salida"].strip() == "5", [x.get("error") for x in r])
+
+    def addpath_relativo_se_resuelve_contra_pwd_y_rmpath_lo_quita():
+        espacio, raiz = Espacio(), tempfile.mkdtemp()
+        os.mkdir(os.path.join(raiz, "lib"))
+        with open(os.path.join(raiz, "lib", "fr_hx.m"), "w", encoding="utf-8") as f:
+            f.write("function y = fr_hx(x)\ny = 7*x;\nend\n")
+        r = [espacio.evaluar(f"cd('{raiz}'); addpath('lib'); cd('{tempfile.gettempdir()}'); disp(fr_hx(1))", "matlab"),
+             espacio.evaluar(f"rmpath('{os.path.join(raiz, 'lib').upper() if os.name == 'nt' else os.path.join(raiz, 'lib')}');",
+                             "matlab"),
+             espacio.evaluar("fr_hx(1)", "matlab")]
+        return comprobar(r[0]["salida"].strip() == "7" and r[1]["error"] is None and r[2]["error"] is not None,
+                         [x.get("error") or x.get("salida") for x in r])
+
+    def exist_antes_de_addpath_no_oculta_la_funcion():
+        espacio, carpeta = Espacio(), tempfile.mkdtemp()
+        with open(os.path.join(carpeta, "fe_hx.m"), "w", encoding="utf-8") as f:
+            f.write("function y = fe_hx(x)\ny = 4*x;\nend\n")
+        r = espacio.evaluar(f"if exist('fe_hx') == 0, addpath('{carpeta}'); end\ndisp(fe_hx(1))", "matlab")
+        return comprobar(r["error"] is None and r["salida"].strip() == "4", [r.get("error"), r.get("salida")])
+
+    return [(f.__name__, f) for f in (
+        addpath_relativo_se_resuelve_contra_pwd_y_rmpath_lo_quita, exist_antes_de_addpath_no_oculta_la_funcion,
+        estructura_1x1_admite_el_indice_1, ver_array_object_de_python_muestra_valores,
+        completar_no_llama_a_contains_de_un_dict_del_usuario,
+        la_carpeta_de_trabajo_va_en_la_ruta_y_addpath_persiste, completar_campos_de_estructura, completar_biblioteca_palabras_y_variables, completar_nunca_ofrece_nombres_internos,
+        completar_archivos_m_de_la_carpeta, completar_python_usa_modulos_y_diccionarios, completar_no_ejecuta_codigo,
+        completar_resiste_a_cambios_del_espacio, ver_matriz_editable_con_texto_exacto, ver_ida_y_vuelta_exacta,
+        ver_celda_como_rejilla_de_resumenes, ver_estructura_como_campo_valor, ver_matriz_de_estructuras,
+        ver_ruta_con_celda_y_estructura, ver_ruta_invalida_da_error, ver_no_cambia_dataframe_serie_y_otros,
+        asignar_escribe_y_devuelve_variables_y_tabla, asignar_no_modifica_el_array_que_python_conserva,
+        asignar_no_modifica_lo_que_matlab_comparte, asignar_en_ruta_no_muta_contenedores_compartidos,
+        asignar_crece_con_ceros, asignar_crece_desde_vacia_y_escalar, asignar_complejos_y_especiales,
+        asignar_vuelve_a_real_canonico, asignar_texto_invalido_da_error_y_no_escribe,
+        asignar_indices_y_objetivos_invalidos, carpeta_y_campo_carpeta_en_las_respuestas,
+        clc_marca_limpiar_solo_si_se_ejecuta, error_en_un_m_da_ruta_y_linea, error_en_el_propio_script_da_ruta_del_script,
+        sin_error_no_hay_ruta, servidor_despacha_las_ordenes)]
+
+
+def evaluar_escritorio(detalle):
+    """Ejecuta las comprobaciones de las órdenes del escritorio. Devuelve (pasan, total)."""
+    return _correr("Escritorio", _escritorio(), detalle)
+
+
 # Valor de partida y formas de llamar a cada función de la biblioteca en la comprobación de memoria.
 _ARGUMENTOS = {
     "matriz": "[1 2; 3 4]", "fila": "[3 1 2]", "celda": "{1, [1 2], 'a'}", "estructura": "struct('a', [1 2], 'b', 3)",
@@ -601,7 +915,7 @@ def main():
     bien, total, _ = evaluar_corpus(args.grupo, args.detalle)
     completo = bien == total
     if args.grupo is None:
-        for evaluar in (evaluar_frontera, evaluar_memoria, evaluar_graficas):
+        for evaluar in (evaluar_frontera, evaluar_memoria, evaluar_graficas, evaluar_escritorio):
             bien, total = evaluar(args.detalle)
             completo = completo and bien == total
     if args.rendimiento:
