@@ -43,6 +43,10 @@ def buscar_octave():
 
 def cargar_casos(ruta):
     """Importa un módulo de casos por su ruta y devuelve su lista `CASOS`."""
+    # Los módulos de familia importan `Caso` del paquete `heliora`, que está junto a esta carpeta.
+    motor = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if motor not in sys.path:
+        sys.path.insert(0, motor)
     espec = importlib.util.spec_from_file_location("casos_oraculo", ruta)
     modulo = importlib.util.module_from_spec(espec)
     sys.modules[espec.name] = modulo

@@ -36,6 +36,9 @@ function texto = numeros(v)
   for k = 1:numel(v)
     if isfinite(v(k))
       partes{k} = sprintf('%.17g', v(k));
+    elseif isnan(v(k))
+      % El NA de Octave (dato ausente) es un NaN para MATLAB; num2str lo escribiría como 'NA'.
+      partes{k} = '"NaN"';
     else
       partes{k} = ['"' num2str(v(k)) '"'];
     end

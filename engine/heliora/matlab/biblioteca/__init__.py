@@ -4,8 +4,15 @@ from heliora.matlab.biblioteca import (  # noqa: F401 - la importación registra
     celdas,
     clases,
     construccion,
+    estadistica,
+    graficas,
+    lineal,
+    matrices,
     numerica,
+    numeros,
+    polinomios,
     sistema,
+    texto,
 )
 from heliora.matlab.biblioteca.base import REGISTRO
 

@@ -130,8 +130,8 @@ impl Calculo {
             }
         });
         interfaz::grupo_cinta(ui, "Figuras", |ui| {
-            let es_2d = self.figura_activa_2d();
-            match interfaz::columna_cinta(ui, &[(Icono::Imagen, "Exportar PNG", es_2d), (Icono::Imagen, "Exportar SVG", es_2d)]) {
+            let exportable = self.figura_activa_exportable();
+            match interfaz::columna_cinta(ui, &[(Icono::Imagen, "Exportar PNG", exportable), (Icono::Imagen, "Exportar SVG", exportable)]) {
                 Some(0) => self.pedido_figura = Some(grafica::Accion::Png(Rect::NOTHING)),
                 Some(1) => self.pedido_figura = Some(grafica::Accion::Svg),
                 _ => {}
@@ -197,14 +197,9 @@ impl Calculo {
                 if let Some(e) = v["error"].as_str() {
                     self.historia.push(Linea::Error(e.to_string()));
                 }
-                if let Some(f) = v["figuras"].as_array() {
-                    if !f.is_empty() {
-                        for g in f {
-                            self.figuras.push(Figura::desde_json(g));
-                        }
-                        self.fig_activa = self.figuras.len() - 1;
-                    }
-                }
+                let nuevas = v["figuras"].as_array().map(|f| f.iter().map(Figura::desde_json).collect()).unwrap_or_default();
+                let cerrar: Vec<u32> = v["cerrar"].as_array().map(|c| c.iter().filter_map(|n| n.as_u64()).map(|n| n as u32).collect()).unwrap_or_default();
+                actualizar_figuras(&mut self.figuras, &mut self.fig_activa, nuevas, &cerrar);
                 c.fijar_variables(&v["variables"]);
             } else {
                 self.historia.push(Linea::Error(err.to_string()));
@@ -657,14 +652,14 @@ impl Calculo {
 
     /// Tarjeta de figuras: pestañas con las figuras, exportación a PNG y SVG y cierre en la cabecera.
     fn panel_figuras(&mut self, ui: &mut egui::Ui, motor: &mut Motor, c: &mut Compartido) {
-        let es_2d = self.figura_activa_2d();
+        let exportable = self.figura_activa_exportable();
         let hay = !self.figuras.is_empty();
         let (png, svg, quitar) = (Cell::new(false), Cell::new(false), Cell::new(false));
         let acciones = |ui: &mut egui::Ui| {
             if hay && interfaz::boton_icono(ui, Icono::Cerrar, 14.0, "Cerrar la figura").clicked() {
                 quitar.set(true);
             }
-            if es_2d {
+            if exportable {
                 if interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "SVG", "", true).on_hover_text("Guardar como SVG").clicked() {
                     svg.set(true);
                 }
@@ -674,15 +669,20 @@ impl Calculo {
             }
         };
         interfaz::tarjeta_con_titulo(ui, "Figuras", acciones, |ui| self.cuerpo_figuras(ui, motor, c, png.get(), svg.get()));
-        if quitar.get() {
-            self.figuras.remove(self.fig_activa);
+        if quitar.get() && self.fig_activa < self.figuras.len() {
+            let quitada = self.figuras.remove(self.fig_activa);
             self.fig_activa = self.fig_activa.saturating_sub(1);
+            // Una figura MATLAB cerrada en la ventana también se cierra en el motor, como al cerrar su ventana en
+            // MATLAB: el siguiente `plot` no la recupera y `figure` puede reutilizar su número.
+            if let Some(id) = quitada.id() {
+                motor.llamar("cerrar_figuras", json!({"ids": [id]}));
+            }
         }
     }
 
-    /// Indica si la figura activa es una gráfica 2D, la única que se exporta a PNG y SVG.
-    fn figura_activa_2d(&self) -> bool {
-        matches!(self.figuras.get(self.fig_activa.min(self.figuras.len().saturating_sub(1))), Some(Figura::D2(_)))
+    /// Indica si la figura activa es una gráfica 2D o una rejilla, las que se exportan a PNG y SVG.
+    fn figura_activa_exportable(&self) -> bool {
+        matches!(self.figuras.get(self.fig_activa.min(self.figuras.len().saturating_sub(1))), Some(Figura::D2(_) | Figura::Rejilla(_)))
     }
 
     /// Pestañas de las figuras y la figura activa; `png` y `svg` piden exportarla.
@@ -708,7 +708,9 @@ impl Calculo {
             .enumerate()
             .map(|(i, f)| {
                 let t = f.titulo();
-                if t.is_empty() {
+                if let Some(n) = f.id() {
+                    format!("Figura {n}")
+                } else if t.is_empty() {
                     format!("Figura {}", i + 1)
                 } else {
                     t.chars().take(18).collect()
@@ -722,27 +724,30 @@ impl Calculo {
         });
         tema::separador(ui);
         let i = self.fig_activa;
-        if matches!(self.figuras[i], Figura::D2(_)) {
-            ui.add_space(8.0);
-            ui.label(egui::RichText::new(self.figuras[i].titulo()).size(13.0).family(tema::semi()).color(pal.texto));
-        } else {
-            accion = None;
+        match self.figuras[i] {
+            Figura::D2(_) => {
+                ui.add_space(8.0);
+                ui.label(egui::RichText::new(self.figuras[i].titulo()).size(13.0).family(tema::semi()).color(pal.texto));
+            }
+            Figura::D3(_) => accion = None,
+            Figura::Rejilla(_) => {}
         }
         ui.add_space(4.0);
         let alto = (ui.available_height() - 2.0).max(80.0);
         let Some(f) = self.figuras.get_mut(i) else { return };
+        let area = ui.available_rect_before_wrap();
         match f {
             Figura::D2(g) => {
-                let area = ui.available_rect_before_wrap();
                 let a = g.mostrar_con(ui, alto, false, true);
                 accion = accion.or(a);
-                if let Some(grafica::Accion::Png(r)) = &mut accion {
-                    if *r == Rect::NOTHING {
-                        *r = Rect::from_min_size(area.min, Vec2::new(area.width(), alto));
-                    }
-                }
             }
             Figura::D3(_) => accion = accion.or_else(|| grafica::mostrar(ui, f, egui::Id::new(("fig", i)), alto - 28.0)),
+            Figura::Rejilla(g) => g.mostrar(ui, alto),
+        }
+        if let Some(grafica::Accion::Png(r)) = &mut accion {
+            if *r == Rect::NOTHING {
+                *r = Rect::from_min_size(area.min, Vec2::new(area.width(), alto));
+            }
         }
         if let Some(a) = accion.take() {
             c.exportar(ui.ctx(), a, f);
@@ -775,6 +780,29 @@ impl Calculo {
         });
         if !abierta {
             self.tabla = None;
+        }
+    }
+}
+
+/// Aplica a las pestañas de figuras lo que devuelve el motor: elimina las de `cerrar` y después
+/// sustituye en su sitio la que comparte `id` con cada figura nueva, o la añade. La pestaña activa
+/// pasa a ser la última figura recibida; si solo se cierra, conserva la misma figura o la vecina.
+fn actualizar_figuras(figuras: &mut Vec<Figura>, activa: &mut usize, nuevas: Vec<Figura>, cerrar: &[u32]) {
+    let cerrada = |f: &Figura| f.id().is_some_and(|n| cerrar.contains(&n));
+    let anteriores = figuras.iter().take(*activa).filter(|f| cerrada(f)).count();
+    figuras.retain(|f| !cerrada(f));
+    *activa = activa.saturating_sub(anteriores).min(figuras.len().saturating_sub(1));
+    for nueva in nuevas {
+        let existente = nueva.id().and_then(|n| figuras.iter().position(|f| f.id() == Some(n)));
+        match existente {
+            Some(i) => {
+                figuras[i] = nueva;
+                *activa = i;
+            }
+            None => {
+                figuras.push(nueva);
+                *activa = figuras.len() - 1;
+            }
         }
     }
 }
@@ -949,5 +977,66 @@ mod pruebas {
         c.fijar_guiones(vec![]);
         assert_eq!(c.guiones.len(), 1);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn con_id(id: Option<u32>, titulo: &str) -> Figura {
+        let mut v = json!({"titulo": titulo, "series": []});
+        if let Some(n) = id {
+            v["id"] = json!(n);
+        }
+        Figura::desde_json(&v)
+    }
+
+    fn ids(f: &[Figura]) -> Vec<Option<u32>> {
+        f.iter().map(Figura::id).collect()
+    }
+
+    #[test]
+    fn una_figura_con_id_existente_sustituye_en_su_sitio_y_se_activa() {
+        let mut figs = vec![con_id(Some(1), "a"), con_id(None, "b"), con_id(Some(2), "c")];
+        let mut activa = 2;
+        actualizar_figuras(&mut figs, &mut activa, vec![con_id(Some(1), "nueva")], &[]);
+        assert_eq!(ids(&figs), [Some(1), None, Some(2)]);
+        assert_eq!((figs[0].titulo(), activa), ("nueva", 0));
+    }
+
+    #[test]
+    fn las_figuras_nuevas_o_sin_id_se_anaden_al_final() {
+        let mut figs = vec![con_id(Some(1), "a")];
+        let mut activa = 0;
+        actualizar_figuras(&mut figs, &mut activa, vec![con_id(Some(2), "b"), con_id(None, "c"), con_id(None, "d")], &[]);
+        assert_eq!(ids(&figs), [Some(1), Some(2), None, None]);
+        assert_eq!(activa, 3);
+    }
+
+    #[test]
+    fn cerrar_elimina_pestañas_y_ajusta_la_activa_sin_salirse() {
+        let mut figs = vec![con_id(Some(1), "a"), con_id(Some(2), "b"), con_id(None, "c"), con_id(Some(3), "d")];
+        let mut activa = 3;
+        actualizar_figuras(&mut figs, &mut activa, vec![], &[1, 9]);
+        assert_eq!(ids(&figs), [Some(2), None, Some(3)]);
+        assert_eq!(figs[activa].id(), Some(3));
+        activa = 2;
+        actualizar_figuras(&mut figs, &mut activa, vec![], &[3]);
+        assert_eq!(activa, 1);
+        actualizar_figuras(&mut figs, &mut activa, vec![], &[2]);
+        assert_eq!((figs.len(), activa), (1, 0));
+    }
+
+    #[test]
+    fn cerrar_todas_deja_la_lista_vacia_y_la_activa_en_cero() {
+        let mut figs = vec![con_id(Some(1), "a")];
+        let mut activa = 0;
+        actualizar_figuras(&mut figs, &mut activa, vec![], &[1]);
+        assert!(figs.is_empty());
+        assert_eq!(activa, 0);
+    }
+
+    #[test]
+    fn cerrar_se_aplica_antes_que_las_figuras_nuevas() {
+        let mut figs = vec![con_id(Some(1), "vieja")];
+        let mut activa = 0;
+        actualizar_figuras(&mut figs, &mut activa, vec![con_id(Some(1), "nueva")], &[1]);
+        assert_eq!((figs.len(), figs[0].titulo()), (1, "nueva"));
     }
 }

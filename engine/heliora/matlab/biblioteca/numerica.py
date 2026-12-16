@@ -37,8 +37,25 @@ _elemental("sqrt", np.sqrt, lambda a: not (a < 0).any())
 _elemental("log", np.log, lambda a: not (a < 0).any())
 _elemental("log2", np.log2, lambda a: not (a < 0).any())
 _elemental("log10", np.log10, lambda a: not (a < 0).any())
-_elemental("asin", np.arcsin, lambda a: not (np.abs(a) > 1).any())
-_elemental("acos", np.arccos, lambda a: not (np.abs(a) > 1).any())
+
+
+def _rama_superior(funcion):
+    """Conjuga el resultado de `funcion` en los reales mayores que 1.
+
+    numpy toma esos puntos como límite desde el semiplano superior; MATLAB, desde el inferior (`acos(2)` es
+    `0 + 1.3170i`). En los menores que -1 ambos coinciden.
+    """
+
+    def evaluar(z):
+        """Evalúa `funcion` con la rama de MATLAB."""
+        r = funcion(z)
+        return np.where((np.imag(z) == 0) & (np.real(z) > 1), np.conj(r), r)
+
+    return evaluar
+
+
+_elemental("asin", _rama_superior(np.arcsin), lambda a: not (np.abs(a) > 1).any())
+_elemental("acos", _rama_superior(np.arccos), lambda a: not (np.abs(a) > 1).any())
 
 
 @matlab("round")
@@ -148,7 +165,10 @@ def any_(x, dim=None):
     a = numerico(x)
     if a.shape == (0, 0):
         return False
-    return normalizar(np.any(a != 0, axis=_eje(a, dim), keepdims=True))
+    eje = _eje(a, dim)
+    if eje > 1:
+        return normalizar(a != 0)
+    return normalizar(np.any(a != 0, axis=eje, keepdims=True))
 
 
 @matlab("all")
@@ -157,7 +177,10 @@ def all_(x, dim=None):
     a = numerico(x)
     if a.shape == (0, 0):
         return True
-    return normalizar(np.all(a != 0, axis=_eje(a, dim), keepdims=True))
+    eje = _eje(a, dim)
+    if eje > 1:
+        return normalizar(a != 0)
+    return normalizar(np.all(a != 0, axis=eje, keepdims=True))
 
 
 def _acumular(nombre, funcion):
@@ -256,18 +279,25 @@ def find(x, n=None, nargout=1):
     return normalizar(idx.reshape(-1, 1) + 1.0)
 
 
+def _invertir(x, eje):
+    """Invierte el orden a lo largo de `eje` (0 filas, 1 columnas); texto y celdas conservan su tipo."""
+    if type(x) is str:
+        return x[::-1] if eje == 1 else x
+    if isinstance(x, np.ndarray) and x.dtype == object:
+        return normalizar(np.flip(x, eje).copy())
+    return normalizar(np.flip(numerico(x), eje).copy())
+
+
 @matlab("fliplr")
 def fliplr(x):
-    """Invierte el orden de las columnas (una cadena sigue siendo cadena)."""
-    if type(x) is str:
-        return x[::-1]
-    return normalizar(np.fliplr(numerico(x)).copy())
+    """Invierte el orden de las columnas."""
+    return _invertir(x, 1)
 
 
 @matlab("flipud")
 def flipud(x):
     """Invierte el orden de las filas."""
-    return normalizar(np.flipud(numerico(x)).copy())
+    return _invertir(x, 0)
 
 
 @matlab("transpose")
@@ -301,15 +331,15 @@ def kron(a, b):
 
 
 @matlab("triu")
-def triu(x):
-    """Parte triangular superior."""
-    return normalizar(np.triu(numerico(x)))
+def triu(x, k=0.0):
+    """Parte triangular superior desde la diagonal `k` (0 principal, positiva por encima)."""
+    return normalizar(np.triu(numerico(x), entero(k)))
 
 
 @matlab("tril")
-def tril(x):
-    """Parte triangular inferior."""
-    return normalizar(np.tril(numerico(x)))
+def tril(x, k=0.0):
+    """Parte triangular inferior hasta la diagonal `k` (0 principal, negativa por debajo)."""
+    return normalizar(np.tril(numerico(x), entero(k)))
 
 
 @matlab("trace")
@@ -371,22 +401,54 @@ def norm(x, p=2.0):
     return normalizar(np.linalg.norm(a, orden))
 
 
+def _opciones_de_sort(x, args):
+    """Dimensión (índice 0 o 1, o None si es mayor que 2) y sentido de `sort(x, [dim], [modo])`.
+
+    Raises:
+        ErrorMatlab: `tipo` si sobran argumentos o el modo no es 'ascend' ni 'descend'.
+    """
+    if len(args) > 2:
+        raise ErrorMatlab("demasiados_argumentos", "Too many input arguments.")
+    dim, modo = None, "ascend"
+    for arg in args:
+        if isinstance(arg, str):
+            modo = arg.lower()
+            if modo not in ("ascend", "descend"):
+                raise ErrorMatlab("tipo", "sort: MODE must be either 'ascend' or 'descend'.")
+        else:
+            dim = entero(arg, "dim")
+            if dim < 1:
+                raise ErrorMatlab("dominio", "Dimension argument must be a positive integer scalar.")
+    a = x if isinstance(x, np.ndarray) else np.array([[x]])
+    eje = (0 if a.shape[0] != 1 else 1) if dim is None else (dim - 1 if dim <= 2 else None)
+    return eje, modo == "descend"
+
+
 @matlab("sort", nargout=True)
-def sort(x, direccion="ascend", nargout=1):
-    """Ordena por columnas (o una fila); NaN al final. Devuelve también los índices si se piden."""
+def sort(x, *args, nargout=1):
+    """Ordena por la primera dimensión no singleton o por `dim`; NaN al final (al principio en 'descend').
+
+    Una dimensión mayor que 2 deja el valor como está. Devuelve también los índices si se piden.
+    """
+    eje, descendente = _opciones_de_sort(x, args)
     if isinstance(x, np.ndarray) and x.dtype == object:
         if not all(type(e) is str for e in x.flat):
             raise ErrorMatlab("tipo", "Only cell arrays of character vectors can be sorted.")
-        plano = x.ravel(order="F")
-        orden = sorted(range(x.size), key=lambda k: plano[k], reverse=str(direccion).lower() == "descend")
-        r = np.empty(x.size, dtype=object)
-        for k, i in enumerate(orden):
-            r[k] = plano[i]
-        r = r.reshape(x.shape, order="F")
-        return (r, normalizar(np.array(orden, dtype=float).reshape(x.shape, order="F") + 1)) if nargout > 1 else r
+        if eje is None:
+            return (x.copy(), np.ones(x.shape)) if nargout > 1 else x.copy()
+        columnas = x if eje == 0 else x.T
+        r = np.empty(columnas.shape, dtype=object)
+        idx = np.zeros(columnas.shape)
+        for j in range(columnas.shape[1]):
+            orden = sorted(range(columnas.shape[0]), key=lambda i: columnas[i, j], reverse=descendente)
+            r[:, j] = columnas[orden, j]
+            idx[:, j] = np.array(orden) + 1.0
+        if eje == 1:
+            r, idx = r.T, idx.T
+        return (r, normalizar(idx)) if nargout > 1 else r
     a = numerico(x)
-    descendente = str(direccion).lower() == "descend"
-    eje = _eje(a, None)
+    if eje is None:
+        return (normalizar(a.copy()), normalizar(np.ones(a.shape))) if nargout > 1 else normalizar(a.copy())
     clave = -a if descendente else a
     idx = np.argsort(np.where(np.isnan(clave), np.inf, clave) if not np.iscomplexobj(a) else np.abs(a),
                      axis=eje, kind="stable")

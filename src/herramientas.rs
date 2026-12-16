@@ -1412,6 +1412,10 @@ fn dibujar_figuras(ui: &mut egui::Ui, inf: &mut Informe, v: &Vista, idx: &[usize
                 let lanzada = match f {
                     Figura::D2(g) => g.mostrar_decorada(&mut hijo, alto_figura, false, false, &v.deco),
                     Figura::D3(g) => g.mostrar(&mut hijo, alto_figura - 28.0),
+                    Figura::Rejilla(g) => {
+                        g.mostrar(&mut hijo, alto_figura);
+                        None
+                    }
                 };
                 let area_png = Rect::from_min_max(Pos2::new(rect.left(), arriba), rect.right_bottom());
                 let pedida = propia.map(|a| if let Accion::Png(_) = a { Accion::Png(area_png) } else { a });

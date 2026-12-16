@@ -8,12 +8,15 @@ Bloques que evalúa:
               identificador y línea de los errores frente a lo anotado en `matlab_casos.py`.
     frontera  Valores escritos en el espacio de trabajo desde Python y canonicidad de lo que escribe MATLAB.
     memoria   Ninguna función de la biblioteca devuelve memoria compartida con sus argumentos.
+    graficas  JSON de las figuras que produce el intérprete a través de `Espacio` (protocolo del §9.2 del diseño).
 """
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
+import pkgutil
 import sys
 import tempfile
 import time
@@ -22,11 +25,22 @@ from collections import Counter
 import numpy as np
 import pandas as pd
 
+from heliora.espacio import Espacio
 from heliora.matlab.interprete import ErrorMatlab, Interprete
 from heliora.matlab.volcado import diferencia, volcar
-from heliora.validacion.matlab_casos import CASOS
+from heliora.validacion import casos_matlab, matlab_casos
 
 ESPERADO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "heliora", "validacion", "matlab_esperado.json")
+
+
+def fuentes():
+    """Devuelve los pares (casos, ruta de las referencias de Octave): el núcleo y cada familia de `casos_matlab`."""
+    pares = [(matlab_casos.CASOS, ESPERADO)]
+    carpeta = os.path.dirname(casos_matlab.__file__)
+    for modulo in pkgutil.iter_modules([carpeta]):
+        familia = importlib.import_module(f"heliora.validacion.casos_matlab.{modulo.name}")
+        pares.append((familia.CASOS, os.path.join(carpeta, f"{modulo.name}.json")))
+    return pares
 
 
 def _plano(texto):
@@ -84,11 +98,16 @@ def evaluar_caso(caso, referencia):
 
 def evaluar_corpus(grupo, detalle):
     """Ejecuta el corpus e imprime el resumen por grupo. Devuelve (pasan, total, sin referencia)."""
-    referencias = {}
-    if os.path.exists(ESPERADO):
-        with open(ESPERADO, encoding="utf-8") as f:
-            referencias = json.load(f)
-    casos = [c for c in CASOS if grupo in (None, c.grupo)]
+    referencias, todos = {}, []
+    for lista, ruta in fuentes():
+        todos += lista
+        if os.path.exists(ruta):
+            with open(ruta, encoding="utf-8") as f:
+                referencias.update(json.load(f))
+    repetidos = [n for n, k in Counter(c.nombre for c in todos).items() if k > 1]
+    if repetidos:
+        raise SystemExit(f"Nombres de caso repetidos: {repetidos}")
+    casos = [c for c in todos if grupo in (None, c.grupo)]
     total, bien, sin_referencia = Counter(), Counter(), 0
     for caso in casos:
         referencia = referencias.get(caso.nombre)
@@ -268,9 +287,9 @@ def _frontera():
         ejecucion_anidada_sobre_el_mismo_espacio, python_que_toca_el_espacio)]
 
 
-def evaluar_frontera(detalle):
-    """Ejecuta las comprobaciones de frontera. Devuelve (pasan, total)."""
-    pruebas, bien = _frontera(), 0
+def _correr(titulo, pruebas, detalle):
+    """Ejecuta pares (nombre, comprobación) e imprime el resumen del bloque. Devuelve (pasan, total)."""
+    bien = 0
     for nombre, prueba in pruebas:
         try:
             fallo = prueba()
@@ -278,9 +297,182 @@ def evaluar_frontera(detalle):
             fallo = f"{type(e).__name__}: {e}"
         bien += fallo is None
         if fallo and detalle:
-            print(f"FALLA [frontera] {nombre}\n    {fallo}")
-    print(f"\nFrontera        {bien:3d}/{len(pruebas)}")
+            print(f"FALLA [{titulo.lower()}] {nombre}\n    {fallo}")
+    print(f"\n{titulo:15s} {bien:3d}/{len(pruebas)}")
     return bien, len(pruebas)
+
+
+def evaluar_frontera(detalle):
+    """Ejecuta las comprobaciones de frontera. Devuelve (pasan, total)."""
+    return _correr("Frontera", _frontera(), detalle)
+
+
+def _graficas():
+    """Devuelve las comprobaciones del JSON de figuras como pares (nombre, función que devuelve None o el fallo)."""
+
+    def orden(*codigos):
+        """Ejecuta cada orden sobre un `Espacio` nuevo y devuelve las respuestas; una orden con error aborta."""
+        espacio, respuestas = Espacio(), []
+        for codigo in codigos:
+            r = espacio.evaluar(codigo, "matlab")
+            if r["error"]:
+                raise AssertionError(f"{codigo!r}: {r['error']}")
+            respuestas.append(r)
+        return respuestas
+
+    def comprobar(condicion, datos):
+        return None if condicion else json.dumps(datos, default=str)[:400]
+
+    def sin_hold_sustituye():
+        (r,) = orden("plot([1 2 3]); plot([4 5 6]);")
+        series = r["figuras"][0]["series"]
+        return comprobar(len(series) == 1 and series[0]["y"] == [4.0, 5.0, 6.0], r["figuras"])
+
+    def hold_on_acumula_y_avanza_el_color():
+        (r,) = orden("plot([1 2]); hold on; plot([2 3]); plot([3 4]);")
+        colores = [s["color"] for s in r["figuras"][0]["series"]]
+        return comprobar(colores == ["#0072BD", "#D95319", "#EDB120"], colores)
+
+    def hold_off_vuelve_a_sustituir():
+        (r,) = orden("plot([1 2]); hold on; plot([2 3]); hold off; plot([5 6]);")
+        return comprobar(len(r["figuras"][0]["series"]) == 1, r["figuras"])
+
+    def figure_n_y_solo_se_envia_la_tocada():
+        a, b, c = orden("figure(2); plot([1 2]);", "figure(1); plot([3 4]);", "plot([5 6]);")
+        ids = ([f["id"] for f in a["figuras"]], [f["id"] for f in b["figuras"]], [f["id"] for f in c["figuras"]])
+        return comprobar(ids == ([2], [1], [1]), ids)
+
+    def figure_devuelve_el_numero():
+        (r,) = orden("a = figure; b = figure; c = gcf; disp([a b c ishold]);")
+        return comprobar(r["salida"].split() == ["1", "2", "2", "0"], r["salida"])
+
+    def subplot_produce_rejilla():
+        (r,) = orden("subplot(2,1,1); plot([1 2]); subplot(2,1,2); plot([3 4]);")
+        f = r["figuras"][0]
+        posiciones = [(e["fila"], e["columna"], e["alto"], e["ancho"]) for e in f.get("ejes", [])]
+        ok = f["clase"] == "rejilla" and (f["filas"], f["columnas"]) == (2, 1) and posiciones == [(0, 0, 1, 1), (1, 0, 1, 1)]
+        return comprobar(ok and "id" in f and all(e["figura"]["clase"] == "2d" for e in f["ejes"]), f)
+
+    def subplot_con_posiciones_contiguas():
+        (r,) = orden("subplot(2,2,1:2); plot([1 2]); subplot(2,2,3); plot([3 4]);")
+        e = r["figuras"][0]["ejes"]
+        return comprobar((e[0]["fila"], e[0]["columna"], e[0]["alto"], e[0]["ancho"]) == (0, 0, 1, 2), e)
+
+    def linespec_y_propiedades():
+        (r,) = orden("plot([1 2 3], 'r--o', 'LineWidth', 2, 'DisplayName', 'a'); hold on; plot([3 2 1], 'Color', [0 0.5 0]);")
+        a, b = r["figuras"][0]["series"]
+        ok = (a["color"], a["estilo"], a["marcador"], a["ancho"], a["nombre"]) == ("#FF0000", "--", "o", 2.0, "a")
+        return comprobar(ok and b["color"] == "#008000", (a, b))
+
+    def varios_trios_y_columnas():
+        (r,) = orden("plot([1 2], [3 4], 'g', [1 2], [5 6]); hold on; plot([1 2 3], [1 2; 3 4; 5 6]);")
+        series = r["figuras"][0]["series"]
+        return comprobar(len(series) == 4 and series[0]["color"] == "#00FF00" and series[3]["y"] == [2.0, 4.0, 6.0], series)
+
+    def legend_pone_nombres():
+        (r,) = orden("plot([1 2]); hold on; plot([2 3]); legend('uno', 'dos');")
+        f = r["figuras"][0]
+        return comprobar(f["leyenda"] is True and [s["nombre"] for s in f["series"]] == ["uno", "dos"], f)
+
+    def legend_con_celda_y_off():
+        a, b = orden("plot([1 2]); hold on; plot([2 3]); legend({'p', 'q'});", "legend off;")
+        return comprobar(b["figuras"][0]["leyenda"] is False and [s["nombre"] for s in a["figuras"][0]["series"]] == ["p", "q"], b)
+
+    def grid_on():
+        a, b = orden("plot([1 2]); grid on;", "grid;")
+        return comprobar(a["figuras"][0]["rejilla"] is True and b["figuras"][0]["rejilla"] is False, (a, b))
+
+    def titulos_y_etiquetas():
+        (r,) = orden("plot([1 2]); title('T'); xlabel('x'); ylabel('y');")
+        f = r["figuras"][0]
+        return comprobar((f["titulo"], f["xlabel"], f["ylabel"]) == ("T", "x", "y"), f)
+
+    def xlim_ylim_fijan_limites():
+        (r,) = orden("plot([1 2]); xlim([0 5]); ylim([-1 1]);")
+        return comprobar(r["figuras"][0]["limites"] == [0.0, 5.0, -1.0, 1.0], r["figuras"][0])
+
+    def lectura_de_limites():
+        (r,) = orden("plot([1 2 3]); xlim([0 9]); disp(xlim);")
+        return comprobar(r["salida"].split() == ["0", "9"], r["salida"])
+
+    def axis_fija_limites():
+        (r,) = orden("plot([1 2]); axis([0 3 -2 2]);")
+        return comprobar(r["figuras"][0]["limites"] == [0.0, 3.0, -2.0, 2.0], r["figuras"][0])
+
+    def close_n_envia_cerrar():
+        _, b = orden("figure(1); plot([1 2]); figure(2); plot([1 2]);", "close(2);")
+        return comprobar(b["cerrar"] == [2] and b["figuras"] == [], b)
+
+    def close_all():
+        _, b, c = orden("figure(1); plot([1 2]); figure(2); plot([1 2]);", "close all;", "plot([1 2]);")
+        return comprobar(sorted(b["cerrar"]) == [1, 2] and [f["id"] for f in c["figuras"]] == [1], (b["cerrar"], c["figuras"]))
+
+    def clf_vacia_los_ejes():
+        (r,) = orden("plot([1 2]); title('T'); clf; plot([3 4]);")
+        f = r["figuras"][0]
+        return comprobar(len(f["series"]) == 1 and f["titulo"] == "", f)
+
+    def ejes_logaritmicos():
+        a, b, c = orden("semilogy([1 10 100]);", "semilogx([1 10 100]);", "loglog([1 10 100]);")
+        flags = [(r["figuras"][0]["log_x"], r["figuras"][0]["log_y"]) for r in (a, b, c)]
+        return comprobar(flags == [(False, True), (True, False), (True, True)], flags)
+
+    def stem_con_nan_y_marcadores():
+        (r,) = orden("stem([1 2 3]);")
+        lineas, marcas = r["figuras"][0]["series"]
+        ok = np.isnan(np.array(lineas["x"], dtype=float)).sum() == 3 and marcas["marcador"] == "o" and marcas["estilo"] == ""
+        return comprobar(ok, r["figuras"][0]["series"])
+
+    def stairs_con_escalones():
+        (r,) = orden("stairs([1 2 3]);")
+        s = r["figuras"][0]["series"][0]
+        return comprobar(s["x"] == [1.0, 2.0, 2.0, 3.0, 3.0] and s["y"] == [1.0, 1.0, 2.0, 2.0, 3.0], s)
+
+    def scatter_bar_histogram():
+        a, b, c = orden("scatter([1 2 3], [4 5 6]);", "bar([3 5 2]);", "histogram([1 1 2 3 3 3], 3);")
+        tipos = [r["figuras"][0]["series"][0]["tipo"] for r in (a, b, c)]
+        return comprobar(tipos == ["puntos", "barras", "barras"], tipos)
+
+    def surf_es_3d_con_id():
+        (r,) = orden("surf(magic(4));")
+        f = r["figuras"][0]
+        return comprobar(f["clase"] == "3d" and f["id"] == 1 and f["tipo"] == "superficie", f.keys())
+
+    def plot3_es_3d():
+        (r,) = orden("plot3([1 2 3], [1 2 3], [1 4 9]);")
+        return comprobar(r["figuras"][0]["clase"] == "3d" and r["figuras"][0]["tipo"] == "linea3d", r["figuras"][0].keys())
+
+    def la_consola_de_python_sigue_sin_id():
+        espacio = Espacio()
+        r = espacio.evaluar("plot([1, 2, 3])", "python")
+        return comprobar(len(r["figuras"]) == 1 and "id" not in r["figuras"][0] and "cerrar" not in r, r["figuras"])
+
+    def sin_estado_no_rompe():
+        ns = {}
+        Interprete().ejecutar("figure; plot([1 2 3]); hold on; legend('a'); close all;", ns)
+
+    def errores_de_argumentos_son_error_matlab():
+        for codigo in ("plot();", "plot([1 2], [1 2 3]);", "subplot(2,2,9);", "hold foo;", "legend(1);", "figure(-1);"):
+            try:
+                Interprete().ejecutar(codigo, {})
+            except ErrorMatlab:
+                continue
+            return f"{codigo} no falló"
+        return None
+
+    return [(f.__name__, f) for f in (
+        sin_hold_sustituye, hold_on_acumula_y_avanza_el_color, hold_off_vuelve_a_sustituir,
+        figure_n_y_solo_se_envia_la_tocada, figure_devuelve_el_numero, subplot_produce_rejilla, subplot_con_posiciones_contiguas,
+        linespec_y_propiedades, varios_trios_y_columnas, legend_pone_nombres, legend_con_celda_y_off, grid_on,
+        titulos_y_etiquetas, xlim_ylim_fijan_limites, lectura_de_limites, axis_fija_limites, close_n_envia_cerrar,
+        close_all, clf_vacia_los_ejes, ejes_logaritmicos, stem_con_nan_y_marcadores, stairs_con_escalones,
+        scatter_bar_histogram, surf_es_3d_con_id, plot3_es_3d, la_consola_de_python_sigue_sin_id,
+        sin_estado_no_rompe, errores_de_argumentos_son_error_matlab)]
+
+
+def evaluar_graficas(detalle):
+    """Ejecuta las comprobaciones del JSON de figuras. Devuelve (pasan, total)."""
+    return _correr("Graficas", _graficas(), detalle)
 
 
 # Valor de partida y formas de llamar a cada función de la biblioteca en la comprobación de memoria.
@@ -313,6 +505,18 @@ def evaluar_memoria(detalle):
     Returns:
         Par (funciones sin memoria compartida, funciones probadas).
     """
+    # Las sondas llaman también a funciones con efectos en disco (`save`): se ejecutan en una carpeta temporal.
+    previa = os.getcwd()
+    with tempfile.TemporaryDirectory() as carpeta:
+        os.chdir(carpeta)
+        try:
+            return _sondear_memoria(detalle)
+        finally:
+            os.chdir(previa)
+
+
+def _sondear_memoria(detalle):
+    """Cuerpo de `evaluar_memoria`, ejecutado en la carpeta actual."""
     from heliora.matlab.biblioteca import REGISTRO
 
     probadas, culpables = set(), {}
@@ -397,7 +601,7 @@ def main():
     bien, total, _ = evaluar_corpus(args.grupo, args.detalle)
     completo = bien == total
     if args.grupo is None:
-        for evaluar in (evaluar_frontera, evaluar_memoria):
+        for evaluar in (evaluar_frontera, evaluar_memoria, evaluar_graficas):
             bien, total = evaluar(args.detalle)
             completo = completo and bien == total
     if args.rendimiento:

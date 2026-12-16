@@ -150,7 +150,7 @@ def num2str(x, formato_=None):
         raise ErrorMatlab("no_admitido", "Character matrices with several rows are not supported.")
     if formato_ is not None:
         if type(formato_) is str:
-            return "".join(formatear(_escapes(formato_), [float(v)]) for v in a.ravel().real)
+            return "".join(formatear(_escapes(formato_), [float(v)]) for v in a.ravel().real).strip()
         cifras = entero(formato_, "precision")
         return "  ".join(_g(v, cifras) for v in a.ravel().real)
     if np.iscomplexobj(a):

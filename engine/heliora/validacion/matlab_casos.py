@@ -403,4 +403,20 @@ CASOS = [
     Caso("rethrow de una excepcion capturada en eval", "errores",
          "eval('try, error(''a:b'', ''x''), catch e, end');\nrethrow(e)", error=("a:b", 2), octave=False),
     Caso("sort descendente de una celda con repetidos", "celdas", "[s, i] = sort({'b', 'a', 'b'}, 'descend');"),
+    # Fallos del núcleo encontrados en la fase 2
+    Caso("tril y triu con diagonal", "numerico", "A = magic(4);\nB = tril(A, -1);\nC = triu(A, 1);\nD = tril(A, 2);"),
+    Caso("acos y asin fuera de su dominio real", "numerico", "a = acos([2 -2]);\nb = asin([2 -2]);"),
+    Caso("varias salidas de una funcion sin parentesis", "funciones", "[p, q] = dos_sin_hx;",
+         archivos={"dos_sin_hx.m": "function [a, b] = dos_sin_hx()\na = 1;\nb = 2;\nend\n"}),
+    Caso("celda anidada en un campo anidado", "celdas", "S.s.q = {true, {false}};\nk = class(S.s.q{2}{1});"),
+    # Revisión de la fase 2
+    Caso("sort por filas", "numerico", "A = [3 1; 2 4];\nB = sort(A, 2);\nC = sort([3; 1; 2], 2);\nD = sort(A, 1, 'descend');"),
+    Caso("sort con un modo no valido", "errores", "x = sort([3 1 2], 'foo');", error=("tipo", 1)),
+    Caso("sort de celdas por filas", "celdas", "c = sort({'b', 'a'; 'd', 'c'}, 2);"),
+    Caso("varias salidas de un manejador sin parentesis", "errores", "h = @() deal(1, 2);\n[a, b] = h;",
+         error=("demasiadas_salidas", 2)),
+    Caso("varias salidas de una variable sin parentesis", "errores", "x = 5;\n[a, b] = x;",
+         error=("demasiadas_salidas", 2)),
+    Caso("escritura en una celda anidada en un campo", "celdas",
+         "S.s.q = {1, {2}};\nS.s.q{2}{1} = 9;\nS.s.q{end+1} = 5;\nk = S.s.q{2}{1};\nn = numel(S.s.q);"),
 ]

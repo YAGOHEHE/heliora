@@ -1,0 +1,1171 @@
+{
+ "sistema: fullfile con separadores": {
+  "error": "",
+  "id": "",
+  "salida": "warning: concatenation of single and double quoted string objects creates a single quoted string object\nwarning: called from\n    fullfile at line 106 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0031.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: concatenation of single and double quoted string objects creates a single quoted string object\nwarning: called from\n    fullfile at line 106 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0031.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: concatenation of single and double quoted string objects creates a single quoted string object\nwarning: called from\n    fullfile at line 106 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0031.m at line 5 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "variables": {
+   "a": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "sistema: isfloat": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "logical",
+    "real": [
+     1,
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "tam": [
+     1,
+     6
+    ]
+   }
+  }
+ },
+ "sistema: isinteger": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "logical",
+    "real": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "sistema: isobject": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "logical",
+    "real": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "sistema: lastwarn asigna": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "i": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "x:y"
+   },
+   "i2": {
+    "clase": "char",
+    "tam": [
+     0,
+     0
+    ],
+    "texto": ""
+   },
+   "m": {
+    "clase": "char",
+    "tam": [
+     1,
+     8
+    ],
+    "texto": "mi aviso"
+   },
+   "m2": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "otro"
+   }
+  }
+ },
+ "sistema: lastwarn con warning desactivado": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "i": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "a:b"
+   },
+   "m": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "oculto"
+   }
+  }
+ },
+ "sistema: lastwarn inicial vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "n": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "sistema: lastwarn tras warning": {
+  "error": "",
+  "id": "",
+  "salida": "warning: texto 1\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0000.m at line 5 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "variables": {
+   "i": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "a:b"
+   },
+   "m": {
+    "clase": "char",
+    "tam": [
+     1,
+     7
+    ],
+    "texto": "texto 1"
+   },
+   "m1": {
+    "clase": "char",
+    "tam": [
+     1,
+     7
+    ],
+    "texto": "texto 1"
+   }
+  }
+ },
+ "sistema: load con estructura de salida": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "S": {
+    "campos": [
+     "a",
+     "M"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "M": {
+       "clase": "double",
+       "real": [
+        1,
+        2
+       ],
+       "tam": [
+        1,
+        2
+       ]
+      },
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "sistema: load de un archivo inexistente": {
+  "error": "load: unable to find file no_existe_hx.mat",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "sistema: load de una variable": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "sistema: load de una variable inexistente": {
+  "error": "load: empty name keyword or no data found in file 'C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\oct-HCgbc6.mat'",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "campos": [
+     "message",
+     "identifier",
+     "stack"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "identifier": {
+       "clase": "char",
+       "tam": [
+        0,
+        0
+       ],
+       "texto": ""
+      },
+      "message": {
+       "clase": "char",
+       "tam": [
+        1,
+        104
+       ],
+       "texto": "load: empty name keyword or no data found in file 'C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\oct-HCgbc6.mat'"
+      },
+      "stack": {
+       "campos": [
+        "file",
+        "name",
+        "line",
+        "column"
+       ],
+       "clase": "struct",
+       "elementos": [
+        {
+         "column": {
+          "clase": "double",
+          "real": [
+           3
+          ],
+          "tam": [
+           1,
+           1
+          ]
+         },
+         "file": {
+          "clase": "char",
+          "tam": [
+           1,
+           61
+          ],
+          "texto": "C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0027.m"
+         },
+         "line": {
+          "clase": "double",
+          "real": [
+           8
+          ],
+          "tam": [
+           1,
+           1
+          ]
+         },
+         "name": {
+          "clase": "char",
+          "tam": [
+           1,
+           61
+          ],
+          "texto": "C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0027.m"
+         }
+        },
+        {
+         "column": {
+          "clase": "double",
+          "real": [
+           5
+          ],
+          "tam": [
+           1,
+           1
+          ]
+         },
+         "file": {
+          "clase": "char",
+          "tam": [
+           1,
+           58
+          ],
+          "texto": "C:\\Users\\jiahe.qiu\\Desktop\\heliora\\engine\\oraculo\\correr.m"
+         },
+         "line": {
+          "clase": "double",
+          "real": [
+           16
+          ],
+          "tam": [
+           1,
+           1
+          ]
+         },
+         "name": {
+          "clase": "char",
+          "tam": [
+           1,
+           10
+          ],
+          "texto": "correr>uno"
+         }
+        },
+        {
+         "column": {
+          "clase": "double",
+          "real": [
+           5
+          ],
+          "tam": [
+           1,
+           1
+          ]
+         },
+         "file": {
+          "clase": "char",
+          "tam": [
+           1,
+           58
+          ],
+          "texto": "C:\\Users\\jiahe.qiu\\Desktop\\heliora\\engine\\oraculo\\correr.m"
+         },
+         "line": {
+          "clase": "double",
+          "real": [
+           7
+          ],
+          "tam": [
+           1,
+           1
+          ]
+         },
+         "name": {
+          "clase": "char",
+          "tam": [
+           1,
+           6
+          ],
+          "texto": "correr"
+         }
+        }
+       ],
+       "tam": [
+        3,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "char",
+    "tam": [
+     1,
+     52
+    ],
+    "texto": "C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\oct-HCgbc6.mat"
+   }
+  }
+ },
+ "sistema: narginchk con demasiados argumentos": {
+  "error": "narginchk: too many input arguments",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "sistema: narginchk con pocos argumentos": {
+  "error": "narginchk: not enough input arguments",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "sistema: narginchk dentro de rango": {
+  "error": "",
+  "id": "",
+  "salida": "warning: Octave language extension used: != used as operator near line 45 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 47 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 47 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 49 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 49 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "sistema: narginchk sin maximo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "sistema: nargoutchk con demasiadas salidas": {
+  "error": "nargoutchk: Too many output arguments",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "sistema: nargoutchk con pocas salidas": {
+  "error": "nargoutchk: Not enough output arguments",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "sistema: nargoutchk dentro de rango": {
+  "error": "",
+  "id": "",
+  "salida": "warning: Octave language extension used: ! used as operator near line 65 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 67 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 89 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 89 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 91 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 91 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "sistema: pause breve": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "ok": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "sistema: rethrow sin stack": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "id": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "c:d"
+   }
+  }
+ },
+ "sistema: save con comodin": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "ab": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "ac": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "sistema: save de un archivo ya existente lo sobrescribe": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "sistema: save de una variable inexistente avisa": {
+  "error": "",
+  "id": "",
+  "salida": "warning: save: no such variable 'nada'\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0025.m at line 6 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "sistema: save sin lista guarda todo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "y": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "abc"
+   }
+  }
+ },
+ "sistema: save y load con sintaxis de orden": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     7
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "dos"
+   }
+  }
+ },
+ "sistema: save y load conservan logicos y complejos anidados": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "S": {
+    "campos": [
+     "c"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "c": {
+       "clase": "cell",
+       "elementos": [
+        {
+         "clase": "logical",
+         "real": [
+          1
+         ],
+         "tam": [
+          1,
+          1
+         ]
+        },
+        {
+         "clase": "double",
+         "imag": [
+          2
+         ],
+         "real": [
+          1
+         ],
+         "tam": [
+          1,
+          1
+         ]
+        },
+        {
+         "clase": "cell",
+         "elementos": [
+          {
+           "clase": "logical",
+           "real": [
+            0
+           ],
+           "tam": [
+            1,
+            1
+           ]
+          }
+         ],
+         "tam": [
+          1,
+          1
+         ]
+        }
+       ],
+       "tam": [
+        1,
+        3
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     1,
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "sistema: save y load de celdas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "cell",
+      "elementos": [
+       {
+        "clase": "double",
+        "real": [
+         5
+        ],
+        "tam": [
+         1,
+         1
+        ]
+       }
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       3
+      ],
+      "texto": "dos"
+     },
+     {
+      "clase": "logical",
+      "real": [
+       1
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       3,
+       4
+      ],
+      "tam": [
+       1,
+       2
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [],
+      "tam": [
+       0,
+       0
+      ]
+     }
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   }
+  }
+ },
+ "sistema: save y load de escalares y matrices": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "M": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "a": {
+    "clase": "double",
+    "real": [
+     3.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "l": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "t": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "hola"
+   },
+   "v": {
+    "clase": "double",
+    "real": [
+     1.5,
+     NaN,
+     Infinity
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "imag": [
+     2
+    ],
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "sistema: save y load de estructuras": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "e": {
+    "campos": [
+     "p"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "p": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     },
+     {
+      "p": {
+       "clase": "double",
+       "real": [
+        2
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     },
+     {
+      "p": {
+       "clase": "double",
+       "real": [
+        3
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "s": {
+    "campos": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "a": {
+       "clase": "double",
+       "real": [
+        1
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      },
+      "b": {
+       "clase": "char",
+       "tam": [
+        1,
+        1
+       ],
+       "texto": "x"
+      },
+      "c": {
+       "clase": "cell",
+       "elementos": [
+        {
+         "clase": "double",
+         "real": [
+          1
+         ],
+         "tam": [
+          1,
+          1
+         ]
+        },
+        {
+         "clase": "double",
+         "real": [
+          2
+         ],
+         "tam": [
+          1,
+          1
+         ]
+        }
+       ],
+       "tam": [
+        1,
+        2
+       ]
+      },
+      "d": {
+       "campos": [
+        "e"
+       ],
+       "clase": "struct",
+       "elementos": [
+        {
+         "e": {
+          "clase": "double",
+          "real": [
+           1,
+           2,
+           3
+          ],
+          "tam": [
+           1,
+           3
+          ]
+         }
+        }
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "sistema: save y load de vacios": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [],
+    "tam": [
+     0,
+     0
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     0,
+     0
+    ]
+   },
+   "t": {
+    "clase": "char",
+    "tam": [
+     0,
+     0
+    ],
+    "texto": ""
+   },
+   "z": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     0,
+     3
+    ]
+   }
+  }
+ },
+ "sistema: tempname distintos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "ok": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ }
+}

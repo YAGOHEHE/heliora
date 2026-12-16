@@ -206,6 +206,10 @@ class Motor:
         """Atiende la orden `evaluar`: ejecuta el código en la consola, en Python o en MATLAB."""
         return self.espacio.evaluar(codigo, lenguaje)
 
+    def cerrar_figuras(self, ids):
+        """Atiende la orden `cerrar_figuras`: la ventana ha cerrado esas figuras MATLAB."""
+        return self.espacio.cerrar_figuras(ids)
+
     def ejecutar_script(self, codigo, ruta=None, lenguaje=None):
         """Atiende la orden `ejecutar_script`: ejecuta el script; un `.m` se ejecuta como MATLAB."""
         return self.espacio.ejecutar_script(codigo, ruta, lenguaje)

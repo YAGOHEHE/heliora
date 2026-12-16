@@ -22,11 +22,16 @@ def _es_celda(x):
 
 @matlab("num2cell")
 def num2cell(x):
-    """Celda con un elemento de `x` en cada hueco."""
+    """Celda con un elemento de `x` en cada hueco (el de una celda, envuelto en su propia celda 1×1)."""
+    if type(x) is str:
+        return celda_de(list(x), (1, len(x))) if x else np.empty((0, 0), dtype=object)
     a = x if isinstance(x, np.ndarray) else np.array([[x]])
     c = np.empty(a.shape, dtype=object)
     for k in range(a.size):
-        c.flat[k] = ceder(normalizar(a.flat[k]) if a.dtype != object else a.flat[k])
+        if _es_celda(a):
+            c.flat[k] = celda_de([a.flat[k]], (1, 1))
+        else:
+            c.flat[k] = ceder(a.flat[k] if a.dtype == object else normalizar(a.flat[k]))
     return c
 
 

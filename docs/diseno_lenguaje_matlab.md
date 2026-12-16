@@ -202,3 +202,41 @@ Familias (las funciones que usa el corpus y las evidentes de su familia; la fase
 
 `Espacio.evaluar` y `Espacio.ejecutar_script` reciben el lenguaje; un script `.m` se ejecuta como MATLAB.
 La ventana (selector de lenguaje, resaltado, `>>`) corresponde a la fase 3.
+
+## 9. Fase 2: gráficas y biblioteca ampliada
+
+### 9.1 Estado de las figuras
+- Solo el modo MATLAB tiene semántica de figuras de MATLAB; la consola Python y los formularios no cambian
+  (cada llamada crea una figura sin `id` y la ventana la añade).
+- `Espacio` conserva entre órdenes un objeto de figuras MATLAB (módulo `biblioteca/graficas.py`) y lo pasa al
+  intérprete; las funciones lo alcanzan por `ctx`. Guarda las figuras numeradas, la figura actual, los ejes
+  actuales de cada figura y el estado `hold` de cada ejes. `clear` no cierra figuras, como en MATLAB.
+- `plot` y las demás funciones de dibujo sustituyen el contenido de los ejes actuales salvo con `hold on`;
+  si no hay figura, crean la 1. `figure` sin argumentos crea la siguiente libre; `figure(n)` la activa o la
+  crea. `subplot(m, n, p)` divide la figura y activa (o crea) los ejes de la posición `p`, que puede ser un
+  vector de posiciones contiguas.
+- Al terminar cada orden, la respuesta incluye en `figuras` solo las figuras MATLAB que la orden creó o
+  modificó, completas, y en `cerrar` los `id` de las figuras cerradas (`close(n)`, `close all`).
+
+### 9.2 Protocolo JSON (motor → ventana)
+- Una figura MATLAB con unos solos ejes usa el formato existente (`clase` `2d` o `3d`) con el campo `id`
+  (número de figura). Con `subplot`, usa `{"clase": "rejilla", "id": n, "filas": m, "columnas": k,
+  "ejes": [{"fila": f, "columna": c, "alto": h, "ancho": w, "figura": {...2d o 3d...}}]}`, con `fila` y
+  `columna` desde 0 y `alto`/`ancho` en celdas.
+- Campos nuevos y opcionales de una figura `2d`: `limites` `[x0, x1, y0, y1]` (null en los automáticos),
+  `rejilla` (bool; por defecto true, el modo MATLAB envía false salvo `grid on`) y `leyenda` (bool; ausente
+  conserva la regla actual de mostrarla con más de una serie o con nombres).
+- Campos nuevos y opcionales de una serie: `estilo` (`-`, `--`, `:`, `-.` o `""` sin línea), `marcador`
+  (`o x + * s d ^ v > < . p h` o `""`) y `ancho` (grosor en puntos de MATLAB; la ventana dibuja 4 píxeles
+  por punto, de modo que el 0,5 por defecto equivale al trazo habitual de 2 píxeles). `color` sigue siendo
+  `#rrggbb`. Cerrar en la ventana una figura con `id` envía `cerrar_figuras` con su número al motor.
+- La ventana sustituye en su sitio la pestaña cuyo `id` coincide con el de una figura recibida, y si no
+  existe la añade; elimina las pestañas cuyos `id` llegan en `cerrar`. Las figuras sin `id` se añaden.
+- `stairs` y `stem` se construyen en el motor como series de línea: la ventana corta las líneas en los NaN.
+
+### 9.3 Biblioteca ampliada
+- Una familia por módulo nuevo de `biblioteca/` (`lineal`, `polinomios`, `estadistica`, `matrices`,
+  `numeros`, `texto`, `graficas`), y sus casos en `heliora/validacion/casos_matlab/<familia>.py` con las
+  referencias de Octave en `<familia>.json`.
+- Tipos enteros y `single` quedan fuera de la fase: `int8`…`uint64` y `single` dan un error claro de
+  función no admitida. `save`/`load` leen y escriben `.mat` v5/v7 con `scipy.io`; v7.3 (HDF5) no.

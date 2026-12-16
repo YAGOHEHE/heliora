@@ -103,6 +103,37 @@ def isnumeric(x):
     return clase_de(x) == "double"
 
 
+@matlab("isfloat")
+def isfloat(x):
+    """Indica si es de coma flotante: solo lo son los valores numéricos, que son siempre `double`."""
+    return clase_de(x) == "double"
+
+
+@matlab("isinteger")
+def isinteger(x):
+    """Siempre falso: el intérprete no tiene tipos enteros."""
+    return False
+
+
+@matlab("isobject")
+def isobject(x):
+    """Siempre falso: el intérprete no tiene objetos de clases MATLAB."""
+    return False
+
+
+def _tipo_no_admitido(nombre):
+    """Crea la función que rechaza un tipo entero o `single`."""
+    def convertir(*_):
+        """Lanza el error de tipo no admitido."""
+        raise ErrorMatlab("no_admitido", f"Integer and single types are not supported: '{nombre}'.")
+
+    return convertir
+
+
+for _nombre in ("int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "single"):
+    matlab(_nombre)(_tipo_no_admitido(_nombre))
+
+
 @matlab("islogical")
 def islogical(x):
     """Indica si es lógico."""

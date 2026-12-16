@@ -1,0 +1,806 @@
+{
+ "estadistica: corrcoef dos argumentos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     1,
+     0.9647638212377322,
+     0.9647638212377322,
+     1
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     1,
+     -1,
+     -1,
+     1
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "estadistica: corrcoef matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     1,
+     -0.13912166872805048,
+     -0.13912166872805048,
+     1
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "estadistica: corrcoef vector": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "estadistica: cov dos argumentos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "double",
+    "real": [
+     1.6666666666666667,
+     3.6666666666666665,
+     3.6666666666666665,
+     8.666666666666666
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     1,
+     -0.5,
+     -0.5,
+     1
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "estadistica: cov matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "double",
+    "real": [
+     6.25,
+     -1.25,
+     -1.25,
+     12.916666666666666
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     9,
+     9,
+     -3,
+     9,
+     9,
+     -3,
+     -3,
+     -3,
+     9.333333333333334
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   }
+  }
+ },
+ "estadistica: cov tamanos distintos": {
+  "error": "cov: X and Y must have the same number of observations",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "estadistica: cov vector": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "double",
+    "real": [
+     2.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     6.333333333333333
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "estadistica: cummax NaN y vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     NaN,
+     2,
+     2,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     3,
+     3,
+     1,
+     1
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "estadistica: cummax matriz y dimension": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     2,
+     5,
+     3,
+     8,
+     2,
+     6,
+     1
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     4,
+     5,
+     5,
+     8,
+     2,
+     6,
+     6
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     2,
+     5,
+     4,
+     8,
+     5,
+     6,
+     8
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     1,
+     1,
+     1,
+     5,
+     3,
+     3,
+     2,
+     2,
+     1
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     2,
+     1,
+     3,
+     2,
+     1,
+     3,
+     1
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   }
+  }
+ },
+ "estadistica: cummax vector": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     3,
+     5,
+     5
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     5,
+     5,
+     6,
+     6
+    ],
+    "tam": [
+     4,
+     1
+    ]
+   }
+  }
+ },
+ "estadistica: cummin vector": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     5,
+     3,
+     3,
+     1,
+     1
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     2,
+     2,
+     1,
+     1
+    ],
+    "tam": [
+     4,
+     1
+    ]
+   }
+  }
+ },
+ "estadistica: mode bordes": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     NaN
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     NaN
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "estadistica: mode frecuencia": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "f": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "m": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "estadistica: mode matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     1,
+     1,
+     2,
+     2
+    ],
+    "tam": [
+     4,
+     1
+    ]
+   }
+  }
+ },
+ "estadistica: mode vector": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "p": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "estadistica: normalize bordes": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     -0.7071067811865475,
+     NaN,
+     0.7071067811865475
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     NaN
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "estadistica: normalize matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     -1,
+     0,
+     1,
+     -0.7559289460184545,
+     -0.37796447300922725,
+     1.1338934190276817
+    ],
+    "tam": [
+     3,
+     2
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     -0.7071067811865476,
+     -0.7071067811865476,
+     -0.7071067811865476,
+     0.7071067811865476,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "tam": [
+     3,
+     2
+    ]
+   }
+  }
+ },
+ "estadistica: normalize vector": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     -1.161895003862225,
+     -0.3872983346207417,
+     0.3872983346207417,
+     1.161895003862225
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     -1,
+     0,
+     1
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   }
+  }
+ },
+ "estadistica: prctile bordes": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     3,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "estadistica: prctile fuera de rango": {
+  "error": "prctile: P values must range from 0 to 100",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "estadistica: prctile matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4,
+     10,
+     20,
+     30,
+     40
+    ],
+    "tam": [
+     4,
+     2
+    ]
+   },
+   "a": {
+    "clase": "double",
+    "real": [
+     2.5,
+     25
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1.5,
+     3.5,
+     15,
+     35
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     5.5,
+     11,
+     16.5,
+     22
+    ],
+    "tam": [
+     4,
+     1
+    ]
+   }
+  }
+ },
+ "estadistica: prctile vector fila": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1.75,
+     3,
+     4.25
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     1,
+     7
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ }
+}

@@ -176,6 +176,11 @@ def _accesos_de_campo(campo):
         return [(".", _texto(campo))]
     if campo.type == "indirect_access":
         return [(".()", _hijos(campo)[0])]
+    if campo.type == "field_expression":
+        # La gramática agrupa `S.s.q{2}{1}` como `S . ((s.q{2}){1})`: el campo es a su vez una cadena de accesos
+        # cuya base es el nombre del primer campo.
+        base, accesos = _aplanar(campo)
+        return _accesos_de_campo(base) + accesos
     base, accesos = _aplanar_campo(campo)
     return base + accesos
 
@@ -694,6 +699,10 @@ class _Traductor:
                 valor = self._ayuda("exactas", lectura, self._const(len(destinos)))
             else:
                 valor = lectura if len(destinos) > 1 else self._tupla([lectura])
+        elif derecha.type == "identifier" and len(destinos) > 1 and _texto(derecha) not in self.asignados:
+            # `[a, b] = f` llama a la función `f` sin argumentos pidiendo todas las salidas. Una variable de la
+            # unidad (también un manejador) es un solo valor y sigue la rama general.
+            valor = self._llamada(self._nombre(self._variable(derecha)), [], self._const(len(destinos)))
         else:
             valor = self._ayuda("exactas", self._tupla([self.expresion(derecha)]), self._const(len(destinos)))
         elementos = [self._destino(d) for d in destinos]

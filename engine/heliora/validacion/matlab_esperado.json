@@ -1,4 +1,41 @@
 {
+ "acos y asin fuera de su dominio real": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "imag": [
+     1.3169578969248166,
+     -1.3169578969248166
+    ],
+    "real": [
+     0,
+     3.141592653589793
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "imag": [
+     -1.3169578969248166,
+     1.3169578969248166
+    ],
+    "real": [
+     1.5707963267948966,
+     -1.5707963267948966
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
  "acumular con end+1": {
   "error": "",
   "id": "",
@@ -2544,6 +2581,87 @@
    }
   }
  },
+ "celda anidada en un campo anidado": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "S": {
+    "campos": [
+     "s"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "s": {
+       "campos": [
+        "q"
+       ],
+       "clase": "struct",
+       "elementos": [
+        {
+         "q": {
+          "clase": "cell",
+          "elementos": [
+           {
+            "clase": "logical",
+            "real": [
+             1
+            ],
+            "tam": [
+             1,
+             1
+            ]
+           },
+           {
+            "clase": "cell",
+            "elementos": [
+             {
+              "clase": "logical",
+              "real": [
+               0
+              ],
+              "tam": [
+               1,
+               1
+              ]
+             }
+            ],
+            "tam": [
+             1,
+             1
+            ]
+           }
+          ],
+          "tam": [
+           1,
+           2
+          ]
+         }
+        }
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "k": {
+    "clase": "char",
+    "tam": [
+     1,
+     7
+    ],
+    "texto": "logical"
+   }
+  }
+ },
  "celda asignada en uno de sus elementos": {
   "error": "",
   "id": "",
@@ -4608,7 +4726,7 @@
  "contenido de celda con parentesis vacios": {
   "error": "",
   "id": "",
-  "salida": "warning: 'matrix' object indexed with empty index list\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp0zrg9_k8\\caso_0273.m at line 6 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: 'matrix' object indexed with empty index list\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpl0_v4xi8\\caso_0273.m at line 6 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "c": {
     "clase": "cell",
@@ -4894,7 +5012,7 @@
  "cortocircuito de | en una condicion": {
   "error": "",
   "id": "",
-  "salida": "warning: Matlab-style short-circuit operation performed for operator |\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp0zrg9_k8\\caso_0149.m at line 6 column 4\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: Matlab-style short-circuit operation performed for operator |\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpl0_v4xi8\\caso_0149.m at line 6 column 4\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "r": {
     "clase": "double",
@@ -6054,7 +6172,7 @@
   }
  },
  "error de sintaxis en un archivo": {
-  "error": "syntax error near line 2, column 12 in file C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp0zrg9_k8\\ruta_0267\\rota_hx.m",
+  "error": "syntax error near line 2, column 12 in file C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpl0_v4xi8\\ruta_0267\\rota_hx.m",
   "id": "Octave:parse-error",
   "salida": "",
   "variables": {
@@ -6181,6 +6299,109 @@
     "clase": "double",
     "real": [
      5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "escritura en una celda anidada en un campo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "S": {
+    "campos": [
+     "s"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "s": {
+       "campos": [
+        "q"
+       ],
+       "clase": "struct",
+       "elementos": [
+        {
+         "q": {
+          "clase": "cell",
+          "elementos": [
+           {
+            "clase": "double",
+            "real": [
+             1
+            ],
+            "tam": [
+             1,
+             1
+            ]
+           },
+           {
+            "clase": "cell",
+            "elementos": [
+             {
+              "clase": "double",
+              "real": [
+               9
+              ],
+              "tam": [
+               1,
+               1
+              ]
+             }
+            ],
+            "tam": [
+             1,
+             1
+            ]
+           },
+           {
+            "clase": "double",
+            "real": [
+             5
+            ],
+            "tam": [
+             1,
+             1
+            ]
+           }
+          ],
+          "tam": [
+           1,
+           3
+          ]
+         }
+        }
+       ],
+       "tam": [
+        1,
+        1
+       ]
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "k": {
+    "clase": "double",
+    "real": [
+     9
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     3
     ],
     "tam": [
      1,
@@ -8908,7 +9129,7 @@
  "lectura con parentesis vacios": {
   "error": "",
   "id": "",
-  "salida": "warning: 'matrix' object indexed with empty index list\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp0zrg9_k8\\caso_0272.m at line 6 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: 'matrix' object indexed with empty index list\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpl0_v4xi8\\caso_0272.m at line 6 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "a": {
     "clase": "double",
@@ -12263,10 +12484,64 @@
   }
  },
  "sintaxis": {
-  "error": "syntax error near line 4, column 10 in file C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp0zrg9_k8\\caso_0095.m",
+  "error": "syntax error near line 4, column 10 in file C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpl0_v4xi8\\caso_0095.m",
   "id": "",
   "salida": "",
   "variables": {}
+ },
+ "sort con un modo no valido": {
+  "error": "sort: MODE must be either \"ascend\" or \"descend\"",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "sort de celdas por filas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "c": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "c"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "d"
+     }
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
  },
  "sort de una celda de textos": {
   "error": "",
@@ -12429,6 +12704,64 @@
     "tam": [
      1,
      3
+    ]
+   }
+  }
+ },
+ "sort por filas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     3,
+     2,
+     1,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "C": {
+    "clase": "double",
+    "real": [
+     3,
+     1,
+     2
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   },
+   "D": {
+    "clase": "double",
+    "real": [
+     3,
+     2,
+     4,
+     1
+    ],
+    "tam": [
+     2,
+     2
     ]
    }
   }
@@ -13376,6 +13709,113 @@
    }
   }
  },
+ "tril y triu con diagonal": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "A": {
+    "clase": "double",
+    "real": [
+     16,
+     5,
+     9,
+     4,
+     2,
+     11,
+     7,
+     14,
+     3,
+     10,
+     6,
+     15,
+     13,
+     8,
+     12,
+     1
+    ],
+    "tam": [
+     4,
+     4
+    ]
+   },
+   "B": {
+    "clase": "double",
+    "real": [
+     0,
+     5,
+     9,
+     4,
+     0,
+     0,
+     7,
+     14,
+     0,
+     0,
+     0,
+     15,
+     0,
+     0,
+     0,
+     0
+    ],
+    "tam": [
+     4,
+     4
+    ]
+   },
+   "C": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     3,
+     10,
+     0,
+     0,
+     13,
+     8,
+     12,
+     0
+    ],
+    "tam": [
+     4,
+     4
+    ]
+   },
+   "D": {
+    "clase": "double",
+    "real": [
+     16,
+     5,
+     9,
+     4,
+     2,
+     11,
+     7,
+     14,
+     3,
+     10,
+     6,
+     15,
+     0,
+     8,
+     12,
+     1
+    ],
+    "tam": [
+     4,
+     4
+    ]
+   }
+  }
+ },
  "try catch": {
   "error": "",
   "id": "",
@@ -14050,6 +14490,83 @@
     "tam": [
      1,
      2
+    ]
+   }
+  }
+ },
+ "varias salidas de un manejador sin parentesis": {
+  "error": "element number 2 undefined in return list",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@() deal (1, 2)"
+   },
+   "h": {
+    "clase": "function_handle",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "@() deal (1, 2)"
+   }
+  }
+ },
+ "varias salidas de una funcion sin parentesis": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "q": {
+    "clase": "double",
+    "real": [
+     2
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "varias salidas de una variable sin parentesis": {
+  "error": "element number 2 undefined in return list",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
     ]
    }
   }

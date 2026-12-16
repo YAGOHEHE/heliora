@@ -1,0 +1,2992 @@
+{
+ "polinomios: conv columnas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "w": {
+    "clase": "double",
+    "real": [
+     1,
+     5,
+     6
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: conv complejos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "w": {
+    "clase": "double",
+    "real": [
+     1,
+     0,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: conv escalar": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "w": {
+    "clase": "double",
+    "real": [
+     2,
+     4,
+     6
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: conv filas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "w": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     5,
+     3
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "polinomios: conv full explicito": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "w": {
+    "clase": "double",
+    "real": [
+     3,
+     10,
+     8
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: conv matriz": {
+  "error": "conv: both arguments A and B must be vectors",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "polinomios: conv orientacion mixta": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "w": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     5,
+     3
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "polinomios: conv same": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "w": {
+    "clase": "double",
+    "real": [
+     3,
+     6,
+     9,
+     7
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "polinomios: conv same impar": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "v": {
+    "clase": "double",
+    "real": [
+     7,
+     10
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "w": {
+    "clase": "double",
+    "real": [
+     2,
+     2,
+     2,
+     2,
+     -4
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   }
+  }
+ },
+ "polinomios: cumtrapz coincide con trapz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     0,
+     2.5,
+     9,
+     21.5
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "r": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     9,
+     16
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "polinomios: cumtrapz columna": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     0,
+     1.5,
+     4
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: cumtrapz con x": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     0,
+     1.5,
+     7.5
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: cumtrapz dimension": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     1.5,
+     4.5,
+     4,
+     10
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     1.5,
+     4.5,
+     6.5,
+     15.5
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: cumtrapz escalar y vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     1,
+     0
+    ]
+   }
+  }
+ },
+ "polinomios: cumtrapz matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     6,
+     0,
+     3,
+     8
+    ],
+    "tam": [
+     3,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: cumtrapz vector": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     0,
+     1.5,
+     4,
+     7.5
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "polinomios: deconv columna": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "q": {
+    "clase": "double",
+    "real": [
+     1,
+     3
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     0
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: deconv divisor cero": {
+  "error": "filter: the first element of A must be nonzero",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "polinomios: deconv divisor escalar": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "q": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     0
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: deconv divisor largo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "q": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: deconv exacta": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "q": {
+    "clase": "double",
+    "real": [
+     1,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     0
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: deconv inversa de conv": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "q": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   },
+   "u": {
+    "clase": "double",
+    "real": [
+     2,
+     5,
+     12,
+     11,
+     12
+    ],
+    "tam": [
+     1,
+     5
+    ]
+   }
+  }
+ },
+ "polinomios: deconv resto": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "q": {
+    "clase": "double",
+    "real": [
+     1,
+     1
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "r": {
+    "clase": "double",
+    "real": [
+     0,
+     0,
+     2
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: deconv una salida": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "q": {
+    "clase": "double",
+    "real": [
+     1,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 NaN en la consulta": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     NaN,
+     20
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 columnas de matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "v": {
+    "clase": "double",
+    "real": [
+     10,
+     20,
+     40,
+     1,
+     2,
+     4
+    ],
+    "tam": [
+     3,
+     2
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     15,
+     30,
+     1.5,
+     3
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     0,
+     20,
+     0,
+     2
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 consulta columna": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     15,
+     30
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 consulta matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     15,
+     10,
+     30,
+     40
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 consulta vacia": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 cubic es pchip": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     2.28125,
+     18.323863636363637
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 escalar": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     30
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 extrap lineal": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     0,
+     60
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 fuera es NaN": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     NaN,
+     10,
+     40,
+     NaN
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 lineal": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     15,
+     30
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 lineal explicito": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     10,
+     20,
+     40,
+     25
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 mayusculas en el metodo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     15
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 metodo desconocido": {
+  "error": "interp1: invalid METHOD 'magico'",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "polinomios: interp1 muestras columna": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     15,
+     30
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 muestras desordenadas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     15,
+     30
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 nearest": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     10,
+     20,
+     40,
+     40
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 nearest extrap": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     10,
+     40
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 nearest fuera": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     NaN,
+     NaN
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 nearest punto medio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     20,
+     40
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 next": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     10,
+     20,
+     40,
+     40,
+     NaN,
+     NaN
+    ],
+    "tam": [
+     1,
+     6
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 pchip": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     2.28125,
+     6.239583333333334,
+     12.592803030303031,
+     18.323863636363637
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 pchip columnas de matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "v": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     9,
+     16,
+     2,
+     3,
+     5,
+     8
+    ],
+    "tam": [
+     4,
+     2
+    ]
+   },
+   "y": {
+    "clase": "double",
+    "real": [
+     2.28125,
+     12.229166666666666,
+     2.3958333333333335,
+     6.3625
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 pchip extrap": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     0.5,
+     20.18181818181818
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 pchip fuera": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     NaN,
+     11.048772727272725,
+     NaN
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 previous": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     10,
+     10,
+     20,
+     40,
+     NaN,
+     NaN
+    ],
+    "tam": [
+     1,
+     6
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 sin x": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     15,
+     30
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 spline": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     2.328125,
+     6.171875,
+     12.484375,
+     18.765625
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 spline dos puntos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     0.5,
+     1.5
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 spline extrap": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     -1.2500000000000004,
+     14.749999999999998
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 spline fuera": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     NaN,
+     11.043125,
+     NaN
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 spline tres puntos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     -0.25,
+     3.75
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 tamanos distintos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     1.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: interp1 un solo punto": {
+  "error": "interp1: minimum of 2 points required in each dimension",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "polinomios: interp1 valor de extrapolacion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     0,
+     30,
+     0
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: interp2 ejes como malla": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "V": {
+    "clase": "double",
+    "real": [
+     11,
+     21,
+     12,
+     22,
+     13,
+     23
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "X": {
+    "clase": "double",
+    "real": [
+     1,
+     1,
+     2,
+     2,
+     3,
+     3
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "Y": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     1,
+     2,
+     1,
+     2
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     14
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: interp2 ejes no uniformes": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "V": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     4,
+     2,
+     3,
+     5,
+     4,
+     5,
+     9
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     2,
+     5.5
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp2 en los nodos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "V": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     10
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     1,
+     10,
+     5
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: interp2 fuera es NaN": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "V": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     NaN,
+     2.5,
+     NaN
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: interp2 lineal": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "V": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     10
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     3,
+     7.25
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp2 malla de consulta": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "V": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     10
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     1.5,
+     6,
+     2,
+     6.5,
+     2.5,
+     7.25
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: interp2 matrices de consulta": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "V": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     10
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "Xq": {
+    "clase": "double",
+    "real": [
+     1,
+     1,
+     1.5,
+     1.5,
+     3,
+     3
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "Yq": {
+    "clase": "double",
+    "real": [
+     1,
+     2.25,
+     1,
+     2.25,
+     1,
+     2.25
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     1,
+     4.75,
+     1.5,
+     5.25,
+     3,
+     7
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: interp2 nearest": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "V": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     10
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     1,
+     10,
+     7
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: interp2 nearest fuera": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "V": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     NaN,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp2 rectangular": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "V": {
+    "clase": "double",
+    "real": [
+     1,
+     5,
+     2,
+     6,
+     3,
+     7,
+     4,
+     8
+    ],
+    "tam": [
+     2,
+     4
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     1,
+     4.5,
+     8
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: interp2 sin ejes": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "V": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     7,
+     2,
+     5,
+     8,
+     3,
+     6,
+     10
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     3,
+     7.25
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: interp2 tamano incoherente": {
+  "error": "interp2: X and Y size must match the dimensions of Z",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "polinomios: interp2 valor de extrapolacion": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "V": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     2,
+     4
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "real": [
+     -1,
+     2.5,
+     -1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: logspace": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1,
+     10,
+     100
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: logspace cero puntos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     1,
+     0
+    ]
+   }
+  }
+ },
+ "polinomios: logspace decreciente": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     100,
+     10,
+     1,
+     0.1
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "polinomios: logspace hasta pi": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1,
+     1.4645918875615234,
+     2.1450293971110255,
+     3.141592653589793
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "polinomios: logspace n no entero": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1,
+     3.1622776601683795,
+     10
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: logspace por defecto": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "n": {
+    "clase": "double",
+    "real": [
+     50
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "u": {
+    "clase": "double",
+    "real": [
+     1,
+     10
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: logspace un punto": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [
+     1000
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: meshgrid columnas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "X": {
+    "clase": "double",
+    "real": [
+     1,
+     1,
+     1,
+     2,
+     2,
+     2
+    ],
+    "tam": [
+     3,
+     2
+    ]
+   },
+   "Y": {
+    "clase": "double",
+    "real": [
+     3,
+     4,
+     5,
+     3,
+     4,
+     5
+    ],
+    "tam": [
+     3,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: meshgrid dos argumentos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "X": {
+    "clase": "double",
+    "real": [
+     1,
+     1,
+     2,
+     2,
+     3,
+     3
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   },
+   "Y": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     1,
+     2,
+     1,
+     2
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: meshgrid escalar": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "X": {
+    "clase": "double",
+    "real": [
+     2,
+     2,
+     2
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   },
+   "Y": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: meshgrid matriz": {
+  "error": "meshgrid: X and Y must be vectors",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "polinomios: meshgrid un argumento": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "X": {
+    "clase": "double",
+    "real": [
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     3,
+     3,
+     3
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   },
+   "Y": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3,
+     1,
+     2,
+     3,
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     3,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: meshgrid una salida": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "X": {
+    "clase": "double",
+    "real": [
+     1,
+     1,
+     2,
+     2,
+     3,
+     3
+    ],
+    "tam": [
+     2,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: poly columna": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     1,
+     -3,
+     2
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: poly complejas conjugadas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     1,
+     0,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: poly escalar": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     1,
+     -2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: poly matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     1,
+     -5,
+     -1.9999999999999998
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: poly matriz identidad": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     1,
+     -2,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: poly no cuadrada": {
+  "error": "poly: input matrix must be square",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "polinomios: poly vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: poly vector": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     1,
+     -6,
+     11,
+     -6
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "polinomios: polyfit centrado": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "mu": {
+    "clase": "double",
+    "real": [
+     3,
+     1.5811388300841898
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "p": {
+    "clase": "double",
+    "real": [
+     3.14646627186754,
+     6.019999999999999
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: polyfit columnas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     2.15,
+     0.7499999999999988
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: polyfit cuadratica": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     2.000000000000001,
+     -3.000000000000005,
+     1.0000000000000062
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "x": {
+    "clase": "double",
+    "real": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "tam": [
+     1,
+     6
+    ]
+   }
+  }
+ },
+ "polinomios: polyfit estructura": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "df": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "nr": {
+    "clase": "double",
+    "real": [
+     0.3271085446759226
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "p": {
+    "clase": "double",
+    "real": [
+     1.9899999999999998,
+     0.04999999999999938
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "t": {
+    "clase": "double",
+    "real": [
+     2,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: polyfit grado cero": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: polyfit interpolante": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     3.0000000000000004,
+     -1.0000000000000009,
+     1
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: polyfit minimos cuadrados": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     1.9899999999999998,
+     0.04999999999999938
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: polyfit recta exacta": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     1.9999999999999998,
+     0.9999999999999989
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: polyfit tamanos distintos": {
+  "error": "polyfit: X and Y must have the same number of points",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "polinomios: polyval centrado": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     0,
+     2,
+     4
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: polyval columna": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     2,
+     3,
+     4
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: polyval complejo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "z": {
+    "clase": "double",
+    "imag": [
+     1,
+     1
+    ],
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: polyval constante": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     5,
+     5,
+     5
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: polyval escalar": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     11
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: polyval matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     3,
+     7,
+     5,
+     9
+    ],
+    "tam": [
+     2,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: polyval vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     0,
+     0
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: polyval vector": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [
+     -1,
+     0,
+     3,
+     8
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "polinomios: polyval x vacia": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "y": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "polinomios: roots ceros finales": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     2,
+     1,
+     0,
+     0
+    ],
+    "tam": [
+     4,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: roots ceros iniciales": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     2,
+     1
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: roots coeficientes complejos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "imag": [
+     1
+    ],
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: roots columna": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: roots complejas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "imag": [
+     1,
+     -1
+    ],
+    "real": [
+     0,
+     0
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: roots con NaN": {
+  "error": "roots: C must not contain Inf or NaN",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "polinomios: roots constante": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     0,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: roots cuadratica": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: roots lineal": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: roots matriz": {
+  "error": "roots: C must be a numeric vector",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "polinomios: roots orden de LAPACK": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [
+     2,
+     1
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     3.0000000000000018,
+     1.999999999999998,
+     1.0000000000000002
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: roots todo ceros": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "polinomios: roots vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "polinomios: trapz columna": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     4
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     7.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: trapz complejo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "imag": [
+     1
+    ],
+    "real": [
+     1.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: trapz con x": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     7.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: trapz dimension": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1.5,
+     3.5,
+     5.5
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     3,
+     7,
+     11
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: trapz escalar y vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     1,
+     0
+    ]
+   }
+  }
+ },
+ "polinomios: trapz longitudes distintas": {
+  "error": "trapz: length of X and length of Y along DIM must match",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "polinomios: trapz matriz con x": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     13.5,
+     16.5,
+     19.5
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "polinomios: trapz matriz por columnas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     6,
+     8
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "polinomios: trapz vector": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     7.5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "polinomios: trapz x del tamano de y": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     2,
+     6
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ }
+}

@@ -7,6 +7,7 @@ import numpy as np
 
 from heliora.matlab import funciones
 from heliora.matlab.biblioteca import REGISTRO
+from heliora.matlab.biblioteca.graficas import Figuras
 from heliora.matlab.contexto import ctx
 from heliora.matlab.traductor import traducir
 from heliora.matlab.valores import ErrorMatlab
@@ -33,16 +34,22 @@ class Resolvedor(dict):
 class Interprete:
     """Ejecuta código MATLAB sobre un diccionario de variables que comparte con quien lo llama."""
 
-    def __init__(self, ruta=(), es_usuario=None):
+    def __init__(self, ruta=(), es_usuario=None, figuras=None):
         """Crea el intérprete.
 
         Args:
             ruta: carpetas donde se buscan archivos `.m`.
             es_usuario: predicado que dice qué entradas de `ns` son variables del usuario; `clear`, `who`
                 y `whos` solo tocan esas. Por defecto lo son todas.
+            figuras: estado de las figuras que las funciones de dibujo alcanzan por `ctx.interprete.figuras`;
+                por defecto, uno propio.
         """
         self.ruta = list(ruta)
         self.es_usuario = es_usuario or (lambda nombre: True)
+        self.figuras = figuras if figuras is not None else Figuras()
+        # Carpeta de trabajo (`pwd`): las rutas relativas de `save`, `load`, `delete` y `exist` se resuelven
+        # contra ella y no contra el directorio del proceso del motor.
+        self.carpeta = os.getcwd()
         self.resolvedor = Resolvedor(self)
         self._archivos = {}
         self._en_ejecucion = {}

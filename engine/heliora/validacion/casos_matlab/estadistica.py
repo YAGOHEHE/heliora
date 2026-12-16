@@ -1,0 +1,48 @@
+"""Casos MATLAB de la familia estadistica."""
+from heliora.validacion.matlab_casos import Caso
+
+G = "estadistica"
+
+CASOS = [
+    Caso("estadistica: cov vector", G, "c = cov([1 2 3 4 5]);\nd = cov([2; 4; 4; 8]);\ne = cov(7);"),
+    Caso("estadistica: cov matriz", G, "c = cov([1 2; 3 5; 4 9; 7 1]);\nd = cov([1 2 3; 4 5 7; 7 8 1]);"),
+    Caso("estadistica: cov dos argumentos", G, "c = cov([1 2 3 4], [2 4 5 9]);\nd = cov([1; 2; 3], [3; 1; 2]);"),
+    Caso("estadistica: cov tamanos distintos", G, "c = cov([1 2 3], [1 2]);", error=("dimensiones", 1)),
+    Caso("estadistica: corrcoef matriz", G, "r = corrcoef([1 2; 3 5; 4 9; 7 1]);"),
+    Caso("estadistica: corrcoef dos argumentos", G, "r = corrcoef([1 2 3 4], [2 4 5 9]);\ns = corrcoef([1; 2; 3], [3; 2; 1]);"),
+    Caso("estadistica: corrcoef vector", G, "r = corrcoef([1 2 3 4]);"),
+    Caso("estadistica: mode vector", G, "m = mode([1 2 2 3 3]);\nn = mode([5 1 1 5 2]);\np = mode([4 4 4]);"),
+    Caso("estadistica: mode frecuencia", G, "[m, f] = mode([1 2 2 3 3 3 3]);\n[a, b] = mode([2 1 2 1]);"),
+    Caso("estadistica: mode matriz", G, "m = mode([1 2; 1 3; 2 3; 2 2]);\nn = mode([1 2; 1 3; 2 3; 2 2], 2);"),
+    Caso("estadistica: mode bordes", G, "a = mode([]);\nb = mode([1 NaN NaN]);\nc = mode(3);\nd = mode([NaN NaN]);"),
+    Caso("estadistica: histcounts cubetas", G,
+         "n = histcounts([1 2 2 3 5], 3);\ndisp(n)\nm = histcounts([0 10 5 5], 2);\ndisp(m)",
+         salida="3 1 1 1 3", octave=False),
+    Caso("estadistica: histcounts bordes", G,
+         "[n, e] = histcounts([1 2 2 3 5 7], [0 2 4 8]);\ndisp(n)\ndisp(e)\nm = histcounts([1 2 2 3], [1 2 3]);\ndisp(m)",
+         salida="1 3 2 0 2 4 8 1 3", octave=False),
+    Caso("estadistica: histcounts salidas", G,
+         "[n, e] = histcounts([1 2 2 3 5], 4);\ndisp(n)\ndisp(e)\nm = histcounts([1 9 NaN 5], [0 5 10]);\ndisp(m)\n"
+         "z = histcounts([1 2; 3 4], [0 2 5]);\ndisp(z)\nv = histcounts([], [0 1]);\ndisp(v)",
+         salida="1 2 1 1 1 2 3 4 5 1 2 1 3 0",
+         octave=False),
+    Caso("estadistica: histcounts bordes no crecientes", G, "n = histcounts([1 2 3], [3 2 1]);",
+         error=("dominio", 1), octave=False),
+    Caso("estadistica: cummax vector", G, "a = cummax([1 3 2 5 4]);\nb = cummax([5 4 6 1]');"),
+    Caso("estadistica: cummin vector", G, "a = cummin([5 3 4 1 2]);\nb = cummin([2 3 1 4]');"),
+    Caso("estadistica: cummax matriz y dimension", G,
+         "A = [1 5 2; 4 3 6; 2 8 1];\na = cummax(A);\nb = cummax(A, 2);\nc = cummin(A);\nd = cummin(A, 2);"),
+    Caso("estadistica: cummax NaN y vacio", G, "a = cummax([NaN 2 NaN 1 3]);\nb = cummin([3 NaN 1 NaN]);\nc = cummax([]);"),
+    Caso("estadistica: prctile vector fila", G,
+         "a = prctile([1 2 3 4 5], 50);\nb = prctile([1 2 3 4 5], [25 50 75]);\nc = prctile([7 1 3], [0 100]);"),
+    Caso("estadistica: prctile matriz", G,
+         "A = [1 10; 2 20; 3 30; 4 40];\na = prctile(A, 50);\nb = prctile(A, [25 75]);\nc = prctile(A, 50, 2);"),
+    Caso("estadistica: prctile vector columna", G,
+         "b = prctile([1; 2; 3; 4; 5], [25 50 75]);\ndisp(size(b))\ndisp(b)\nc = prctile([1; 2; 3; 4; 5], 30);\ndisp(c)",
+         salida="3 1 1.7500 3.0000 4.2500 2", octave=False),
+    Caso("estadistica: prctile bordes", G, "a = prctile([4 2], 50);\nb = prctile([3], [10 90]);\nc = prctile([1 NaN 3], 50);"),
+    Caso("estadistica: prctile fuera de rango", G, "a = prctile([1 2 3], 150);", error=("dominio", 1)),
+    Caso("estadistica: normalize vector", G, "a = normalize([1 2 3 4]);\nb = normalize([2; 4; 6]);"),
+    Caso("estadistica: normalize matriz", G, "a = normalize([1 10; 2 20; 3 60]);\nb = normalize([1 10; 2 20; 3 60], 2);"),
+    Caso("estadistica: normalize bordes", G, "a = normalize([]);\nb = normalize([1 NaN 3]);\nc = normalize(4);"),
+]

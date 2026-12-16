@@ -433,8 +433,6 @@ def columnas(v):
         return iter(v)
     if not isinstance(v, np.ndarray):
         return iter((copiar(v),))
-    if v.size == 0:
-        return iter(())
     if v.dtype == object:
         return (_celda_o_estructura(v, j) for j in range(v.shape[1]))
     if v.shape[0] == 1:

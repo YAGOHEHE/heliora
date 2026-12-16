@@ -16,6 +16,7 @@ from . import almacen
 MAX_PUNTOS = 3000
 MAX_SALIDA = 200_000
 _AUSENTE = object()
+_SOMBREADAS = ("plot", "scatter", "bar", "surf", "plot3", "xlabel", "ylabel")
 
 
 def reducir(x, y, maximo=MAX_PUNTOS):
@@ -208,6 +209,9 @@ class Espacio:
     def __init__(self):
         self.g = Graficas()
         self.matlab = None
+        self.figuras_matlab = None
+        # Carpeta de trabajo de MATLAB (`pwd`): la del último script ejecutado o la carpeta personal.
+        self.carpeta_matlab = os.path.expanduser("~")
         self.reiniciar()
 
     def reiniciar(self):
@@ -376,14 +380,23 @@ class Espacio:
         Los archivos `.m` se buscan en la carpeta del script. Las variables asignadas antes de un error
         se conservan, igual que en Python.
         """
+        from .matlab.biblioteca.graficas import Figuras
         from .matlab.contexto import ctx
         from .matlab.interprete import ErrorMatlab, Interprete
 
         carpetas = [os.path.dirname(os.path.abspath(ruta))] if ruta else []
+        if self.figuras_matlab is None:
+            self.figuras_matlab = Figuras()
         if self.matlab is None or self.matlab.ruta != carpetas:
-            self.matlab = Interprete(carpetas, lambda nombre: self.es_usuario(nombre, self.ns.get(nombre)))
+            self.matlab = Interprete(carpetas, lambda nombre: self.es_usuario(nombre, self.ns.get(nombre)),
+                                     self.figuras_matlab)
+        if ruta:
+            self.carpeta_matlab = carpetas[0]
+        self.matlab.carpeta = self.carpeta_matlab
         self.g.figuras = []
         error = None
+        # Las funciones de gráfica de la consola de Python se ocultan: en MATLAB `plot` o `xlabel` son las propias.
+        ocultas = {k: self.ns.pop(k) for k in _SOMBREADAS if k in self.ns and self.ns[k] is self.base_obj.get(k)}
         try:
             texto = self.matlab.ejecutar(codigo.lstrip("\ufeff"), self.ns, ruta)
         except ErrorMatlab as e:
@@ -393,9 +406,22 @@ class Espacio:
         except KeyboardInterrupt:
             texto = "".join(ctx.salida)
             error = "Detenido por el usuario."
+        finally:
+            for k, v in ocultas.items():
+                self.ns.setdefault(k, v)
+            self.carpeta_matlab = self.matlab.carpeta
         if len(texto) > MAX_SALIDA:
             texto = texto[:MAX_SALIDA] + f"\n[salida truncada: se muestran los primeros {MAX_SALIDA // 1000} KB]"
-        return {"salida": texto, "resultado": None, "error": error, "figuras": self.g.figuras, "variables": self.variables()}
+        figuras, cerrar = self.figuras_matlab.volcar()
+        return {"salida": texto, "resultado": None, "error": error, "figuras": self.g.figuras + figuras, "cerrar": cerrar,
+                "variables": self.variables()}
+
+    def cerrar_figuras(self, ids):
+        """Cierra en el estado de MATLAB las figuras que la ventana ha cerrado, sin enviarlas de vuelta."""
+        if self.figuras_matlab is not None:
+            self.figuras_matlab.cerrar([int(n) for n in ids])
+            self.figuras_matlab.cerradas.clear()
+        return {}
 
     def variables(self):
         """Devuelve la descripción de las variables del usuario, ordenadas por nombre."""
