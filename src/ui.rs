@@ -630,17 +630,31 @@ pub fn barra_pestanas(ui: &mut Ui, pestanas: &[&str], activa: &mut usize, accion
     ui.horizontal(|ui| {
         ui.set_min_height(40.0);
         ui.spacing_mut().item_spacing.x = 0.0;
+        let actual = *activa;
+        let fuente = |i: usize| if i == actual { FontId::new(14.0, tema::semi()) } else { FontId::proportional(14.0) };
+        let anchos: Vec<f32> = pestanas.iter().enumerate().map(|(i, t)| ui.painter().layout_no_wrap(t.to_string(), fuente(i), pal.texto).size().x).collect();
+        let relleno = relleno_pestanas(ui.available_width(), anchos.iter().sum(), pestanas.len());
+        // Si ni con el relleno mínimo caben, las pestañas se recortan en el borde de su franja antes que
+        // invadir el hueco de las acciones.
+        let total: f32 = anchos.iter().map(|a| a + relleno).sum();
+        let (franja, _) = ui.allocate_exact_size(Vec2::new(total.min((ui.available_width() - RESERVA_ACCIONES).max(0.0)), 40.0), Sense::hover());
+        let pintor = ui.painter().with_clip_rect(franja);
+        let mut x = franja.left();
         for (i, t) in pestanas.iter().enumerate() {
             let on = i == *activa;
-            let fuente = if on { FontId::new(14.0, tema::semi()) } else { FontId::proportional(14.0) };
-            let g = ui.painter().layout_no_wrap(t.to_string(), fuente.clone(), pal.texto);
-            let (r, resp) = ui.allocate_exact_size(Vec2::new(g.size().x + 28.0, 40.0), Sense::click());
-            if resp.hovered() && !on {
-                ui.painter().rect_filled(r, 0.0, pal.campo);
+            let r = Rect::from_min_size(Pos2::new(x, franja.top()), Vec2::new(anchos[i] + relleno, 40.0));
+            x = r.right();
+            let visible = r.intersect(franja);
+            if visible.width() <= 0.0 {
+                break;
             }
-            ui.painter().text(r.center(), Align2::CENTER_CENTER, *t, fuente, pal.texto);
+            let resp = ui.interact(visible, ui.id().with(("pestana", i)), Sense::click());
+            if resp.hovered() && !on {
+                pintor.rect_filled(r, 0.0, pal.campo);
+            }
+            pintor.text(r.center(), Align2::CENTER_CENTER, *t, fuente(i), pal.texto);
             if on {
-                ui.painter().rect_filled(Rect::from_min_max(Pos2::new(r.left(), r.bottom() - 2.0), r.right_bottom()), 0.0, pal.acento);
+                pintor.rect_filled(Rect::from_min_max(Pos2::new(r.left(), r.bottom() - 2.0), r.right_bottom()), 0.0, pal.acento);
             }
             if resp.clicked() {
                 *activa = i;
@@ -650,6 +664,15 @@ pub fn barra_pestanas(ui: &mut Ui, pestanas: &[&str], activa: &mut usize, accion
     });
     antes != *activa
 }
+
+/// Relleno horizontal de cada pestaña de `barra_pestanas`: 28 px si caben, menos (hasta 8) si no, para
+/// dejar `RESERVA_ACCIONES` libres a la derecha y que los botones de acción no tapen la última pestaña.
+fn relleno_pestanas(disponible: f32, ancho_textos: f32, n: usize) -> f32 {
+    ((disponible - RESERVA_ACCIONES - ancho_textos) / n.max(1) as f32).clamp(8.0, 28.0)
+}
+
+/// Ancho que `barra_pestanas` deja a la derecha para los botones de acción.
+const RESERVA_ACCIONES: f32 = 30.0;
 
 /// Pestañas de documento (34 px) sobre fondo gris: la activa en blanco con borde superior negro de
 /// 2 px; cada una con su icono y, si `cerrables`, una cruz.
@@ -840,6 +863,14 @@ pub fn estado_vacio(ui: &mut Ui, texto: &str, accion: &str) -> bool {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn las_pestanas_ceden_relleno_para_que_quepan_las_acciones() {
+        assert_eq!(relleno_pestanas(600.0, 250.0, 3), 28.0);
+        let r = relleno_pestanas(300.0, 210.0, 3);
+        assert!(r < 28.0 && 210.0 + 3.0 * r + RESERVA_ACCIONES <= 300.0);
+        assert_eq!(relleno_pestanas(100.0, 250.0, 3), 8.0);
+    }
 
     #[test]
     fn el_separador_se_arrastra_se_guarda_y_se_restablece_con_doble_clic() {

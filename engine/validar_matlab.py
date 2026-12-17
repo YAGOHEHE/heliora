@@ -766,8 +766,17 @@ def _escritorio():
         r = espacio.evaluar(f"if exist('fe_hx') == 0, addpath('{carpeta}'); end\ndisp(fe_hx(1))", "matlab")
         return comprobar(r["error"] is None and r["salida"].strip() == "4", [r.get("error"), r.get("salida")])
 
+    def cd_sin_salida_no_crea_ans():
+        espacio, a, b = Espacio(), tempfile.mkdtemp(), tempfile.mkdtemp()
+        r1 = espacio.evaluar(f"cd('{a}')", "matlab")
+        r2 = espacio.evaluar("cd", "matlab")
+        espacio.evaluar(f"previa = cd('{b}');", "matlab")
+        return comprobar(r1["salida"] == "" and "ans" not in espacio.ns and r2["salida"].strip() == os.path.normpath(a)
+                         and "ans" not in espacio.ns and espacio.ns.get("previa") == os.path.normpath(a),
+                         [r1["salida"], r2["salida"], sorted(k for k in espacio.ns if not k.startswith("_"))[:10]])
+
     return [(f.__name__, f) for f in (
-        addpath_relativo_se_resuelve_contra_pwd_y_rmpath_lo_quita, exist_antes_de_addpath_no_oculta_la_funcion,
+        cd_sin_salida_no_crea_ans, addpath_relativo_se_resuelve_contra_pwd_y_rmpath_lo_quita, exist_antes_de_addpath_no_oculta_la_funcion,
         estructura_1x1_admite_el_indice_1, ver_array_object_de_python_muestra_valores,
         completar_no_llama_a_contains_de_un_dict_del_usuario,
         la_carpeta_de_trabajo_va_en_la_ruta_y_addpath_persiste, completar_campos_de_estructura, completar_biblioteca_palabras_y_variables, completar_nunca_ofrece_nombres_internos,

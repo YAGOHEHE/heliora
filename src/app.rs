@@ -1000,7 +1000,7 @@ impl App {
             });
             return;
         }
-        egui::SidePanel::left("esquema").default_width(330.0).width_range(200.0..=520.0).resizable(true).frame(egui::Frame::new().fill(pal.panel).stroke(egui::Stroke::new(1.0_f32, pal.linea))).show(ctx, |ui| {
+        egui::SidePanel::left("esquema").default_width(330.0).width_range(310.0..=520.0).resizable(true).frame(egui::Frame::new().fill(pal.panel).stroke(egui::Stroke::new(1.0_f32, pal.linea))).show(ctx, |ui| {
             egui::Frame::new().inner_margin(egui::Margin { left: 10, right: 6, top: 6, bottom: 0 }).show(ui, |ui| {
                 let mut pestana = self.pestana_esquema;
                 ui::barra_pestanas(ui, &PESTANAS_ESQUEMA, &mut pestana, |ui| {

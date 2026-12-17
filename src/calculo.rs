@@ -17,6 +17,7 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 enum Linea {
+    /// Orden ejecutada, con el aviso de su lenguaje delante (`>>` en MATLAB, `»` en Python).
     Orden(String),
     Salida(String),
     Error(String),
@@ -116,6 +117,8 @@ struct Busqueda {
 
 const FILAS_CANDIDATOS: usize = 8;
 const ID_CONSOLA: &str = "entrada_consola";
+const ID_LISTA_CANDIDATOS: &str = "candidatos_consola";
+const ALTO_FILA_BUSQUEDA: f32 = 28.0;
 const ID_BUSCAR: &str = "editor_buscar";
 const ID_REEMPLAZAR: &str = "editor_reemplazar";
 
@@ -470,7 +473,8 @@ impl Calculo {
 
     /// Evalúa una orden en la consola y la deja anotada en la historia.
     fn evaluar(&mut self, motor: &mut Motor, codigo: &str, lenguaje: &str) {
-        self.historia.push(Linea::Orden(codigo.to_string()));
+        let aviso = if lenguaje == "matlab" { ">>" } else { "»" };
+        self.historia.push(Linea::Orden(format!("{aviso} {codigo}")));
         self.id_eval = Some(motor.llamar("evaluar", json!({"codigo": codigo, "lenguaje": lenguaje})));
         self.bajar = true;
     }
@@ -750,6 +754,11 @@ impl Calculo {
                 if salida.response.changed() {
                     g.sucio = true;
                 }
+                // Al llegar desde el enlace de un error, el editor toma el foco: sin él no se ve la línea
+                // seleccionada.
+                if linea.is_some() {
+                    salida.response.request_focus();
+                }
                 let mut formas = Vec::new();
                 if matlab {
                     formas = formas_de_secciones(&salida, &g.texto, rango_seleccionado(ui.ctx(), id, &g.texto).start, ui.clip_rect().right());
@@ -775,8 +784,30 @@ impl Calculo {
         let (Some(b), Some(g)) = (self.busqueda.as_mut(), self.guiones.get_mut(activo)) else { return };
         let (mut cerrar, mut mover, mut uno, mut todos, mut ir) = (false, None::<bool>, false, false, false);
         let coincidencias = resaltado::buscar(&g.texto, &b.texto, b.mayusculas);
-        ui.horizontal(|ui| {
-            let r = ui.add(egui::TextEdit::singleline(&mut b.texto).id(Id::new(ID_BUSCAR)).hint_text("Buscar").desired_width(180.0));
+        // De derecha a izquierda: los botones conservan su tamaño y el campo ocupa el ancho que queda,
+        // para que la barra no se salga de la tarjeta cuando el editor es estrecho. Cada fila tiene la altura
+        // de un botón: un diseño de derecha a izquierda sin límite ocuparía todo el alto del editor.
+        ui.allocate_ui_with_layout(Vec2::new(ui.available_width(), ALTO_FILA_BUSQUEDA), egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            cerrar |= interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Cerrar", "Esc", true).clicked();
+            if ui.checkbox(&mut b.mayusculas, "Aa").on_hover_text("Distinguir mayúsculas").changed() {
+                b.actual = 0;
+                ir = true;
+            }
+            if interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Siguiente", "", true).clicked() {
+                mover = Some(true);
+            }
+            if interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Anterior", "", true).clicked() {
+                mover = Some(false);
+            }
+            let cuenta = if b.texto.is_empty() {
+                String::new()
+            } else if coincidencias.is_empty() {
+                "0 de 0".to_string()
+            } else {
+                format!("{} de {}", b.actual.min(coincidencias.len() - 1) + 1, coincidencias.len())
+            };
+            ui.label(egui::RichText::new(cuenta).small().color(tema::p().texto_2));
+            let r = ui.add(egui::TextEdit::singleline(&mut b.texto).id(Id::new(ID_BUSCAR)).hint_text("Buscar").desired_width(ui.available_width().max(60.0)));
             if std::mem::take(&mut b.enfocar) {
                 r.request_focus();
             }
@@ -791,31 +822,12 @@ impl Calculo {
                     mover = Some(!mayus);
                 }
             }
-            let cuenta = if b.texto.is_empty() {
-                String::new()
-            } else if coincidencias.is_empty() {
-                "Sin coincidencias".to_string()
-            } else {
-                format!("{} de {}", b.actual.min(coincidencias.len() - 1) + 1, coincidencias.len())
-            };
-            ui.label(egui::RichText::new(cuenta).small().color(tema::p().texto_2));
-            if interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Anterior", "", true).clicked() {
-                mover = Some(false);
-            }
-            if interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Siguiente", "", true).clicked() {
-                mover = Some(true);
-            }
-            if ui.checkbox(&mut b.mayusculas, "Aa").on_hover_text("Distinguir mayúsculas").changed() {
-                b.actual = 0;
-                ir = true;
-            }
-            cerrar |= interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Cerrar", "Esc", true).clicked();
         });
         if b.con_reemplazo {
-            ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut b.reemplazo).id(Id::new(ID_REEMPLAZAR)).hint_text("Reemplazar por").desired_width(180.0));
-                uno = interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Reemplazar", "", !coincidencias.is_empty()).clicked();
+            ui.allocate_ui_with_layout(Vec2::new(ui.available_width(), ALTO_FILA_BUSQUEDA), egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 todos = interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Reemplazar todo", "", !coincidencias.is_empty()).clicked();
+                uno = interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Reemplazar", "", !coincidencias.is_empty()).clicked();
+                ui.add(egui::TextEdit::singleline(&mut b.reemplazo).id(Id::new(ID_REEMPLAZAR)).hint_text("Reemplazar por").desired_width(ui.available_width().max(60.0)));
             });
         }
         if cerrar {
@@ -861,15 +873,14 @@ impl Calculo {
         // El cuerpo de la consola llena la tarjeta de borde a borde sobre fondo gris.
         let origen = ui.max_rect();
         ui.painter().rect_filled(Rect::from_min_max(Pos2::new(origen.left() - 15.0, origen.top() - 11.0), Pos2::new(origen.right() + 15.0, origen.bottom() + 9.0)), 0.0, pal.campo);
-        let filas_lista = self.candidatos.as_ref().map_or(0, |c| c.lista.len().min(FILAS_CANDIDATOS));
-        let alto = (ui.available_height() - 40.0 - filas_lista as f32 * 20.0).max(40.0);
+        let alto = (ui.available_height() - 40.0).max(40.0);
         let mut abrir: Option<(String, usize)> = None;
         egui::ScrollArea::vertical().id_salt("scroll_consola").max_height(alto).auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
             for l in &self.historia {
                 match l {
                     Linea::Orden(t) => {
-                        ui.label(egui::RichText::new(format!("» {t}")).monospace().color(pal.texto_2));
+                        ui.label(egui::RichText::new(t).monospace().color(pal.texto_2));
                     }
                     Linea::Salida(t) => {
                         ui.label(egui::RichText::new(t).monospace());
@@ -909,13 +920,18 @@ impl Calculo {
         if let Some(n) = self.cursor_entrada.take() {
             fijar_cursor(ui.ctx(), id, n);
         }
-        let (mut tab, mut arriba, mut abajo, mut intro, mut escape) = (false, false, false, false, false);
+        let (mut tab, mut arriba, mut abajo, mut intro) = (false, false, false, false);
+        // egui quita el foco al campo en cuanto llega Escape, antes de este punto: la lista se cierra sin
+        // depender del foco y el campo lo recupera, como en la ventana de órdenes de MATLAB.
+        let escape = self.candidatos.is_some() && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+        if escape {
+            self.enfocar = true;
+        }
         if enfocada {
             // El Tab se consume antes de que lo vea el campo: ni inserta un tabulador ni mueve el foco.
             ui.input_mut(|i| {
                 tab = i.consume_key(Modifiers::NONE, Key::Tab);
                 if self.candidatos.is_some() {
-                    escape = i.consume_key(Modifiers::NONE, Key::Escape);
                     arriba = i.consume_key(Modifiers::NONE, Key::ArrowUp);
                     abajo = i.consume_key(Modifiers::NONE, Key::ArrowDown);
                     // Mayús+Intro sigue partiendo la línea aunque la lista esté abierta.
@@ -950,6 +966,7 @@ impl Calculo {
                 }
             }
         }
+        let mut rect_entrada = Rect::NOTHING;
         ui.horizontal(|ui| {
             ui.label(egui::RichText::new(if self.matlab { ">>" } else { "»" }).monospace().color(pal.texto_2));
             let r = ui.add(
@@ -962,6 +979,7 @@ impl Calculo {
                     .hint_text(if self.matlab { "Escribe aquí: A = eye(3)" } else { "Escribe aquí: A = np.eye(3)" })
                     .return_key(Some(egui::KeyboardShortcut::new(Modifiers::SHIFT, Key::Enter))),
             );
+            rect_entrada = r.rect;
             if r.changed() {
                 self.candidatos = None;
                 self.historial().reiniciar();
@@ -998,7 +1016,15 @@ impl Calculo {
         });
         if let Some(c) = &self.candidatos {
             let (lista, elegido) = (c.lista.clone(), c.elegido);
-            aceptar = aceptar.or(lista_candidatos(ui, &lista, elegido, cambio_seleccion));
+            aceptar = aceptar.or(lista_candidatos(ui.ctx(), rect_entrada, &lista, elegido, cambio_seleccion));
+            // Un clic fuera de la lista la cierra; el clic en una fila llega en la suelta y se acepta arriba.
+            let capa = egui::LayerId::new(egui::Order::Foreground, Id::new(ID_LISTA_CANDIDATOS));
+            // `layer_id_at` va fuera del cierre de `input`: dentro bloquearía el contexto de egui.
+            let pulsado = ui.input(|i| i.pointer.any_pressed().then_some(i.pointer.interact_pos()).flatten());
+            let fuera = pulsado.is_some_and(|p| ui.ctx().layer_id_at(p) != Some(capa));
+            if fuera && aceptar.is_none() {
+                self.candidatos = None;
+            }
         }
         if let Some(i) = aceptar {
             self.aceptar_candidato(i);
@@ -1282,20 +1308,37 @@ fn formas_de_coincidencias(salida: &egui::text_edit::TextEditOutput, texto: &str
     formas
 }
 
-/// Dibuja los candidatos bajo la entrada y devuelve el pulsado con el ratón, si lo hay.
-fn lista_candidatos(ui: &mut egui::Ui, lista: &[String], elegido: usize, seguir: bool) -> Option<usize> {
+/// Dibuja los candidatos en una lista flotante sobre la entrada, como el completado de MATLAB, para que
+/// no la recorte el borde de la consola. Devuelve el candidato pulsado con el ratón, si lo hay.
+fn lista_candidatos(ctx: &egui::Context, entrada: Rect, lista: &[String], elegido: usize, seguir: bool) -> Option<usize> {
+    let pal = tema::p();
     let mut clic = None;
-    egui::ScrollArea::vertical().id_salt("candidatos").max_height(FILAS_CANDIDATOS as f32 * 20.0).auto_shrink([false, true]).show(ui, |ui| {
-        ui.spacing_mut().item_spacing.y = 0.0;
-        for (i, t) in lista.iter().enumerate() {
-            let r = ui.add_sized([ui.available_width(), 20.0], egui::Button::selectable(i == elegido, egui::RichText::new(t).monospace()).frame(false));
-            if seguir && i == elegido {
-                r.scroll_to_me(None);
-            }
-            if r.clicked() {
-                clic = Some(i);
-            }
-        }
+    egui::Area::new(Id::new(ID_LISTA_CANDIDATOS)).order(egui::Order::Foreground).pivot(Align2::LEFT_BOTTOM).fixed_pos(entrada.left_top()).show(ctx, |ui| {
+        egui::Frame::popup(ui.style()).inner_margin(4.0).show(ui, |ui| {
+            ui.set_width(260.0);
+            egui::ScrollArea::vertical().id_salt("candidatos").max_height(FILAS_CANDIDATOS as f32 * 20.0).show(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                for (i, t) in lista.iter().enumerate() {
+                    let (rect, r) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 20.0), Sense::click());
+                    let color = if i == elegido {
+                        ui.painter().rect_filled(rect, 2.0, pal.acento);
+                        pal.sobre_acento
+                    } else {
+                        if r.hovered() {
+                            ui.painter().rect_filled(rect, 2.0, pal.realce);
+                        }
+                        pal.texto
+                    };
+                    ui.painter().text(rect.left_center() + Vec2::new(6.0, 0.0), Align2::LEFT_CENTER, t, FontId::monospace(13.0), color);
+                    if seguir && i == elegido {
+                        r.scroll_to_me(None);
+                    }
+                    if r.clicked() {
+                        clic = Some(i);
+                    }
+                }
+            });
+        });
     });
     clic
 }

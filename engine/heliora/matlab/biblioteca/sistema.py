@@ -349,20 +349,27 @@ def pwd():
     return ctx.interprete.carpeta
 
 
-@matlab("cd")
-def cd(carpeta=None):
-    """Cambia la carpeta de trabajo y devuelve la anterior; sin argumentos, devuelve la actual.
+@matlab("cd", nargout=True)
+def cd(carpeta=None, nargout=0):
+    """Cambia la carpeta de trabajo; como en MATLAB, solo devuelve algo si se pide una salida.
+
+    Con salida devuelve la carpeta anterior (la actual si no hay argumento). Sin salida ni argumento,
+    muestra la carpeta actual.
 
     Raises:
         ErrorMatlab: `no_definido` si la carpeta no existe.
     """
     anterior = ctx.interprete.carpeta
-    if carpeta is not None:
-        nueva = os.path.normpath(en_carpeta(a_texto(carpeta)))
-        if not os.path.isdir(nueva):
-            raise ErrorMatlab("no_definido", f"Cannot CD to {a_texto(carpeta)} (Name is nonexistent or not a folder).")
-        ctx.interprete.carpeta = nueva
-    return anterior
+    if carpeta is None:
+        if not nargout:
+            ctx.salida.append(anterior + "\n")
+            return None
+        return anterior
+    nueva = os.path.normpath(en_carpeta(a_texto(carpeta)))
+    if not os.path.isdir(nueva):
+        raise ErrorMatlab("no_definido", f"Cannot CD to {a_texto(carpeta)} (Name is nonexistent or not a folder).")
+    ctx.interprete.carpeta = nueva
+    return anterior if nargout else None
 
 
 @matlab("tempdir")
