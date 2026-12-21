@@ -180,13 +180,13 @@ def main():
     r = simular(estimador(0.0, len(perfil) * TS), espacio={"p_ts": tabla})
     t, tj = muestras(r, "Tj_5min")
     suma = sum(foster(0.0)[0])
-    peor = 0.0
+    peor_b = 0.0
     for k in range(1, len(perfil) + 1):
         i = np.searchsorted(t, k * TS, side="right") - 1
         esperado = T_CASE + perfil[k - 1] * suma
-        peor = max(peor, abs(tj[i] - esperado) / esperado)
-    v.comprobar("B: cada muestra de 5 min = T_case + P(ventana anterior)·ΣRth (error <= 1 %)", peor <= 0.01,
-                f"peor error {100 * peor:.2e} %")
+        peor_b = max(peor_b, abs(tj[i] - esperado) / esperado)
+    v.comprobar("B: cada muestra de 5 min = T_case + P(ventana anterior)·ΣRth (error <= 1 %)", peor_b <= 0.01,
+                f"peor error {100 * peor_b:.2e} %")
 
     print("C. cal_model_termico")
     d = cal_model_termico(0.0)
@@ -199,19 +199,21 @@ def main():
     tpe_t, tpe = np.asarray(r["exportados"]["PE_Temp"]["t"]), np.asarray(r["exportados"]["PE_Temp"]["y"])
     ploss = PLOSS_GAIN * ult["Pac"] / PAC_GAIN
     p_igbt = F_PE * ploss / N_IGBT
-    peor = 0.0
+    peor_c = 0.0
     for k in range(1, int(STOP / TS) + 1):
         # Valor de la muestra tomada en el instante k·Ts (el registro guarda todos los pasos)
         y = tj[np.searchsorted(t, k * TS, side="right") - 1]
         esperado = float(np.interp(k * TS, tpe_t, tpe)) + p_igbt * suma
-        peor = max(peor, abs(y - esperado) / esperado)
+        peor_c = max(peor_c, abs(y - esperado) / esperado)
     print(f"  P_loss={ploss:.0f} W  P_igbt={p_igbt:.1f} W (supuesto N_IGBT={N_IGBT})  Tj(1 h)={tj[-1]:.3f} °C  "
           f"PE_Temp(1 h)={ult['PE_Temp']:.3f} °C  ΔTj={p_igbt * suma:.3f} K")
-    v.comprobar("C: Tj a 5 min = PE_Temp + P_igbt·ΣRth en cada muestra (error <= 1 %)", peor <= 0.01, f"peor error {100 * peor:.2e} %")
+    v.comprobar("C: Tj a 5 min = PE_Temp + P_igbt·ΣRth en cada muestra (error <= 1 %)", peor_c <= 0.01,
+                f"peor error {100 * peor_c:.2e} %")
     ok = v.resumen()
     guardar_resultados("estimador_tj", {"parametros": {"T_case": T_CASE, "Ts": TS, "Rth0": RTH0, "tau0": TAU0, "N_IGBT": N_IGBT},
-                                        "parte_A": filas, "parte_B": {"perfil_W": perfil, "peor_error_rel": peor},
-                                        "parte_C": {"salidas": ult, "P_loss": ploss, "P_igbt": p_igbt, "Tj_1h": float(tj[-1])},
+                                        "parte_A": filas, "parte_B": {"perfil_W": perfil, "peor_error_rel": peor_b},
+                                        "parte_C": {"salidas": ult, "P_loss": ploss, "P_igbt": p_igbt, "Tj_1h": float(tj[-1]),
+                                                    "peor_error_rel": peor_c},
                                         "comprobaciones": v.filas, "ok": ok})
 
 
