@@ -1,0 +1,174 @@
+"""Casos de control: sistemas, conexiones, respuestas, márgenes, discretización y realimentación de estados."""
+from heliora.validacion.matlab_casos import Caso
+
+G = "control"
+PAQUETES = ("control",)
+
+_SIN_REFERENCIA = {"octave": False}
+
+CASOS = [
+    Caso("control: tf datos", G, "[n, d, t] = tfdata(tf([1 2], [2 3 5]), 'v');"),
+    Caso("control: tf discreto", G, "[n, d, t] = tfdata(tf([0 0.5], [1 -0.9 0.2], 0.1), 'v');"),
+    Caso("control: tf suma y producto", G,
+         "a = tf([1 2], [1 3 5]);\nb = tf(3, [1 4]);\n[n1, d1] = tfdata(a + b, 'v');\n[n2, d2] = tfdata(a*b, 'v');\n"
+         "[n3, d3] = tfdata(a - 2, 'v');\n[n4, d4] = tfdata(2*a, 'v');\n[n5, d5] = tfdata(-a, 'v');\nclear a b"),
+    Caso("control: tf cociente", G, "a = tf([1 2], [1 3 5]);\nb = tf(3, [1 4]);\nx = 0.7 + 0.2i;\nc = a/b;\nd = 1/a;\n"
+         "ok = abs(evalfr(c, x) - evalfr(a, x)/evalfr(b, x)) < 1e-14 && abs(evalfr(d, x)*evalfr(a, x) - 1) < 1e-14 && "
+         "abs(evalfr(a^3, x) - evalfr(a, x)^3) < 1e-14 && abs(evalfr(a^-2, x)*evalfr(a, x)^2 - 1) < 1e-13 && evalfr(a^0, x) == 1;\nclear a b c d",
+         **_SIN_REFERENCIA),
+    Caso("control: tf variable s", G, "s = tf('s');\n[n, d] = tfdata((s + 2)/(s^2 + 3*s + 5), 'v');\nz = tf('z', 0.5);\nt = z.Ts;\nclear s z\n"
+         "ok = max(abs(d/d(1) - [1 3 5])) < 1e-14 && max(abs(n/d(1) - [0 1 2])) < 1e-14 && t == 0.5;", **_SIN_REFERENCIA),
+    Caso("control: propiedades", G,
+         "a = tf([1 2], [1 3 5]);\nb = zpk(-1, [-2; -3], 4);\nc = ss([-1 2; 0 -3], [0; 1], [1 0], 0);\n"
+         "ok = isequal(a.Numerator{1}, [0 1 2]) && isequal(a.den{1}, [1 3 5]) && a.Ts == 0 && isequal(b.P{1}, [-2; -3]) && b.K == 4 && "
+         "isequal(c.A, [-1 2; 0 -3]) && c.D == 0 && strcmp(class(a), 'tf') && strcmp(class(b), 'zpk') && isa(c, 'ss') && isequal(size(c), [1 1]);\nclear a b c",
+         **_SIN_REFERENCIA),
+    Caso("control: propiedad inexistente", G, "a = tf(1, [1 1]);\nb = a.A;", error=("campo_inexistente", 2), octave=False),
+    Caso("control: precedencia de tipos", G,
+         "a = tf(1, [1 1]);\nb = zpk([], -2, 1);\nc = ss(-3, 1, 1, 0);\nok = strcmp(class(a + b), 'zpk') && strcmp(class(b*c), 'ss') && strcmp(class(a + 1), 'tf');\n"
+         "clear a b c", **_SIN_REFERENCIA),
+    Caso("control: presentacion tf", G, "G = tf([1 -2], [1 0 5])", salida="G =\n\n     s - 2\n  -------\n  s^2 + 5\n\nContinuous-time transfer function.\n\n",
+         octave=False),
+    Caso("control: zpk", G,
+         "a = zpk([-1], [-2 -1+2i -1-2i], 3);\n[n, d] = tfdata(a, 'v');\nclear a"),
+    Caso("control: zpk desde tf", G, "[z, p, k] = zpkdata(tf([2 4], [1 3 2 0]), 'v');\np = sort(p);"),
+    Caso("control: zpk raiz sin conjugada", G, "a = zpk([], [1i -1], 1);", error=("no_admitido", 1), octave=False),
+    Caso("control: ss conexiones", G,
+         "a = ss([-1 2; 0 -3], [0; 1], [1 0], 0.5);\nb = ss(-2, 1, 3, 0);\nx = 0.4 + 1i;\nfa = evalfr(a, x);\nfb = evalfr(b, x);\n"
+         "e = [evalfr(a + b, x) - fa - fb, evalfr(a*b, x) - fa*fb, evalfr(a - b, x) - fa + fb, evalfr(feedback(a, b), x) - fa/(1 + fa*fb), "
+         "evalfr(feedback(a, b, 1), x) - fa/(1 - fa*fb), evalfr(b/a, x) - fb/fa, evalfr(a*2 + 1, x) - 2*fa - 1];\n"
+         "ok = max(abs(e)) < 1e-14 && numel(pole(a*b)) == 3;\nclear a b", **_SIN_REFERENCIA),
+    Caso("control: ss varias entradas", G,
+         "a = ss([-1 2; 0 -3], [1 0; 0 1], [1 0; 1 1], zeros(2));\nk = [1 2; 3 4];\nx = 2i;\nh = evalfr(a, x);\nt = feedback(a, k);\n"
+         "u = a(2, 1);\ng = dcgain(a);\nok = max(max(abs(evalfr(t, x) - (eye(2) + h*k)\\h))) < 1e-14 && abs(evalfr(u, x) - h(2, 1)) < 1e-15 && "
+         "isequal(size(a), [2 2]) && max(max(abs(evalfr(a*k, x) - h*k))) < 1e-14 && max(max(abs(evalfr(k*a, x) - k*h))) < 1e-14;\nclear a t u", **_SIN_REFERENCIA),
+    Caso("control: ss a tf", G, "a = ss([-1 2 0; 0 -3 1; 1 0 -2], [0; 0; 1], [1 0 0], 0);\n[n, d] = tfdata(tf(a), 'v');\nn = n + 0;\nclear a"),
+    Caso("control: tf a ss", G, "a = ss(tf([1 2 3], [2 5 7 1e3]));\n[m, b, c, d] = ssdata(a);\nx = 3i;\n"
+         "ok = abs(c*((x*eye(3) - m)\\b) + d - polyval([1 2 3], x)/polyval([2 5 7 1e3], x)) < 1e-15;\nclear a", **_SIN_REFERENCIA),
+    Caso("control: tf impropia a ss", G, "a = ss(tf([1 2 3], [1 1]));", error=("no_admitido", 1), octave=False),
+    Caso("control: tf de varias entradas", G, "a = tf(ss(-1, [1 1], 1, [0 0]));", error=("no_admitido", 1), octave=False),
+    Caso("control: periodos distintos", G, "a = tf(1, [1 1]) + tf(1, [1 0.5], 0.1);", error=("dominio", 1), octave=False),
+    Caso("control: denominador nulo", G, "a = tf(1, 0);", error=("dominio", 1), octave=False),
+    Caso("control: feedback", G, "[n, d] = tfdata(feedback(tf([2 1], [1 2 3]), tf(1, [1 5])), 'v');\n[n2, d2] = tfdata(feedback(tf(4, [1 2 0]), 1), 'v');"),
+    Caso("control: series y parallel", G,
+         "a = tf(1, [1 1]);\nb = tf([1 0], [1 2]);\n[n, d] = tfdata(series(a, b), 'v');\n[m, e] = tfdata(parallel(a, b), 'v');\nclear a b"),
+    Caso("control: pole y zero", G,
+         "p = poly(pole(tf([1 2], [1 3 5 7])));\n[z, k] = zero(tf([2 6 4], [1 3 5 7]));\nz = sort(z);\nq = sort(pole(ss([0 1; -2 -3], [0; 1], [1 0], 0)));"),
+    Caso("control: ceros de ss", G,
+         "a = ss([-1 2 0; 0 -3 1; 1 0 -2], [1 0; 0 1; 1 1], [1 0 0; 0 1 1], zeros(2));\nz = sort(zero(a));\n"
+         "b = ss([-1 2 0; 0 -3 1; 1 0 -2], [0; 0; 1], [1 0 0], 0);\nn = numel(zero(b));\nclear a b"),
+    Caso("control: ceros no cuadrado", G, "a = ss(diag([-1 -2 -3]), [1 0; 0 1; 0 1], [1 1 1], [0 0]);\nn = numel(zero(a));\nclear a"),
+    Caso("control: dcgain", G, "a = dcgain(tf([1 6], [1 2 3]));\nb = dcgain(tf(1, [1 -0.5], 1));\nc = dcgain(tf(1, [1 0]));"),
+    Caso("control: isstable", G,
+         "a = isstable(tf(1, [1 1]));\nb = isstable(tf(1, [1 -1]));\nc = isstable(tf(1, [1 0]));\nd = isstable(tf(1, [1 -0.5], 1));\ne = isstable(tf(1, [1 -2], 1));"),
+    Caso("control: minreal", G,
+         "[n, d] = tfdata(minreal(tf([1 1], [1 3 2])), 'v');\na = minreal(ss([-1 0; 0 -2], [1; 0], [1 1], 0));\n"
+         "ok = max(abs(n/d(1) - [0 1])) < 1e-7 && max(abs(d/d(1) - [1 2])) < 1e-7 && numel(pole(a)) == 1 && abs(evalfr(a, 1) - 0.5) < 1e-15;\nclear a",
+         **_SIN_REFERENCIA),
+    Caso("control: step", G, "[y, t] = step(tf([1 2], [1 3 5]), 0:0.1:3);"),
+    Caso("control: step de ss", G, "[y, t, x] = step(ss([-1 2; 0 -3], [0; 1], [1 0; 1 1], [0; 1]), 0:0.25:2);"),
+    Caso("control: step discreto", G, "[y, t] = step(tf(0.2, [1 -0.8], 0.5), 0:0.5:5);"),
+    Caso("control: step inestable e integrador", G,
+         "t = 0:0.1:2;\ny = step(tf(1, [1 -1]), t);\nz = step(tf(1, [1 0 0]), t);\nok = max(abs(y - (exp(t') - 1))) < 1e-13 && max(abs(z - t'.^2/2)) < 1e-14;",
+         **_SIN_REFERENCIA),
+    Caso("control: step que no empieza en cero", G, "t = 2:0.5:4;\ny = step(tf(1, [1 1]), t);\nok = max(abs(y - 1 + exp(-t'))) < 1e-14;", **_SIN_REFERENCIA),
+    Caso("control: step tiempo automatico", G,
+         "[y, t] = step(tf(4, [1 0.4 4]));\n[z, r] = step(tf(1, [1 1]), 2);\nok = t(1) == 0 && abs(y(end) - 1) < 5e-3 && t(end) > 15 && t(end) < 60 && "
+         "abs(max(y) - 1 - exp(-0.2*pi/sqrt(3.96))) < 1e-2 && abs(r(end) - 2) < 1e-14 && abs(z(end) - 1 + exp(-2)) < 1e-14;", **_SIN_REFERENCIA),
+    Caso("control: step tiempos irregulares", G, "y = step(tf(1, [1 1]), [0 1 3]);", error=("dominio", 1), octave=False),
+    Caso("control: step periodo distinto", G, "y = step(tf(1, [1 0.5], 0.1), 0:0.2:1);", error=("dominio", 1), octave=False),
+    Caso("control: impulse", G, "[y, t] = impulse(tf([1 2], [1 3 5]), 0:0.1:3);"),
+    Caso("control: impulse discreto", G, "y = impulse(tf(1, [1 -0.5], 0.1), 0:0.1:0.4);\nok = max(abs(y - [0; 10; 5; 2.5; 1.25])) < 1e-13;", **_SIN_REFERENCIA),
+    Caso("control: lsim", G,
+         "t = (0:0.01:2)';\ny = lsim(tf(1, [1 1]), t, t);\nz = lsim(tf(1, [1 1]), ones(size(t)), t);\nw = lsim(ss(-1, 1, 1, 0), 0*t, t, 3);\n"
+         "ok = max(abs(y - (t - 1 + exp(-t)))) < 1e-13 && max(abs(z - 1 + exp(-t))) < 1e-13 && max(abs(w - 3*exp(-t))) < 1e-13;", **_SIN_REFERENCIA),
+    Caso("control: lsim retencion", G,
+         "t = 0:0.5:3;\nu = [0 1 1 0 0 1 1];\na = tf(2, [1 3]);\nx = lsim(a, u, t);\ny = lsim(a, u, t, [], 'zoh');\nd = lsim(c2d(a, 0.5), u, t);\nz = lsim(a, u, t, [], 'foh');\n"
+         "ok = max(abs(x - y)) == 0 && max(abs(y - d)) < 1e-14 && max(abs(y - z)) > 0.01;\nclear a", **_SIN_REFERENCIA),
+    Caso("control: lsim discreto", G, "y = lsim(tf(0.2, [1 -0.8], 0.5), [1 2 3 0 0]);"),
+    Caso("control: lsim tamanos", G, "y = lsim(tf(1, [1 1]), 1:5, 0:3);", error=("dimensiones", 1), octave=False),
+    Caso("control: stepinfo", G,
+         "s = stepinfo(tf([1 5 5], [1 1.65 5 6.5 2]));\nr = [3.8456 27.9762 27.9762 2.0689 2.6873 7.4915 0 2.6873 8.0530];\nv = cell2mat(struct2cell(s))';\n"
+         "ok = max(abs(v - r)./max(r, 1)) < 1e-2;\nclear s", **_SIN_REFERENCIA),
+    Caso("control: stepinfo respuesta inversa", G,
+         "s = stepinfo(tf([-3 1], [1 2 1]));\nok = max(abs([s.RiseTime s.TransientTime s.SettlingTime s.Overshoot s.Undershoot]./[2.9198 6.5840 7.3229 1 88.9301] - [1 1 1 0 1])) < 5e-4;\n"
+         "clear s", **_SIN_REFERENCIA),
+    Caso("control: stepinfo final nulo", G,
+         "s = stepinfo(tf([1 0], [1 1]));\nok = s.RiseTime == 0 && abs(s.TransientTime - log(50)) < 1e-3 && isnan(s.SettlingTime) && isinf(s.Overshoot) && s.Peak == 1 && s.PeakTime == 0;\nclear s",
+         **_SIN_REFERENCIA),
+    Caso("control: stepinfo inestable", G, "s = stepinfo(tf(1, [1 -1]));\nok = isnan(s.RiseTime) && isinf(s.Peak) && isinf(s.PeakTime);\nclear s", **_SIN_REFERENCIA),
+    Caso("control: stepinfo de datos", G,
+         "t = 0:0.001:20;\ny = 2*(1 - exp(-t));\ns = stepinfo(y, t, 2, 'SettlingTimeThreshold', 0.05, 'RiseTimeLimits', [0.2 0.8]);\n"
+         "ok = abs(s.RiseTime - log(4)) < 1e-6 && abs(s.SettlingTime - log(20)) < 1e-6 && s.Overshoot == 0;\nclear s", **_SIN_REFERENCIA),
+    Caso("control: bode", G, "[m, p, w] = bode(tf([1 2], [1 3 5]), [0.1 1 10]);\nm = m(:);\np = p(:);\nw = w(:);"),
+    Caso("control: bode ramas de fase", G,
+         "w = [0.01 100];\n[m, a] = bode(tf(1, [1 0 0 0]), w);\n[m, b] = bode(tf(1, [1 -1]), w);\n[m, c] = bode(tf(1, [1 6 11 6]), w);\n[m, d] = bode(tf([1 -1], [1 1]), w);\n"
+         "ok = max(abs(a + 270)) < 1e-12 && max(abs(b - [-180; -90])) < 1 && max(abs(c - [0; -270])) < 4 && max(abs(d - [180; 0])) < 2;", **_SIN_REFERENCIA),
+    Caso("control: nyquist", G, "[r, i, w] = nyquist(tf([1 2], [1 3 5]), [0.1 1 10]);\nr = r(:);\ni = i(:);\nw = w(:);"),
+    Caso("control: margin", G, "[g, p, wg, wp] = margin(tf(10, [1 6 11 6]));\n[h, q, vg, vp] = margin(tf(1, [1 2 1 0]));"),
+    Caso("control: margin inestable", G,
+         "[g, p, wg, wp] = margin(tf(2, [1 -1]));\nok = abs(g - 0.5) < 1e-14 && abs(p - 60) < 1e-10 && wg == 0 && abs(wp - sqrt(3)) < 1e-12;", **_SIN_REFERENCIA),
+    Caso("control: margin discreto", G,
+         "[g, p, wg, wp] = margin(tf([0.04798 0.0464], [1 -1.81 0.9048], 0.1));\nok = max(abs([g p wg wp]./[2.0519 13.5711 5.4376 4.3544] - 1)) < 2e-4;", **_SIN_REFERENCIA),
+    Caso("control: margin sin amortiguar", G,
+         "[g, p, wg, wp] = margin(tf(1, [1 0 1]));\nok = abs(g - 1) < 1e-12 && abs(p) < 1e-10 && abs(wp - sqrt(2)) < 1e-12;", **_SIN_REFERENCIA),
+    Caso("control: margin cruce lejano", G,
+         "[g, p, wg, wp] = margin(tf(1e8, [1 1]));\n[g, p, wg, vp] = margin(tf(1e-6, [1 1 0]));\nok = abs(wp/1e8 - 1) < 1e-12 && abs(vp/1e-6 - 1) < 1e-10;", **_SIN_REFERENCIA),
+    Caso("control: margin lazo inestable", G, "margin(tf(100, [1 6 11 6]));", salida="Warning: The closed-loop system is unstable.\n", octave=False),
+    Caso("control: traspuesta de un sistema", G, "a = tf(1, [1 1])';", error=("no_admitido", 1), octave=False),
+    Caso("control: margin sin cruces", G, "[g, p, wg, wp] = margin(tf(0.5, [1 1]));\nok = isinf(g) && isinf(p) && isnan(wg) && isnan(wp);", **_SIN_REFERENCIA),
+    Caso("control: rlocus", G,
+         "k = [0 0.2 1 6 10];\nr = rlocus(tf(1, [1 3 2 0]), k);\n[s, q] = rlocus(tf(1, [1 3 2 0]));\ne = 0;\nfor i = 1:5\n  e = max(e, max(abs(polyval([1 3 2 k(i)], r(:, i)))));\nend\n"
+         "ok = e < 1e-12 && isequal(size(r), [3 5]) && size(s, 1) == 3 && size(s, 2) == numel(q) && min(abs(q - 2/(3*sqrt(3)))) < 1e-12;", **_SIN_REFERENCIA),
+    Caso("control: c2d", G,
+         "a = tf([1 2], [1 3 5]);\n[n1, d1] = tfdata(c2d(a, 0.1), 'v');\n[n2, d2] = tfdata(c2d(a, 0.1, 'tustin'), 'v');\nclear a"),
+    Caso("control: c2d foh", G, "[n, d, t] = tfdata(c2d(tf([1 2], [1 3 5]), 0.1, 'foh'), 'v');"),
+    Caso("control: c2d impulse", G,
+         "a = tf([1 2], [1 3 5]);\ny = impulse(a, 0:0.1:1);\nz = impulse(c2d(a, 0.1, 'impulse'), 0:0.1:1);\nok = max(abs(y - z)) < 1e-13;\nclear a", **_SIN_REFERENCIA),
+    Caso("control: c2d de ss", G, "[a, b, c, d] = ssdata(c2d(ss([0 1; -2 -3], [0; 1], [1 0], 0), 0.2));"),
+    Caso("control: c2d de discreto", G, "a = c2d(tf(1, [1 0.5], 1), 0.1);", error=("dominio", 1), octave=False),
+    Caso("control: lqr", G, "[k, s, p] = lqr([0 1; 2 -1], [0; 1], diag([4 1]), 2);\np = sort(p);\nm = lqr([0 1; 2 -1], [0; 1], diag([4 1]), 2, [0.1; 0.2]);"),
+    Caso("control: lqr discreto", G,
+         "a = [1 0.1; 0 1];\nb = [0.005; 0.1];\n[k, s] = lqr(ss(a, b, [1 0], 0, 0.1), eye(2), 1);\nr = a'*s*a - s - a'*s*b/(1 + b'*s*b)*b'*s*a + eye(2);\n"
+         "ok = max(max(abs(r))) < 1e-11 && max(abs(eig(a - b*k))) < 1;", **_SIN_REFERENCIA),
+    Caso("control: lqr no estabilizable", G, "k = lqr([1 0; 0 -1], [0; 1], eye(2), 1);", error=("dominio", 1), octave=False),
+    Caso("control: lqr R no definida", G, "k = lqr(-1, 1, 1, 0);", error=("dominio", 1), octave=False),
+    Caso("control: place", G, "k = place([0 1; 2 -1], [0; 1], [-2 -5]);\nm = place([0 1 0; 0 0 1; -1 -2 -3], [0; 0; 1], [-4 -1+2i -1-2i]);"),
+    Caso("control: place varias entradas", G,
+         "a = [1 2 0; 0 1 3; 1 0 -1];\nb = [1 0; 0 1; 1 1];\nk = place(a, b, [-1 -2 -3]);\nok = max(abs(sort(eig(a - b*k)) - [-3; -2; -1])) < 1e-10;", **_SIN_REFERENCIA),
+    Caso("control: place no controlable", G, "k = place([1 0; 0 2], [1; 0], [-1 -2]);", error=("dominio", 1), octave=False),
+    Caso("control: raices conjugadas con redondeo", G,
+         'a = zpk([], exp(1i*pi*[4 6 8]/6), 1);\nk = place([0 1; 0 0], [0; 1], 3*exp(1i*pi*[3 5]/4));\nok = numel(pole(ss(a))) == 3 && max(abs(k - [9 3*sqrt(2)])) < 1e-12;\nclear a', octave=False),
+    Caso("control: memoria propia", G,
+         'p = zeros(1, 2);\np(1) = -1+2i;\np(2) = -1-2i;\na = zpk([], p, 1);\nn = [1 2];\nn(1) = 3;\nb = tf(n, [1 1]);\nn(1) = 9;\np(1) = -5;\nq = b.num{1};\nq(1) = 7;\nok = isequal(pole(a), [-1+2i; -1-2i]) && isequal(b.num{1}, [3 2]);\nclear a b', octave=False),
+    Caso("control: margin discreto con integrador", G,
+         '[g, p] = margin(tf([0.1 0.1 0], [1 -1.6 0.6], 0.1));\n[h, q, w, v] = margin(c2d(tf(1e-6, [1 2 0]), 0.001));\nok = isinf(g) && abs(q - 90) < 0.1 && abs(v/5e-7 - 1) < 1e-5;', octave=False),
+    Caso("control: respuesta con polos en cero", G,
+         's = stepinfo(tf(ones(1, 31)/31, [1 zeros(1, 30)], 0.1));\ny = step(tf(1, [1 zeros(1, 30)], 0.1));\nok = abs(s.RiseTime - 2.48) < 1e-6 && abs(s.SettlingTime - 2.938) < 1e-6 && y(end) == 1;\nclear s', octave=False),
+    Caso("control: stepinfo umbral pequeno", G,
+         "s = stepinfo(tf(1, [1 1]), 'SettlingTimeThreshold', 1e-4);\nr = stepinfo(tf([1000 1], [1 2 1]));\nok = abs(s.SettlingTime - log(1e4)) < 1e-4 && r.SettlingTime > 13 && r.SettlingTime < 14;\nclear s r", octave=False),
+    Caso("control: minreal mal escalado", G,
+         'a = minreal(ss([-1e9 0; 1 -1], [1e9; 0], [0 1], 0));\nb = minreal(ss([-1 0; 0 -2], [1; 1], [1 0], 0));\nok = abs(dcgain(a) - 1) < 1e-12 && numel(pole(a)) == 2 && numel(pole(b)) == 1 && abs(dcgain(b) - 1) < 1e-14;\nclear a b', octave=False),
+    Caso("control: bode discreto ramas de fase", G,
+         '[m, p] = bode(c2d(tf(1, [1 0 0]), 0.1), [0.1 1]);\nok = max(abs(p + [180.2865; 182.8648])) < 1e-3;', octave=False),
+    Caso("control: dcgain con integrador en un canal", G,
+         'ok = isequal(dcgain(ss(diag([0 -1]), eye(2), eye(2), 0)), [Inf 0; 0 1]);', octave=False),
+    Caso("control: c2d tustin impropia", G,
+         "[n, d] = tfdata(c2d(tf([1 0], 1), 0.1, 'tustin'), 'v');\nok = max(abs([n d] - [20 -20 1 1])) < 1e-12;", octave=False),
+    Caso("control: zpk suma y realimentacion", G,
+         "a = zpk([], [-1 -1 -1], 2);\nb = zpk(-3, -4, 5);\nx = 1i;\nfa = evalfr(a, x);\nfb = evalfr(b, x);\nc = a + 1;\nd = feedback(a, b);\nok = isequal(pole(c), [-1; -1; -1]) && abs(evalfr(c, x) - fa - 1) < 1e-13 && abs(evalfr(d, x) - fa/(1 + fa*fb)) < 1e-14 && strcmp(class(d), 'zpk');\nclear a b c d", octave=False),
+    Caso("control: feedback de ss con transmision directa", G,
+         'a = ss([-1 2; 0 -3], [1 0; 1 1], [1 0; 1 1], [1 2; 0 1]);\nb = ss(-2, [1 1], [1; 3], [0.5 0; 1 2]);\nx = 0.3 + 2i;\nh = evalfr(a, x);\nk = evalfr(b, x);\nok = max(max(abs(evalfr(feedback(a, b), x) - (eye(2) + h*k)\\h))) < 1e-14 && max(max(abs(evalfr(feedback(a, b, 1), x) - (eye(2) - h*k)\\h))) < 1e-13;\nclear a b', octave=False),
+    Caso("control: lqr discreto con N", G,
+         "a = [1 0.1; 0 1];\nb = [0.005; 0.1];\nn = [0.1; 0.2];\nk = lqr(ss(a, b, [1 0], 0, 0.1), eye(2), 1, n);\ns = eye(2);\nfor i = 1:3000\n  s = a'*s*a - (a'*s*b + n)/(1 + b'*s*b)*(b'*s*a + n') + eye(2);\nend\nok = max(abs(k - (1 + b'*s*b)\\(b'*s*a + n'))) < 1e-10;", octave=False),
+    Caso("control: lqr Q con redondeo", G,
+         'ok = max(max(abs(lqr(-eye(2), eye(2), [1 1e-17; 0 1], eye(2)) - (sqrt(2) - 1)*eye(2)))) < 1e-14;', octave=False),
+    Caso("control: tf z sin periodo", G,
+         "z = tf('z');\nok = z.Ts == -1;\nclear z", octave=False),
+    Caso("control: c2d muy rapido de ss", G,
+         'a = ss(tf(1, poly(-(1:8))));\nt = 0:1e-3:0.2;\ny = step(a, t);\nz = step(c2d(a, 1e-3), t);\nok = max(abs(y - z)) < 1e-9*max(abs(y));\nclear a', octave=False),
+    Caso("control: c2d demasiado rapido de tf", G,
+         'a = c2d(tf(1, poly(-(1:8))), 1e-3);', octave=False, error=('dominio', 1)),
+    Caso("control: ctrb y obsv", G,
+         "a = ctrb([0 1; 2 -1], [0; 1]);\nb = obsv([0 1; 2 -1], [1 0]);\nc = ctrb(ss([0 1; 2 -1], [0; 1], [1 0], 0));"),
+]

@@ -196,7 +196,7 @@ def clase_de(x):
         return "function_handle"
     if isinstance(x, Excepcion):
         return "MException"
-    return type(x).__name__
+    return getattr(x, "clase_matlab", type(x).__name__)
 
 
 def desde_python(x):

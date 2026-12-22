@@ -6,6 +6,8 @@ import math
 import numpy as np
 
 from heliora.matlab.contexto import ctx
+from heliora.matlab.sistemas import Sistema
+from heliora.matlab.sistemas import texto as texto_de_sistema
 from heliora.matlab.valores import Estructuras, Manejador, clase_de
 
 _DECIMALES = {"short": 4, "long": 15}
@@ -118,6 +120,8 @@ def _texto_celda(v):
         return f"[{n}×1 struct]" if n == 1 else f"[{v.shape[0]}×{v.shape[1]} struct]"
     if isinstance(v, Manejador):
         return v.texto
+    if isinstance(v, Sistema):
+        return f"[{v.forma[0]}×{v.forma[1]} {v.tipo}]"
     if isinstance(v, np.ndarray):
         if v.size == 0:
             return f"[{v.shape[0]}×{v.shape[1]} {clase_de(v)}]"
@@ -137,6 +141,8 @@ def disp_texto(v, sangria=0):
         return espacio + v
     if isinstance(v, Manejador):
         return espacio + v.texto
+    if isinstance(v, Sistema):
+        return texto_de_sistema(v)
     if isinstance(v, np.ndarray) and v.dtype == object and not isinstance(v, Estructuras):
         return "\n".join(_lineas_celda(v, sangria))
     if isinstance(v, (dict, Estructuras)):
@@ -181,7 +187,7 @@ def _campo(nombre, v, sangria):
         return [f"{espacio}{nombre}:", *_lineas_estructura(v, sangria + 4), ""]
     if isinstance(v, np.ndarray):
         return [f"{espacio}{nombre}: {_vacio(v)}"]
-    return [f"{espacio}{nombre}: {_texto_celda(v) if type(v) is str else disp_texto(v)}"]
+    return [f"{espacio}{nombre}: {_texto_celda(v) if type(v) is str or isinstance(v, Sistema) else disp_texto(v)}"]
 
 
 def eco(nombre, v):
@@ -190,6 +196,8 @@ def eco(nombre, v):
         return f"{nombre} = '{v}'\n" if len(v) else f"{nombre} = ''\n"
     if isinstance(v, Manejador):
         return f"{nombre} =\n\n  function_handle with value:\n\n    {v.texto}\n\n"
+    if isinstance(v, Sistema):
+        return f"{nombre} =\n\n{texto_de_sistema(v)}\n\n"
     if isinstance(v, np.ndarray) and v.dtype == object and not isinstance(v, Estructuras):
         cabecera = f"  {v.shape[0]}×{v.shape[1]} cell array"
         cuerpo = _lineas_celda(v, 4) if v.size else []

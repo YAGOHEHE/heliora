@@ -5,7 +5,9 @@ import math
 
 import numpy as np
 
+from heliora.matlab import sistemas
 from heliora.matlab.contexto import ceder, ceder_hijos
+from heliora.matlab.sistemas import Sistema
 from heliora.matlab.valores import (
     MAX_ELEMENTOS,
     ErrorMatlab,
@@ -54,6 +56,8 @@ def suma(a, b):
     """Operador `+`."""
     if type(a) is float and type(b) is float:
         return a + b
+    if isinstance(a, Sistema) or isinstance(b, Sistema):
+        return sistemas.sumar(a, b)
     return _suma(a, b)
 
 
@@ -61,6 +65,8 @@ def resta(a, b):
     """Operador `-`."""
     if type(a) is float and type(b) is float:
         return a - b
+    if isinstance(a, Sistema) or isinstance(b, Sistema):
+        return sistemas.sumar(a, sistemas.negar(b) if isinstance(b, Sistema) else menos(b))
     return _resta(a, b)
 
 
@@ -104,6 +110,8 @@ o_ = _elemento("|", lambda a, b: np.logical_or(a, b))
 
 def mtimes(a, b):
     """Operador `*`: producto matricial, o producto elemento a elemento si un operando es escalar."""
+    if isinstance(a, Sistema) or isinstance(b, Sistema):
+        return sistemas.multiplicar(a, b)
     a, b = _numerico(a, "*"), _numerico(b, "*")
     if _es_escalar(a) or _es_escalar(b):
         return normalizar(np.multiply(a, b))
@@ -131,6 +139,8 @@ def mldivide(a, b):
 
 def mrdivide(a, b):
     """Operador `/`: resuelve `x b = a`; con `b` escalar divide elemento a elemento."""
+    if isinstance(a, Sistema) or isinstance(b, Sistema):
+        return sistemas.dividir(a, b)
     a, b = _numerico(a, "/"), _numerico(b, "/")
     if _es_escalar(b):
         return rdiv(a, b)
@@ -139,6 +149,8 @@ def mrdivide(a, b):
 
 def mpower(a, b):
     """Operador `^`: potencia escalar, o potencia entera de una matriz cuadrada."""
+    if isinstance(a, Sistema):
+        return sistemas.potencia(a, b)
     a, b = _numerico(a, "^"), _numerico(b, "^")
     if _es_escalar(a) and _es_escalar(b):
         return pot(a, b)
@@ -153,6 +165,8 @@ def menos(x):
     """Operador prefijo `-`."""
     if type(x) is float:
         return -x
+    if isinstance(x, Sistema):
+        return sistemas.negar(x)
     return normalizar(np.negative(_numerico(x, "-")))
 
 
@@ -177,6 +191,8 @@ def transpuesta(x):
         return normalizar(copia)
     if type(x) is str and len(x) > 1:
         raise ErrorMatlab("no_admitido", "Character matrices with several rows are not supported.")
+    if isinstance(x, Sistema):
+        raise ErrorMatlab("no_admitido", "The transpose of a model is not supported.")
     return x
 
 

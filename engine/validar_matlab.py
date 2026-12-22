@@ -455,6 +455,16 @@ def _graficas():
         return comprobar(len(ejes) == 2 and len(espectro["series"][0]["x"]) == 33 and [x["x"] for x in picos["series"]][1] == [2.0, 4.0]
                          and mapa["tipo"] == "superficie", [f["figuras"][0].keys(), espectro["series"][0].keys(), picos["series"]])
 
+    def control_sin_salidas_dibuja():
+        g = "g = tf(4, [1 0.4 4]); h = tf(1, [1 1]);"
+        e, m, b, n, r, c = orden(g + "step(g, h, 'r--', 0:0.1:20);", "clf; step(ss([-1 0; 0 -2], eye(2), eye(2), 0));", "clf; bode(g, h);",
+                                 "clf; nyquist(tf(1, [1 1 0]));", "clf; rlocus(tf(1, [1 3 2 0]));", "clf; step(c2d(h, 0.5), 2);")
+        escalon, canales, frecuencia, critico, ramas, discreto = (x["figuras"][0] for x in (e, m, b, n, r, c))
+        return comprobar(len(escalon["series"]) == 2 and escalon["titulo"] == "Step Response" and len(canales["ejes"]) == 4
+                         and [len(x["figura"]["series"]) for x in frecuencia["ejes"]] == [2, 2] and critico["series"][-1]["x"] == [-1.0]
+                         and len(ramas["series"]) == 4 and len(discreto["series"][0]["x"]) == 9,
+                         [escalon.keys(), critico.keys(), len(ramas["series"]), discreto["series"][0]["x"]])
+
     def la_consola_de_python_sigue_sin_id():
         espacio = Espacio()
         r = espacio.evaluar("plot([1, 2, 3])", "python")
@@ -479,7 +489,7 @@ def _graficas():
         linespec_y_propiedades, varios_trios_y_columnas, legend_pone_nombres, legend_con_celda_y_off, grid_on,
         titulos_y_etiquetas, xlim_ylim_fijan_limites, lectura_de_limites, axis_fija_limites, close_n_envia_cerrar,
         close_all, clf_vacia_los_ejes, ejes_logaritmicos, stem_con_nan_y_marcadores, stairs_con_escalones,
-        scatter_bar_histogram, surf_es_3d_con_id, plot3_es_3d, senal_sin_salidas_dibuja, la_consola_de_python_sigue_sin_id,
+        scatter_bar_histogram, surf_es_3d_con_id, plot3_es_3d, senal_sin_salidas_dibuja, control_sin_salidas_dibuja, la_consola_de_python_sigue_sin_id,
         sin_estado_no_rompe, errores_de_argumentos_son_error_matlab)]
 
 
@@ -520,7 +530,7 @@ def _escritorio():
         r = e.completar("ze", "matlab")["candidatos"]
         q = e.completar("x = pl", "matlab")
         w = e.completar("whi", "matlab")["candidatos"]
-        return comprobar(r == ["zeros", "zeta_var"] and q["inicio"] == 4 and "plot" in q["candidatos"] and w == ["while"], [r, q, w])
+        return comprobar(r == ["zero", "zeros", "zeta_var"] and q["inicio"] == 4 and "plot" in q["candidatos"] and w == ["while"], [r, q, w])
 
     def completar_nunca_ofrece_nombres_internos():
         e = preparar("_oculta = 1; visible = 2;")

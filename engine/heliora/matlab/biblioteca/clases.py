@@ -5,6 +5,7 @@ import numpy as np
 
 from heliora.matlab.biblioteca.base import a_texto, entero, forma, matlab
 from heliora.matlab.contexto import copiar
+from heliora.matlab.sistemas import Sistema
 from heliora.matlab.valores import (
     ErrorMatlab,
     Estructuras,
@@ -174,6 +175,8 @@ def _iguales(a, b):
     """Igualdad profunda de valores MATLAB (NaN distinto de NaN, como `isequal`)."""
     if isinstance(a, Excepcion) or isinstance(b, Excepcion):
         return a is b
+    if isinstance(a, Sistema) or isinstance(b, Sistema):
+        return clase_de(a) == clase_de(b) and a.ts == b.ts and all(map(np.array_equal, a.datos, b.datos))
     if isinstance(a, dict) and isinstance(b, dict):
         return set(a) == set(b) and all(_iguales(a[k], b[k]) for k in a)
     if isinstance(a, Manejador) or isinstance(b, Manejador):

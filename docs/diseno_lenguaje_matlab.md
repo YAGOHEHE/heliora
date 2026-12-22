@@ -394,3 +394,34 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
   el filtro de MATLAB (ventana de Kaiser, `beta` 5, `n` 10) y no admite señales de muestreo irregular, `n` 0 ni un filtro
   propio. `hanning` no admite `'periodic'`.
 - Los argumentos que deben ser enteros se rechazan si no lo son.
+
+### 12.3 Control (`sistemas.py`, `control.py`)
+- `Sistema` es un valor nuevo e inmutable, de clase `tf`, `zpk` o `ss`. `sistemas.py` tiene los datos, las
+  conversiones y el álgebra; `biblioteca/control.py`, las funciones. Los operadores `+ - * / ^` lo atienden, y entre
+  tipos distintos gana `ss`, después `zpk`, como en MATLAB. `sys(i, j)` selecciona canales y `sys.num`, `sys.A` o
+  `sys.Ts` leen propiedades; asignarlas es un error.
+- `tf` y `zpk` son de una entrada y una salida; `ss` admite varias. Los coeficientes son reales. Son un error
+  controlado: los retardos, los modelos descriptores (un `ss` con más ceros que polos, o el inverso de uno sin `D`
+  invertible), la concatenación `[G1 G2]`, la traspuesta y `save` de un sistema.
+- Funciones: `tf`, `zpk`, `ss`, `tfdata`, `zpkdata`, `ssdata`, `series`, `parallel`, `feedback`, `pole`, `zero`,
+  `isstable`, `dcgain`, `evalfr`, `minreal`, `step`, `impulse`, `lsim`, `stepinfo`, `bode`, `nyquist`, `margin`, `rlocus`,
+  `c2d`, `lqr`, `place`, `ctrb` y `obsv`.
+- `tf` y `zpk` pasan a `ss` como cascada de secciones de segundo orden: la forma canónica perdía precisión con
+  polos muy separados. Los estados no son los de MATLAB; la respuesta, sí. Los ceros salen de la reducción de
+  Emami-Naeini y Van Dooren, que cuenta bien los infinitos y sirve para sistemas no cuadrados.
+- `step` e `impulse` son exactas en cada muestra (exponencial de matrices). El vector de tiempos automático no es el
+  de MATLAB. Con varias entradas hay que elegir una, porque no hay matrices de tres dimensiones; por lo mismo, `bode` y
+  `nyquist` devuelven columnas: valen `mag(:)` y `squeeze(mag)`, pero **`mag(1, 1, :)` da solo el primer elemento**.
+- `lsim` interpola la entrada de forma lineal, o constante si salta más del 75 % de su recorrido. MATLAB también elige
+  según la suavidad, pero no documenta el criterio (supuesto).
+- La fase de `bode` en tiempo continuo es la suma de las fases de los factores; en discreto, con los mismos
+  valores límite. En sistemas con polos o ceros inestables, la rama puede diferir de MATLAB en 360° (supuesto).
+- `margin` busca los cruces por cambio de signo en un barrido refinado junto a polos y ceros. Incluye la frecuencia
+  cero, que es la que decide en una planta inestable, y con varios cruces toma el más próximo a 0 dB y a 0°. No
+  admite `margin(mag, fase, w)`. Un sistema que solo vale 1 en la frecuencia cero no cuenta como cruce; MATLAB da -180° (recordado).
+- `stepinfo` sigue las definiciones de la documentación. Sus cifras difieren de los ejemplos publicados hasta en un 0,5 %
+  porque MATLAB muestrea menos fino.
+- `c2d` admite `zoh`, `foh`, `impulse` y `tustin`, sin `matched` ni ajuste de frecuencia. En `tf` y `zpk`
+  los polos se transforman uno a uno; si el muestreo es tan rápido que se pierden los ceros (orden 7 u 8 con polos por
+  periodo de 1e-3), da un error y pide pasar a `ss`. `lqr` rechaza una `R` que no sea
+  definida positiva. `place` usa el método de SciPy: con varias entradas la ganancia no es única.

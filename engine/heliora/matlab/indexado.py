@@ -13,6 +13,7 @@ from heliora.matlab.contexto import (
     es_propio,
     hacer_propio,
 )
+from heliora.matlab.sistemas import Sistema, crear_ss
 from heliora.matlab.valores import (
     ErrorMatlab,
     Estructura,
@@ -71,6 +72,8 @@ def forma(x):
         return (1, 1)
     if isinstance(x, np.ndarray):
         return x.shape
+    if isinstance(x, Sistema):
+        return x.forma
     raise ErrorMatlab("tipo", f"'end' is not defined for values of type '{clase_de(x)}'.")
 
 
@@ -186,6 +189,8 @@ def indexar(x, args):
     """
     if type(x) is str:
         return _indexar_texto(x, args)
+    if isinstance(x, Sistema):
+        return _indexar_sistema(x, args)
     a = _como_array(x)
     if len(args) == 2 and type(args[0]) is float and type(args[1]) is float and a.dtype.kind != "O":
         i, j = int(args[0]) - 1, int(args[1]) - 1
@@ -198,6 +203,23 @@ def indexar(x, args):
     if not args:
         return _cerrar_lectura(a if a.dtype == object else a.copy())
     return _cerrar_lectura(_leer(a, args))
+
+
+def _indexar_sistema(s, args):
+    """Lectura `s(salidas, entradas)` de un sistema lineal."""
+    if len(args) == 1 and s.forma != (1, 1):
+        raise ErrorMatlab("dimensiones", "Use two subscripts, sys(outputs, inputs), to select channels of a model.")
+    canales = np.arange(s.forma[0] * s.forma[1]).reshape(s.forma)
+    elegidos = _leer(canales, args) if args else canales
+    if s.tipo != "ss":
+        if elegidos.shape != (1, 1):
+            raise ErrorMatlab("no_admitido", f"'{s.tipo}' models with several inputs or outputs are not supported: use 'ss'.")
+        return s
+    if not elegidos.size:
+        raise ErrorMatlab("no_admitido", "Models without inputs or outputs are not supported.")
+    a, b, c, d = s.datos
+    filas, columnas = elegidos[:, 0] // s.forma[1], elegidos[0] % s.forma[1]
+    return crear_ss(a, b[:, columnas], c[filas], d[np.ix_(filas, columnas)], s.ts)
 
 
 def _indexar_texto(s, args):
@@ -248,6 +270,8 @@ def campos(x, nombre):
         elementos = x.ravel(order="F")
     elif isinstance(x, Excepcion) and nombre in ("message", "identifier", "stack"):
         return (getattr(x, nombre),)
+    elif isinstance(x, Sistema):
+        return (x.campo(nombre),)
     else:
         raise ErrorMatlab("tipo", f"Dot indexing is not supported for variables of type '{clase_de(x)}'.")
     try:

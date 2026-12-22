@@ -4,6 +4,7 @@ from heliora.matlab.biblioteca import (  # noqa: F401 - la importación registra
     celdas,
     clases,
     construccion,
+    control,
     ecuaciones,
     estadistica,
     graficas,
