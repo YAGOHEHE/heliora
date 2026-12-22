@@ -373,3 +373,24 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
   que Octave no puede ejecutar o resuelve de otra forma llevan `octave=False`, y entonces el validador exige que
   su variable `ok` sea verdadera. El oráculo carga el paquete
   `optim`, declarado en `PAQUETES`.
+
+### 12.2 Señal (`senal.py`)
+- Fourier: `fft`, `ifft`, `fftshift`, `ifftshift` y `nextpow2`. `ifft` da un resultado real si el espectro es
+  simétrico conjugado, como MATLAB.
+- Ventanas: `hann`, `hanning`, `hamming`, `blackman`, `kaiser`, `rectwin`, `bartlett` y `triang`. `hanning` es la
+  de MATLAB, sin ceros en los extremos; la del paquete `signal` de Octave es otra.
+- Filtros: `filter`, `filtfilt`, `butter`, `cheby1`, `fir1` y `freqz`. `butter` y `cheby1` dan `[b, a]` o
+  `[z, p, k]`, no `[A, B, C, D]`. `filtfilt` y `freqz` no admiten secciones de segundo orden (`sos`).
+- `fir1` calcula la respuesta ideal truncada por la ventana, como MATLAB; Octave la aproxima por muestreo en
+  frecuencia y no sirve de referencia.
+- `periodogram`, `pwelch` y `spectrogram` comparten la escala: densidad en rad/muestra o en Hz si se da la
+  frecuencia de muestreo, con media banda para señales reales. No restan la media. No admiten un vector de
+  frecuencias, `'reassigned'` ni intervalos de confianza. `spectrogram` se dibuja como superficie 3D.
+- `findpeaks`: `MinPeakDistance` elimina también los picos situados justo a esa distancia; una meseta cuenta por
+  su primera muestra. No admite `WidthReference`. Supuestos sin comprobar en MATLAB: un pico de igual
+  altura no detiene la búsqueda de la prominencia ni del ancho, y las posiciones y los anchos siguen la
+  orientación de `x`.
+- `xcorr` solo admite vectores. `detrend` admite cortes con tendencia lineal, continua en ellos. `resample` usa
+  el filtro de MATLAB (ventana de Kaiser, `beta` 5, `n` 10) y no admite señales de muestreo irregular, `n` 0 ni un filtro
+  propio. `hanning` no admite `'periodic'`.
+- Los argumentos que deben ser enteros se rechazan si no lo son.

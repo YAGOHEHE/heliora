@@ -447,6 +447,14 @@ def _graficas():
         (r,) = orden("plot3([1 2 3], [1 2 3], [1 4 9]);")
         return comprobar(r["figuras"][0]["clase"] == "3d" and r["figuras"][0]["tipo"] == "linea3d", r["figuras"][0].keys())
 
+    def senal_sin_salidas_dibuja():
+        f, w, p, s = orden("freqz([1 1], [1 0.5]);", "clf; pwelch(sin(1:200), 50, 25, 64, 100);", "findpeaks([0 2 1 3 0]);",
+                           "spectrogram(sin(1:200), 32, 16, 32, 100, 'yaxis');")
+        ejes = f["figuras"][0].get("ejes", [])
+        espectro, picos, mapa = (r["figuras"][0] for r in (w, p, s))
+        return comprobar(len(ejes) == 2 and len(espectro["series"][0]["x"]) == 33 and [x["x"] for x in picos["series"]][1] == [2.0, 4.0]
+                         and mapa["tipo"] == "superficie", [f["figuras"][0].keys(), espectro["series"][0].keys(), picos["series"]])
+
     def la_consola_de_python_sigue_sin_id():
         espacio = Espacio()
         r = espacio.evaluar("plot([1, 2, 3])", "python")
@@ -471,7 +479,7 @@ def _graficas():
         linespec_y_propiedades, varios_trios_y_columnas, legend_pone_nombres, legend_con_celda_y_off, grid_on,
         titulos_y_etiquetas, xlim_ylim_fijan_limites, lectura_de_limites, axis_fija_limites, close_n_envia_cerrar,
         close_all, clf_vacia_los_ejes, ejes_logaritmicos, stem_con_nan_y_marcadores, stairs_con_escalones,
-        scatter_bar_histogram, surf_es_3d_con_id, plot3_es_3d, la_consola_de_python_sigue_sin_id,
+        scatter_bar_histogram, surf_es_3d_con_id, plot3_es_3d, senal_sin_salidas_dibuja, la_consola_de_python_sigue_sin_id,
         sin_estado_no_rompe, errores_de_argumentos_son_error_matlab)]
 
 
