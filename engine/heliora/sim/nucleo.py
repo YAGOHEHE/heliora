@@ -347,6 +347,7 @@ class Bloque:
     sumidero = False         # guarda señales (osciloscopio, exportar)
     color = ""
     puertos_dinamicos = None
+    entradas_opcionales = ()  # las que se pueden dejar sin conectar sin que la simulación avise
 
     def __init__(self, params=None, ident="", etiqueta="", espacio=None):
         self.id = ident

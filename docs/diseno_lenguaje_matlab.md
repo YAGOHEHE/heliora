@@ -325,3 +325,11 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
   del texto. Traducirlo en cada evaluación cuesta entre 10 y 25 veces más.
 - Los errores llevan el nombre del bloque y la línea. La ventana avisa al abrir un diagrama con código, igual
   que con «Función Python».
+
+### 11.3 Edición del lienzo (`src/bloques.rs`)
+- Ctrl+C, Ctrl+X y Ctrl+V usan el portapapeles del sistema con el JSON de los bloques elegidos y de las
+  conexiones entre ellos, así que sirven entre diagramas y entre ventanas. Lo pegado queda centrado en el
+  puntero. Si trae código y no se copió en esa misma ventana, se avisa como al abrir un diagrama.
+- Un doble clic en un hueco abre la paleta de Ctrl+K solo con bloques; el elegido va a ese punto.
+- Los puertos sin conectar se dibujan huecos. La simulación avisa de las entradas de señal sueltas, que valen
+  0, salvo las que el bloque declara en `entradas_opcionales`.

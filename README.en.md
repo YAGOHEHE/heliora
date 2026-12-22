@@ -35,7 +35,7 @@ Heliora brings the engineering work of a photovoltaic plant together in one wind
 
 | Area | What it does |
 |---|---|
-| **Simulation** | Block diagrams with 127 blocks (electrical, power electronics, photovoltaic, thermal, machines, storage, control), five solvers and linearisation. |
+| **Simulation** | Block diagrams with 128 blocks (electrical, power electronics, photovoltaic, thermal, machines, storage, control), five solvers and linearisation. |
 | **Computation** | Python console and scripts with a workspace, data import and 2D and 3D plots. |
 | **Analysis** | Power electronics, PV modules, statistics and machine learning through forms with exportable reports. |
 | **Operations** | SCADA data, plant KPIs, fault detection, reliability and maintenance planning. |

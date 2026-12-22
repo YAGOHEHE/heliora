@@ -189,6 +189,16 @@ pub fn bloques_con_codigo(s: &Sistema) -> usize {
     s.bloques.iter().map(|b| usize::from(matches!(b.tipo.as_str(), "funcion_python" | "funcion_matlab")) + b.sistema.as_ref().map_or(0, bloques_con_codigo)).sum()
 }
 
+/// Aviso de que `origen` trae `n` bloques con código.
+fn aviso_codigo(origen: &str, n: usize) -> Option<String> {
+    (n > 0).then(|| format!("{origen} contiene {n} bloque(s) «Función Python» o «Función MATLAB»: ejecutan código al simular. Simula solo si confías en su origen."))
+}
+
+/// Posición ajustada a la rejilla de 4 px.
+fn a_rejilla(q: Vec2) -> Vec2 {
+    (q / 4.0).round() * 4.0
+}
+
 fn valor_txt(v: Option<&Value>) -> String {
     match v {
         Some(Value::String(s)) => s.clone(),
@@ -206,6 +216,11 @@ fn valor_txt(v: Option<&Value>) -> String {
     }
 }
 
+/// Número de un bloque Entrada, Salida o Puerto dentro de su subsistema.
+fn numero_puerto(b: &BloqueD) -> i64 {
+    valor_txt(b.params.get("numero")).parse::<f64>().map(|x| x as i64).unwrap_or(1)
+}
+
 /// Nombres de los puertos de un bloque, según su tipo y parámetros.
 fn nombres_puertos(b: &BloqueD, cat: &HashMap<String, Ficha>) -> (Vec<String>, Vec<String>, Vec<String>, Vec<String>) {
     if b.tipo == "subsistema" {
@@ -215,7 +230,7 @@ fn nombres_puertos(b: &BloqueD, cat: &HashMap<String, Ficha>) -> (Vec<String>, V
         let mut e3 = vec![];
         if let Some(s) = &b.sistema {
             for i in &s.bloques {
-                let n: i64 = valor_txt(i.params.get("numero")).parse::<f64>().map(|x| x as i64).unwrap_or(1);
+                let n = numero_puerto(i);
                 match i.tipo.as_str() {
                     "entrada" => ent.push((n, format!("in{n}"))),
                     "salida" => sal.push((n, format!("out{n}"))),
@@ -241,7 +256,8 @@ fn nombres_puertos(b: &BloqueD, cat: &HashMap<String, Ficha>) -> (Vec<String>, V
         let txt = valor_txt(Some(val));
         let n = match modo.as_str() {
             "largo" => txt.chars().count(),
-            _ => txt.parse::<f64>().unwrap_or(1.0).max(0.0) as usize,
+            // Un número desorbitado en un archivo o en lo pegado agotaría la memoria
+            _ => txt.parse::<f64>().unwrap_or(1.0).clamp(0.0, 1000.0) as usize,
         };
         let nombres: Vec<String> = (1..=n).map(|i| format!("{prefijo}{i}")).collect();
         if modo == "valor_salidas" {
@@ -416,7 +432,7 @@ enum Pedido {
 
 enum Arrastre {
     Nada,
-    Mover(Vec<(usize, Vec2)>),
+    Mover(Vec<(String, Vec2)>),
     Hilo { bloque: String, puerto: String, clase: Clase, inicio: Pos2 },
     Seleccion(Pos2),
     Lienzo,
@@ -471,6 +487,10 @@ pub struct Editor {
     area_lienzo: Rect,
     /// Aviso al abrir un diagrama de un archivo con bloques que ejecutan código; se cierra con «Entendido»
     pub aviso_apertura: Option<String>,
+    /// Punto del diagrama donde irá el bloque que se elija en la paleta, tras un doble clic en el lienzo.
+    pub punto_insercion: Option<Vec2>,
+    /// Último texto que esta ventana puso en el portapapeles: al pegarlo no hace falta avisar de su origen.
+    copiado: String,
     pedido: Option<Pedido>,
     /// Pestaña del panel izquierdo: 0 librería, 1 esquema
     pestana_lib: usize,
@@ -594,6 +614,8 @@ impl Editor {
             procedencia: Value::Null,
             area_lienzo: Rect::from_min_size(Pos2::ZERO, Vec2::new(800.0, 500.0)),
             aviso_apertura: None,
+            punto_insercion: None,
+            copiado: String::new(),
             pedido: None,
             pestana_lib: 0,
             lib_plegada: false,
@@ -819,8 +841,7 @@ impl Editor {
             });
         }
         if matches!(tipo, "entrada" | "salida" | "puerto_e" | "puerto_e3") {
-            let kind = tipo.to_string();
-            let n = self.sistema().bloques.iter().filter(|b| b.tipo == kind).count() as i64 + 1;
+            let n = self.numero_libre(tipo);
             b.params.insert("numero".into(), json!(n));
             b.nombre = format!("{} {n}", b.nombre);
         }
@@ -850,30 +871,100 @@ impl Editor {
         self.sel.clear();
     }
 
-    fn duplicar(&mut self) {
-        if self.sel.is_empty() {
+    /// Números que ya usan los puertos del nivel actual que comparten nombre con los de `tipo`.
+    fn numeros(&self, tipo: &str) -> Vec<i64> {
+        let clase = |t: &str| t.trim_end_matches('3').to_string();
+        let s = nivel_ref(&self.diagrama.sistema, &self.ruta);
+        s.bloques.iter().filter(|b| clase(&b.tipo) == clase(tipo)).map(numero_puerto).collect()
+    }
+
+    /// Primer número que no repite el de ningún puerto: dos iguales se pisarían al simular.
+    fn numero_libre(&self, tipo: &str) -> i64 {
+        self.numeros(tipo).into_iter().max().unwrap_or(0) + 1
+    }
+
+    /// Desplazamiento, a partir del dado, con el que ninguna de las posiciones queda encima de un bloque.
+    fn sin_tapar(&self, posiciones: &[Vec2], mut desplazar: Vec2) -> Vec2 {
+        let s = nivel_ref(&self.diagrama.sistema, &self.ruta);
+        for _ in 0..1000 {
+            let tapa = |q: &Vec2| s.bloques.iter().any(|b| (*q + desplazar - Vec2::new(b.x, b.y)).abs().max_elem() < 30.0);
+            if !posiciones.iter().any(tapa) {
+                break;
+            }
+            desplazar += Vec2::splat(30.0);
+        }
+        desplazar
+    }
+
+    /// Bloques seleccionados y las conexiones entre ellos.
+    fn fragmento(&self) -> Sistema {
+        let s = nivel_ref(&self.diagrama.sistema, &self.ruta);
+        Sistema {
+            bloques: s.bloques.iter().filter(|b| self.sel.contains(&b.id)).cloned().collect(),
+            conexiones: s.conexiones.iter().filter(|c| self.sel.contains(&c.de.0) && self.sel.contains(&c.a.0)).cloned().collect(),
+        }
+    }
+
+    /// Añade un fragmento al nivel actual, desplazado y con identificadores nuevos, y lo deja seleccionado.
+    fn insertar(&mut self, f: Sistema, desplazar: Vec2) {
+        if f.bloques.is_empty() {
             return;
         }
         self.instantanea();
-        let sel = self.sel.clone();
-        let copias: Vec<BloqueD> = self.sistema().bloques.iter().filter(|b| sel.contains(&b.id)).cloned().collect();
+        let posiciones: Vec<Vec2> = f.bloques.iter().map(|b| Vec2::new(b.x, b.y)).collect();
+        let desplazar = self.sin_tapar(&posiciones, desplazar);
+        self.sel.clear();
+        self.sel_hilo = None;
         let mut mapa = HashMap::new();
-        let mut nuevas = vec![];
-        for mut b in copias {
+        for mut b in f.bloques {
             let nid = self.id_nuevo(&b.tipo);
-            mapa.insert(b.id.clone(), nid.clone());
-            b.id = nid;
-            b.x += 30.0;
-            b.y += 30.0;
-            nuevas.push(b);
+            mapa.insert(std::mem::replace(&mut b.id, nid.clone()), nid.clone());
+            b.x += desplazar.x;
+            b.y += desplazar.y;
+            let n = numero_puerto(&b);
+            if matches!(b.tipo.as_str(), "entrada" | "salida" | "puerto_e" | "puerto_e3") && self.numeros(&b.tipo).contains(&n) {
+                let libre = self.numero_libre(&b.tipo);
+                b.params.insert("numero".into(), json!(libre));
+                if let Some(base) = b.nombre.strip_suffix(&format!(" {n}")) {
+                    b.nombre = format!("{base} {libre}");
+                }
+            }
+            self.sel.insert(nid);
+            self.sistema().bloques.push(b);
         }
-        let conex: Vec<Conexion> = self.sistema().conexiones.iter().filter(|c| mapa.contains_key(&c.de.0) && mapa.contains_key(&c.a.0)).cloned().collect();
-        let s = self.sistema();
-        for c in conex {
-            s.conexiones.push(Conexion { de: (mapa[&c.de.0].clone(), c.de.1), a: (mapa[&c.a.0].clone(), c.a.1) });
+        for c in f.conexiones {
+            if let (Some(de), Some(a)) = (mapa.get(&c.de.0), mapa.get(&c.a.0)) {
+                self.sistema().conexiones.push(Conexion { de: (de.clone(), c.de.1), a: (a.clone(), c.a.1) });
+            }
         }
-        self.sel = nuevas.iter().map(|b| b.id.clone()).collect();
-        self.sistema().bloques.extend(nuevas);
+    }
+
+    fn duplicar(&mut self) {
+        self.insertar(self.fragmento(), Vec2::splat(30.0));
+    }
+
+    /// Texto de la selección para el portapapeles; `None` si no hay bloques seleccionados.
+    fn copiar(&mut self) -> Option<String> {
+        let f = self.fragmento();
+        if f.bloques.is_empty() {
+            return None;
+        }
+        self.copiado = serde_json::to_string(&f).ok()?;
+        Some(self.copiado.clone())
+    }
+
+    /// Pega los bloques del texto centrados en un punto del diagrama; un texto que no los contiene se ignora.
+    fn pegar(&mut self, texto: &str, centro: Vec2) {
+        let Ok(f) = serde_json::from_str::<Sistema>(texto) else { return };
+        // Fuera de este margen, los `f32` ya no distinguen posiciones de la rejilla
+        if f.bloques.iter().any(|b| b.x.abs().max(b.y.abs()) > 1e6) {
+            return;
+        }
+        let caja = f.bloques.iter().fold(Rect::NOTHING, |r, b| r.union(Rect::from_min_size(Pos2::new(b.x, b.y), Vec2::new(ANCHO, puertos_de(b, &self.fichas).1))));
+        if texto != self.copiado {
+            self.aviso_apertura = aviso_codigo("Lo que se ha pegado", bloques_con_codigo(&f)).or(self.aviso_apertura.take());
+        }
+        self.insertar(f, a_rejilla(centro - caja.center().to_vec2()));
     }
 
     /// Mete los bloques seleccionados en un subsistema nuevo y conserva sus conexiones.
@@ -1032,10 +1123,7 @@ impl Editor {
         self.cargar_valor(&v)?;
         self.archivo = Some(ruta.to_path_buf());
         self.guardado_json = json_canonico(&self.diagrama).unwrap_or_default();
-        let n = bloques_con_codigo(&self.diagrama.sistema);
-        if n > 0 {
-            self.aviso_apertura = Some(format!("Este diagrama contiene {n} bloque(s) «Función Python» o «Función MATLAB»: ejecutan código al simular. Ábrelo solo si confías en su origen."));
-        }
+        self.aviso_apertura = aviso_codigo("Este diagrama", bloques_con_codigo(&self.diagrama.sistema));
         Ok(())
     }
 
@@ -1102,11 +1190,16 @@ impl Editor {
         self.centrar = true;
     }
 
-    /// Añade un bloque en el centro de la vista actual (rejilla de 4 px).
+    /// Punto del diagrama que hay en una posición de la pantalla.
+    fn a_diagrama(&self, p: Pos2) -> Vec2 {
+        (p - self.area_lienzo.min - self.pan) / self.zoom
+    }
+
+    /// Añade un bloque en el punto del último doble clic o, si no lo hay, en el centro de la vista.
     pub fn agregar_al_centro(&mut self, tipo: &str) {
-        let a = self.area_lienzo;
-        let q = (a.center() - a.min - self.pan) / self.zoom - Vec2::new(ANCHO / 2.0, 32.0);
-        self.agregar(tipo, Vec2::new((q.x / 4.0).round() * 4.0, (q.y / 4.0).round() * 4.0));
+        let q = self.punto_insercion.take().unwrap_or(self.a_diagrama(self.area_lienzo.center()));
+        let q = a_rejilla(q - Vec2::new(ANCHO / 2.0, 32.0));
+        self.agregar(tipo, self.sin_tapar(&[Vec2::ZERO], q));
     }
 
     pub fn nuevo_diagrama(&mut self) {
@@ -1348,7 +1441,7 @@ impl Editor {
             });
         } else {
             ui.add(egui::Label::new(egui::RichText::new(
-                "Arrastra bloques desde la librería al lienzo. Une puertos tirando de uno a otro: triángulos para señales, cuadrados para conexiones eléctricas. Doble clic en un subsistema para entrar. Mueve el lienzo con el botón derecho o dos dedos.",
+                "Arrastra bloques desde la librería al lienzo. Un doble clic en un hueco los busca por nombre. Une puertos tirando de uno a otro: triángulos para señales, cuadrados para conexiones eléctricas; los que quedan sin conectar se ven huecos. Ctrl+C, Ctrl+X y Ctrl+V copian, cortan y pegan. Doble clic en un subsistema para entrar. Mueve el lienzo con el botón derecho o dos dedos.",
             ).size(13.0).color(pal.texto_2)).wrap());
         }
     }
@@ -2002,6 +2095,7 @@ impl Editor {
             })
             .collect();
         let ids: Vec<String> = s.bloques.iter().map(|b| b.id.clone()).collect();
+        let conectados: HashSet<&(String, String)> = s.conexiones.iter().flat_map(|c| [&c.de, &c.a]).collect();
         let pos_puerto = |bid: &str, pn: &str| -> Option<(Pos2, Clase, bool)> {
             let i = ids.iter().position(|b| b == bid)?;
             geom[i].1.iter().find(|(q, _)| q.nombre == pn).map(|(q, pp)| (*pp, q.clase, q.izq))
@@ -2095,21 +2189,24 @@ impl Editor {
                 }
             }
             for (q, pp) in pu {
-                let color_p = color_cable(q.clase);
+                // Un puerto sin conectar se dibuja hueco
+                let color = color_cable(q.clase);
+                let (color_p, borde_p) = if conectados.contains(&(b.id.clone(), q.nombre.clone())) { (color, Stroke::NONE) } else { (pal.nodo, Stroke::new(1.5 * z.clamp(0.6, 1.4), color)) };
                 let t = 5.0 * z;
                 match q.clase {
                     Clase::E => {
-                        p.rect_filled(Rect::from_center_size(*pp, Vec2::splat(t * 1.6)), 0.0, color_p);
+                        p.rect(Rect::from_center_size(*pp, Vec2::splat(t * 1.6)), 0.0, color_p, borde_p, egui::StrokeKind::Inside);
                     }
                     Clase::E3 => {
-                        p.rect_filled(Rect::from_center_size(*pp, Vec2::new(t * 1.6, t * 2.2)), 0.0, color_p);
-                        p.line_segment([*pp + Vec2::new(-t * 0.8, 0.0), *pp + Vec2::new(t * 0.8, 0.0)], Stroke::new(1.0_f32, pal.nodo));
+                        p.rect(Rect::from_center_size(*pp, Vec2::new(t * 1.6, t * 2.2)), 0.0, color_p, borde_p, egui::StrokeKind::Inside);
+                        let franja = if borde_p.is_empty() { pal.nodo } else { color };
+                        p.line_segment([*pp + Vec2::new(-t * 0.8, 0.0), *pp + Vec2::new(t * 0.8, 0.0)], Stroke::new(1.0_f32, franja));
                     }
                     Clase::Entrada => {
-                        p.add(Shape::convex_polygon(vec![*pp + Vec2::new(-t * 0.5, -t), *pp + Vec2::new(t, 0.0), *pp + Vec2::new(-t * 0.5, t)], color_p, Stroke::NONE));
+                        p.add(Shape::convex_polygon(vec![*pp + Vec2::new(-t * 0.5, -t), *pp + Vec2::new(t, 0.0), *pp + Vec2::new(-t * 0.5, t)], color_p, borde_p));
                     }
                     Clase::Salida => {
-                        p.add(Shape::convex_polygon(vec![*pp + Vec2::new(-t, -t), *pp + Vec2::new(t * 0.5, 0.0), *pp + Vec2::new(-t, t)], color_p, Stroke::NONE));
+                        p.add(Shape::convex_polygon(vec![*pp + Vec2::new(-t, -t), *pp + Vec2::new(t * 0.5, 0.0), *pp + Vec2::new(-t, t)], color_p, borde_p));
                     }
                 }
                 if z > 0.4 {
@@ -2155,7 +2252,7 @@ impl Editor {
         let shift = ui.input(|i| i.modifiers.shift);
         let boton_sec = ui.input(|i| i.pointer.secondary_down() || i.pointer.middle_down());
         let mut accion_hilo: Option<Conexion> = None;
-        let mut mover: Vec<(usize, Pos2)> = vec![];
+        let mut mover: Vec<(String, Vec2)> = vec![];
         let mut entrar: Option<String> = None;
         if resp.double_clicked() {
             if let Some(pp) = resp.interact_pointer_pos() {
@@ -2163,6 +2260,8 @@ impl Editor {
                     if s.bloques[i].tipo == "subsistema" {
                         entrar = Some(s.bloques[i].id.clone());
                     }
+                } else if hilo_cercano.is_none() && !fichas.is_empty() {
+                    self.punto_insercion = Some((pp - area.min - self.pan) / z);
                 }
             }
         }
@@ -2181,7 +2280,7 @@ impl Editor {
                         self.sel.insert(id);
                     }
                     let actual = (pp.to_vec2() - area.min.to_vec2() - self.pan) / z;
-                    let m: Vec<(usize, Vec2)> = s.bloques.iter().enumerate().filter(|(_, b)| self.sel.contains(&b.id)).map(|(j, b)| (j, Vec2::new(b.x, b.y) - actual)).collect();
+                    let m: Vec<(String, Vec2)> = s.bloques.iter().filter(|b| self.sel.contains(&b.id)).map(|b| (b.id.clone(), Vec2::new(b.x, b.y) - actual)).collect();
                     self.arrastre = Arrastre::Mover(m);
                     self.sel_hilo = None;
                 } else {
@@ -2217,10 +2316,7 @@ impl Editor {
             Arrastre::Mover(m) if resp.dragged() => {
                 if let Some(pp) = resp.interact_pointer_pos() {
                     let actual = (pp.to_vec2() - area.min.to_vec2() - self.pan) / z;
-                    for (j, off) in m {
-                        let q = actual + *off;
-                        mover.push((*j, Pos2::new((q.x / 4.0).round() * 4.0, (q.y / 4.0).round() * 4.0)));
-                    }
+                    mover = m.iter().map(|(id, off)| (id.clone(), a_rejilla(actual + *off))).collect();
                 }
             }
             Arrastre::Lienzo if resp.dragged() => pan_d = resp.drag_delta(),
@@ -2249,7 +2345,7 @@ impl Editor {
             if let Arrastre::Hilo { bloque, puerto, clase, .. } = &self.arrastre {
                 if let Some(pp) = resp.interact_pointer_pos().or(puntero) {
                     if let Some((bb, pb, cl2)) = puerto_en(pp) {
-                        if !(bb == *bloque && pb == *puerto) {
+                        if ids.contains(bloque) && !(bb == *bloque && pb == *puerto) {
                             let c = match (*clase, cl2) {
                                 (Clase::Salida, Clase::Entrada) => Some(Conexion { de: (bloque.clone(), puerto.clone()), a: (bb, pb) }),
                                 (Clase::Entrada, Clase::Salida) => Some(Conexion { de: (bb, pb), a: (bloque.clone(), puerto.clone()) }),
@@ -2267,9 +2363,11 @@ impl Editor {
         let destino = accion_hilo.as_ref().and_then(|con| {
             ids.iter().position(|b| *b == con.a.0).and_then(|i| geom[i].1.iter().find(|(q, _)| q.nombre == con.a.1).map(|(q, _)| q.clase))
         });
-        for (j, q) in mover {
-            s.bloques[j].x = q.x;
-            s.bloques[j].y = q.y;
+        // Un bloque borrado o deshecho a mitad del arrastre ya no está
+        for (id, q) in mover {
+            if let Some(b) = s.bloques.iter_mut().find(|b| b.id == id) {
+                (b.x, b.y) = (q.x, q.y);
+            }
         }
         if let Some(con) = accion_hilo {
             // Una entrada de señal solo admite una fuente: el hilo nuevo reemplaza al anterior
@@ -2312,8 +2410,7 @@ impl Editor {
             if ui.input(|i| i.pointer.any_released()) {
                 if let Some(pp) = puntero {
                     if area.contains(pp) {
-                        let q = (pp.to_vec2() - area.min.to_vec2() - self.pan) / self.zoom - Vec2::new(ANCHO / 2.0, 23.0);
-                        self.agregar(&tipo, Vec2::new((q.x / 4.0).round() * 4.0, (q.y / 4.0).round() * 4.0));
+                        self.agregar(&tipo, a_rejilla(self.a_diagrama(pp) - Vec2::new(ANCHO / 2.0, 23.0)));
                     }
                 }
                 self.nuevo = None;
@@ -2345,10 +2442,30 @@ impl Editor {
             if gru {
                 self.agrupar();
             }
+            // Con texto de una etiqueta seleccionado, Ctrl+C y Ctrl+X son de ese texto: egui lo copia al final del cuadro
+            let texto_elegido = ui.ctx().plugin::<egui::text_selection::LabelSelectionState>().lock().has_selection();
+            for ev in ui.input(|i| i.events.clone()) {
+                match ev {
+                    egui::Event::Copy | egui::Event::Cut if texto_elegido => {}
+                    egui::Event::Copy | egui::Event::Cut => {
+                        if let Some(t) = self.copiar() {
+                            ui.ctx().copy_text(t);
+                            if ev == egui::Event::Cut {
+                                self.borrar_seleccion();
+                            }
+                        }
+                    }
+                    egui::Event::Paste(t) => {
+                        let donde = puntero.filter(|q| area.contains(*q)).unwrap_or(area.center());
+                        self.pegar(&t, self.a_diagrama(donde));
+                    }
+                    _ => {}
+                }
+            }
         }
         // Texto de ayuda con el lienzo vacío
         if vacio {
-            p.text(area.center(), Align2::CENTER_CENTER, "Arrastra bloques desde la librería o abre un ejemplo", FontId::proportional(16.0), tema::p().texto_2);
+            p.text(area.center(), Align2::CENTER_CENTER, "Arrastra bloques desde la librería, haz doble clic para buscarlos o abre un ejemplo", FontId::proportional(16.0), tema::p().texto_2);
         } else {
             self.minimapa(ui, area);
         }
@@ -2564,6 +2681,165 @@ mod pruebas {
         e.abrir_de(&sin).unwrap();
         assert!(e.aviso_apertura.is_none());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Editor con a → b → c, de tipos sin ficha en el catálogo, y las posiciones dadas.
+    fn editor_en_serie() -> Editor {
+        let mut e = Editor::nuevo();
+        e.diagrama.sistema = serde_json::from_value(json!({
+            "bloques": [{"id": "a", "tipo": "t", "x": 0.0, "y": 0.0}, {"id": "b", "tipo": "t", "x": 200.0, "y": 0.0}, {"id": "c", "tipo": "funcion_python", "x": 400.0, "y": 0.0}],
+            "conexiones": [{"de": ["a", "y"], "a": ["b", "u"]}, {"de": ["b", "y"], "a": ["c", "u"]}],
+        })).unwrap();
+        e
+    }
+
+    fn elegir(e: &mut Editor, ids: &[&str]) {
+        e.sel = ids.iter().map(|s| s.to_string()).collect();
+    }
+
+    #[test]
+    fn pegar_conserva_las_conexiones_internas_y_no_tapa_otros_bloques() {
+        let mut e = editor_en_serie();
+        elegir(&mut e, &["a", "b"]);
+        let t = e.copiar().unwrap();
+        e.pegar(&t, Vec2::new(500.0, 500.0));
+        let s = &e.diagrama.sistema;
+        assert_eq!((s.bloques.len(), s.conexiones.len()), (5, 3));
+        // El hilo nuevo une las dos copias; el que iba de «b» a «c» no se copia
+        let c = &s.conexiones[2];
+        assert_eq!((&c.de.0, &c.a.0), (&s.bloques[3].id, &s.bloques[4].id));
+        assert!(!["a", "b", "c"].contains(&s.bloques[3].id.as_str()));
+        assert_eq!(s.bloques[4].x - s.bloques[3].x, 200.0);
+        assert!((s.bloques[3].x + (200.0 + ANCHO) / 2.0 - 500.0).abs() <= 2.0);
+        assert_eq!(e.sel, s.bloques[3..].iter().map(|b| b.id.clone()).collect());
+        e.pegar(&t, Vec2::new(500.0, 500.0));
+        let s = &e.diagrama.sistema;
+        assert_eq!(s.bloques[5].x - s.bloques[3].x, 30.0);
+        e.deshacer_ya();
+        assert_eq!(e.diagrama.sistema.bloques.len(), 5);
+        // Un texto cualquiera del portapapeles no cambia el diagrama ni gasta un paso de deshacer
+        let pasos = e.deshacer.len();
+        for t in ["hola", "{}", "[1, 2]", "3"] {
+            e.pegar(t, Vec2::ZERO);
+        }
+        assert_eq!((e.diagrama.sistema.bloques.len(), e.deshacer.len()), (5, pasos));
+        elegir(&mut e, &[]);
+        assert!(e.copiar().is_none());
+    }
+
+    #[test]
+    fn pegar_codigo_de_otro_origen_avisa_y_el_propio_no() {
+        let mut e = editor_en_serie();
+        elegir(&mut e, &["c"]);
+        let t = e.copiar().unwrap();
+        e.pegar(&t, Vec2::ZERO);
+        assert!(e.aviso_apertura.is_none());
+        let mut otra = Editor::nuevo();
+        otra.pegar(&t, Vec2::ZERO);
+        assert!(otra.aviso_apertura.is_some_and(|a| a.contains("pegado") && a.contains("1 bloque(s)")));
+    }
+
+    #[test]
+    fn pegar_puertos_les_da_un_numero_libre() {
+        let mut e = Editor::nuevo();
+        e.agregar("entrada", Vec2::ZERO);
+        let t = e.copiar().unwrap();
+        e.pegar(&t, Vec2::ZERO);
+        e.agregar("puerto_e", Vec2::ZERO);
+        e.agregar("puerto_e3", Vec2::ZERO);
+        e.duplicar();
+        let n: Vec<i64> = e.diagrama.sistema.bloques.iter().map(numero_puerto).collect();
+        // Los dos tipos de puerto eléctrico comparten los nombres e1, e2…
+        assert_eq!(n, [1, 2, 1, 2, 3]);
+        assert!(e.diagrama.sistema.bloques[1].nombre.ends_with(" 2"));
+    }
+
+    #[test]
+    fn pegar_valores_desorbitados_no_bloquea_la_ventana() {
+        let mut e = editor_en_serie();
+        e.fijar_catalogo(&json!([{"tipo": "s", "nombre": "S", "categoria": "C", "puertos": {}, "puertos_dinamicos": {"param": "n", "modo": "valor", "prefijo": "u"}}]));
+        e.pegar(r#"{"bloques": [{"id": "z", "tipo": "t", "x": 1e30, "y": 1e30}]}"#, Vec2::ZERO);
+        assert_eq!(e.diagrama.sistema.bloques.len(), 3);
+        e.pegar(r#"{"bloques": [{"id": "z", "tipo": "s", "params": {"n": 1e18}}]}"#, Vec2::ZERO);
+        assert_eq!(e.diagrama.sistema.bloques.len(), 4);
+        assert!(puertos_de(&e.diagrama.sistema.bloques[3], &e.fichas).0.len() == 1000);
+    }
+
+    #[test]
+    fn dos_altas_seguidas_no_se_tapan() {
+        let mut e = Editor::nuevo();
+        e.agregar_al_centro("t");
+        e.agregar_al_centro("t");
+        let b = &e.diagrama.sistema.bloques;
+        assert_eq!((b[1].x - b[0].x, b[1].y - b[0].y), (30.0, 30.0));
+    }
+
+    /// Cortar, borrar o deshacer sin soltar el ratón no debe mover otro bloque ni cerrar la ventana.
+    #[test]
+    fn cortar_a_mitad_de_un_arrastre_solo_quita_el_bloque() {
+        let ctx = egui::Context::default();
+        tema::aplicar(&ctx, tema::Modo::Claro);
+        let mut e = editor_en_serie();
+        cuadros(&mut e, &ctx, vec![vec![]]);
+        let desde = e.area_lienzo.min + e.pan + Vec2::new(ANCHO / 2.0, 20.0);
+        let mover = |d: f32| egui::Event::PointerMoved(desde + Vec2::splat(d));
+        let pulsar = egui::Event::PointerButton { pos: desde, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() };
+        cuadros(&mut e, &ctx, vec![vec![mover(0.0)], vec![pulsar], vec![mover(40.0)], vec![mover(60.0)]]);
+        assert_eq!(e.diagrama.sistema.bloques[0].x, 20.0);
+        cuadros(&mut e, &ctx, vec![vec![egui::Event::Cut], vec![mover(120.0)], vec![mover(160.0)]]);
+        let x: Vec<(String, f32)> = e.diagrama.sistema.bloques.iter().map(|b| (b.id.clone(), b.x)).collect();
+        assert_eq!(x, [("b".to_string(), 200.0), ("c".to_string(), 400.0)]);
+    }
+
+    /// Dibuja el lienzo una vez por cada grupo de eventos y devuelve lo último que se copió.
+    fn cuadros(e: &mut Editor, ctx: &egui::Context, grupos: Vec<Vec<egui::Event>>) -> Option<String> {
+        let mut copiado = None;
+        for events in grupos {
+            let entrada = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 700.0))), events, ..Default::default() };
+            let r = ctx.run(entrada, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| e.lienzo(ui));
+            });
+            for c in r.platform_output.commands {
+                if let egui::OutputCommand::CopyText(t) = c {
+                    copiado = Some(t);
+                }
+            }
+        }
+        copiado
+    }
+
+    fn doble_clic(pos: Pos2) -> Vec<Vec<egui::Event>> {
+        let boton = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+        vec![vec![egui::Event::PointerMoved(pos)], vec![boton(true)], vec![boton(false)], vec![boton(true)], vec![boton(false)]]
+    }
+
+    #[test]
+    fn el_lienzo_atiende_el_doble_clic_y_el_portapapeles() {
+        let ctx = egui::Context::default();
+        tema::aplicar(&ctx, tema::Modo::Claro);
+        let mut e = editor_en_serie();
+        e.fijar_catalogo(&json!([{"tipo": "t", "nombre": "T", "categoria": "C", "puertos": {"entradas": ["u"], "salidas": ["y"]}}]));
+        cuadros(&mut e, &ctx, vec![vec![]]);
+        // Sobre un bloque, el doble clic no busca; en un hueco, el bloque elegido va a ese punto
+        let en_pantalla = |e: &Editor, q: Vec2| e.area_lienzo.min + e.pan + q * e.zoom;
+        let bloque = en_pantalla(&e, Vec2::new(ANCHO / 2.0, 20.0));
+        cuadros(&mut e, &ctx, doble_clic(bloque));
+        assert!(e.punto_insercion.is_none());
+        let hueco = en_pantalla(&e, Vec2::new(300.0, 300.0));
+        // Un segundo de cuadros vacíos: pasado el plazo de los clics múltiples, se vuelve a contar desde uno
+        cuadros(&mut e, &ctx, vec![vec![]; 60]);
+        cuadros(&mut e, &ctx, doble_clic(hueco));
+        assert!((e.punto_insercion.expect("punto") - Vec2::new(300.0, 300.0)).length() < 1.0);
+        e.agregar_al_centro("t");
+        let b = e.diagrama.sistema.bloques.last().unwrap();
+        assert!((b.x + ANCHO / 2.0 - 300.0).abs() <= 2.0 && (b.y + 32.0 - 300.0).abs() <= 2.0, "{} {}", b.x, b.y);
+        assert!(e.punto_insercion.is_none());
+        elegir(&mut e, &["a", "b"]);
+        let t = cuadros(&mut e, &ctx, vec![vec![egui::Event::Copy]]).expect("texto copiado");
+        cuadros(&mut e, &ctx, vec![vec![egui::Event::Paste(t)]]);
+        assert_eq!(e.diagrama.sistema.bloques.len(), 6);
+        assert!(cuadros(&mut e, &ctx, vec![vec![egui::Event::Cut]]).is_some());
+        assert_eq!(e.diagrama.sistema.bloques.len(), 4);
     }
 
     #[test]

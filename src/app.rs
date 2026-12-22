@@ -678,6 +678,12 @@ impl App {
 
     /// Entradas de la paleta: comandos, bloques del catálogo, ejemplos y variables.
     fn entradas_paleta(&self) -> Vec<comandos::Entrada> {
+        // Tras un doble clic en el lienzo solo se elige el bloque que va en ese punto
+        if self.editor.punto_insercion.is_some() {
+            let mut v = self.editor.entradas_paleta();
+            v.retain(|e| matches!(e.accion, comandos::Accion::Bloque(_)));
+            return v;
+        }
         let mut v = comandos::comandos_fijos();
         v.extend(self.editor.entradas_paleta());
         for x in &self.compartido.variables {
@@ -2171,10 +2177,16 @@ impl eframe::App for App {
                 Modulo::Referencia => self.pagina_referencia(ui),
             }
         });
+        if self.editor.punto_insercion.is_some() && !self.paleta.abierta {
+            self.paleta.abrir();
+        }
         if self.paleta.abierta {
             let entradas = self.entradas_paleta();
             if let Some(a) = self.paleta.mostrar(ctx, &entradas) {
                 self.ejecutar_comando(ctx, a);
+            }
+            if !self.paleta.abierta {
+                self.editor.punto_insercion = None;
             }
         }
     }
