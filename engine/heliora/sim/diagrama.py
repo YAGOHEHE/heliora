@@ -588,7 +588,9 @@ def simular(diagrama, espacio=None, cancelar=None, config=None, informe=None):
             trazas = []
             for j in range(n):
                 col = [v[j] for v in b.vs]
-                trazas.append(np.asarray(col, dtype=float) if col else np.zeros(0))
+                traza = np.asarray(col, dtype=float) if col else np.zeros(0)
+                # Una señal matricial (una columna de MATLAB, por ejemplo) se registra como varias señales
+                trazas.append(traza.reshape(len(col), -1) if traza.ndim > 2 else traza)
             if isinstance(b, AEspacio):
                 exportados[str(b.p["variable"])] = {"t": t, "y": trazas[0]}
             res["senales"].append({"bloque": b.id, "etiqueta": b.etiqueta, "t": t, "trazas": trazas,

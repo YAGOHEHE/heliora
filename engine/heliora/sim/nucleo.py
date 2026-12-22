@@ -325,6 +325,10 @@ def evaluar_numero(valor, espacio=None, unidad="", vacio=None):
     r = evaluar_expresion(texto, espacio_de_expresion(espacio))
     if isinstance(r, (list, tuple)):
         return np.asarray(r, dtype=float)
+    if isinstance(r, np.ndarray):
+        # Los vectores de MATLAB son matrices 1×N y los bloques esperan vectores. La copia evita que un bloque
+        # modifique la variable del espacio de trabajo.
+        return np.array(r[0] if r.ndim == 2 and r.shape[0] == 1 else r)
     return r
 
 
