@@ -11,6 +11,7 @@ from heliora.matlab.biblioteca import (  # noqa: F401 - la importación registra
     numerica,
     numeros,
     polinomios,
+    simulacion,
     sistema,
     texto,
 )

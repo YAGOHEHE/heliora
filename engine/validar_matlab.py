@@ -9,6 +9,7 @@ Bloques que evalúa:
     frontera  Valores escritos en el espacio de trabajo desde Python y canonicidad de lo que escribe MATLAB.
     memoria   Ninguna función de la biblioteca devuelve memoria compartida con sus argumentos.
     graficas  JSON de las figuras que produce el intérprete a través de `Espacio` (protocolo del §9.2 del diseño).
+    simulacion  `sim` frente al motor de simulación: señales, variables, parámetros y errores.
 """
 from __future__ import annotations
 
@@ -798,6 +799,140 @@ def evaluar_escritorio(detalle):
     return _correr("Escritorio", _escritorio(), detalle)
 
 
+def _simulacion():
+    """Devuelve las comprobaciones de `sim` como pares (nombre, función que devuelve None o el fallo)."""
+    from heliora.sim.diagrama import bloque, diagrama, hilo, simular
+
+    ejemplos = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ejemplos")
+    # y = k·t, de modo que el valor final descubre la ganancia y el tiempo final empleados.
+    rampa = diagrama("rampa", [bloque("r", "reloj"), bloque("g", "ganancia", k="Kp"),
+                               bloque("o", "osciloscopio", nombre="Señal de salida", n=1)],
+                     [hilo("r.t", "g.u"), hilo("g.y", "o.u1")], metodo="rk4", paso=0.1, t_fin=2.0)
+
+    def orden(codigo, **archivos):
+        """Ejecuta una orden en un `Espacio` cuya carpeta contiene `archivos`; devuelve la respuesta y el espacio."""
+        with tempfile.TemporaryDirectory() as carpeta:
+            for nombre, contenido in archivos.items():
+                nombre = nombre if nombre.endswith("_m") else nombre + "_json"
+                ruta = os.path.join(carpeta, ".".join(nombre.rsplit("_", 1)))
+                with open(ruta, "w", encoding="utf-8") as f:
+                    f.write(contenido if isinstance(contenido, str) else json.dumps(contenido))
+            espacio = Espacio()
+            espacio.evaluar(f"cd('{carpeta}')", "matlab")
+            return espacio.evaluar(codigo, "matlab"), espacio.ns
+
+    def coincide_con_el_motor():
+        with open(os.path.join(ejemplos, "arranque_induccion.json"), encoding="utf-8") as f:
+            modelo = json.load(f)
+        # Dos osciloscopios con muestreo distinto, uno de ellos con una señal trifásica.
+        esperado = simular(modelo, {}, config={"t_fin": 0.05})["senales"]
+        r, ns = orden("s = sim('m', 'StopTime', 0.05);", m=modelo)
+        if r["error"]:
+            return r["error"]
+        for señal, campo in zip(esperado, ns["s"].values()):
+            if not (np.array_equal(campo["Time"][:, 0], señal["t"]) and np.array_equal(campo["Data"], np.column_stack(señal["trazas"]))):
+                return f"«{señal['etiqueta']}» difiere: {campo['Data'].shape}"
+        filas = [c["Time"].shape[0] for c in ns["s"].values()]
+        return None if len(esperado) == 2 and filas[0] != filas[1] else f"el ejemplo ya no cubre dos muestreos: {filas}"
+
+    def usa_las_variables_del_espacio():
+        r, ns = orden("Kp = 3; s = sim('m'); y = s.Senal_de_salida.Data(end); t = s.Senal_de_salida.Time(end);", m=rampa)
+        return None if not r["error"] and np.allclose([ns["y"], ns["t"]], [6.0, 2.0]) else f"{r['error']} {ns.get('y')}"
+
+    def desde_una_funcion_usa_el_espacio_base():
+        r, ns = orden("Kp = 3; y = f_sim();", m=rampa,
+                      f_sim_m="function y = f_sim()\nKp = 100;\ns = sim('m');\ny = s.Senal_de_salida.Data(end);\nend\n")
+        return None if not r["error"] and np.isclose(ns["y"], 6.0) else f"{r['error']} {ns.get('y')}"
+
+    def parametros_por_nombre():
+        r, ns = orden("Kp = 1; a = sim('m.json', 'stoptime', 1); b = sim('m', 'StartTime', '1', 'StopTime', '3');", m=rampa)
+        if r["error"]:
+            return r["error"]
+        tiempos = [ns[n]["Senal_de_salida"]["Time"][[0, -1], 0].tolist() for n in "ab"]
+        return None if np.allclose(tiempos, [[0.0, 1.0], [1.0, 3.0]]) else f"{tiempos}"
+
+    def nombres_de_campo():
+        osc = [bloque(f"o{k}", "osciloscopio", nombre=n, n=1) for k, n in enumerate(["Par", "Par", "2ª fase", "", "end"])]
+        exportar = [bloque(f"e{k}", "a_espacio", variable="par") for k in range(2)]
+        modelo = diagrama("n", [bloque("c", "constante", c=1), *osc, *exportar],
+                          [hilo("c.y", f"o{k}.u1") for k in range(5)] + [hilo("c.y", f"e{k}.u") for k in range(2)], t_fin=1.0)
+        r, ns = orden("s = sim('m');", m=modelo)
+        if r["error"]:
+            return r["error"]
+        ok = sorted(ns["s"]) == sorted(["Par", "Par_2", "x2a_fase", "Osciloscopio", "xend", "par", "par_2"])
+        return None if ok and "par" not in ns else f"{list(ns['s'])}"
+
+    def errores_claros():
+        roto = diagrama("x", [bloque("z", "no_existe")], [])
+        variable = {**rampa, "solver": {"metodo": "dopri", "t_fin": 2.0}}
+        casos = [("sim('nada')", "Unable to find model"), ("sim('texto')", "not a valid JSON"), ("sim('proyecto')", "not a block diagram"),
+                 ("sim('m', 'Inventado', 1)", "not supported"), ("sim('m', 'StopTime')", "name-value"),
+                 ("sim('m', 'StopTime', [1 2])", "real scalar"), ("sim('roto')", "no_existe"), ("sim('m')", "Kp"), ("sim(3)", "character"),
+                 ("sim('m', 'StopTime', '')", "invalid value"), ("sim('m', 'FixedStep', 0)", "must be positive"),
+                 ("sim('m', 'RelTol', 1e-6)", "no effect"), ("sim('variable', 'FixedStep', 1e-3)", "no effect")]
+        malos = []
+        for codigo, fragmento in casos:
+            r, _ = orden(f"x = 1;\ns = {codigo};", m=rampa, texto="no es json", proyecto={"formato": "heliora-proyecto/1"}, roto=roto,
+                         variable=variable)
+            if fragmento not in (r["error"] or "") or "línea 2" not in r["error"]:
+                malos.append((codigo, r["error"]))
+        r, ns = orden("try\n  sim('roto');\ncatch e\n  c = e.identifier;\nend", roto=roto)
+        return None if not malos and ns.get("c") == "simulacion" else f"{malos} {ns.get('c')}"
+
+    def cada_parametro_llega_al_solver():
+        filtro = [bloque("e", "escalon", t0=0.0), bloque("h", "funcion_transferencia"), bloque("o", "osciloscopio", nombre="o", n=1)]
+        hilos = [hilo("e.y", "h.u"), hilo("h.y", "o.u1")]
+        for metodo, nombre, clave, valor in (("rk4", "FixedStep", "paso", 0.05), ("dopri", "MaxStep", "paso_max", 0.01),
+                                             ("dopri", "RelTol", "rtol", 1e-9), ("dopri", "AbsTol", "atol", 1e-12)):
+            modelo = diagrama("p", filtro, hilos, metodo=metodo, paso=0.1, t_fin=1.0, rtol=1e-8 if clave == "atol" else 1e-3)
+            esperado, base = (simular(modelo, {}, config=c)["senales"][0]["trazas"][0] for c in ({clave: valor}, {}))
+            r, ns = orden(f"s = sim('m', '{nombre}', {valor});", m=modelo)
+            if r["error"] or np.array_equal(esperado, base) or not np.array_equal(ns["s"]["o"]["Data"][:, 0], esperado):
+                return f"{nombre}: {r['error'] or 'no cambia el resultado como en el motor'}"
+        return None
+
+    def vectores_de_matlab():
+        bloques = [bloque("c", "constante", c="v"), bloque("k", "constante", c="col"), bloque("e", "escalon", t0=0.0),
+                   bloque("h", "funcion_transferencia", num="1", den="den"), bloque("f", "funcion_python", n=1, codigo="u[0] *= 2; y = u[0]"),
+                   bloque("o", "osciloscopio", nombre="o", n=3), bloque("w", "osciloscopio", nombre="w", n=1)]
+        modelo = diagrama("v", bloques, [hilo("c.y", "o.u1"), hilo("k.y", "o.u2"), hilo("e.y", "h.u"), hilo("h.y", "o.u3"),
+                                         hilo("c.y", "f.u1"), hilo("f.y", "w.u1")], metodo="rk4", paso=0.5, t_fin=1.0)
+        r, ns = orden("v = [1 2 3]; col = [4; 5]; den = [1 2 1]; s = sim('m');", m=modelo)
+        if r["error"]:
+            return r["error"]
+        ok = ns["s"]["o"]["Data"].shape == (3, 6) and ns["s"]["o"]["Data"][0, 3:5].tolist() == [4.0, 5.0]
+        return None if ok and ns["v"].tolist() == [[1.0, 2.0, 3.0]] else f"{ns['s']['o']['Data']} v={ns['v']}"
+
+    def la_ventana_simula_con_vectores_de_matlab():
+        from heliora.servidor import Motor
+
+        motor = Motor()
+        motor.evaluar("v = [1 2 3];", "matlab")
+        modelo = diagrama("v", [bloque("c", "constante", c="v"), bloque("o", "osciloscopio", n=1)], [hilo("c.y", "o.u1")], t_fin=1.0)
+        trazas = motor.simular(modelo)["figuras"][0]["trazas"]
+        return None if [t["y"][-1] for t in trazas] == [1.0, 2.0, 3.0] else f"{trazas}"
+
+    def una_muestra_da_escalares_y_los_avisos_son_warning():
+        r, ns = orden("Kp = 1; s = sim('m', 'StopTime', '0'); r = sim('m', 'StopTime', s.Senal_de_salida.Time + 1);", m=rampa)
+        if r["error"] or type(ns["s"]["Senal_de_salida"]["Time"]) is not float or type(ns["s"]["Senal_de_salida"]["Data"]) is not float:
+            return f"{r['error']} {ns.get('s')}"
+        # u = 1 - u es un lazo algebraico, del que el motor avisa.
+        lazo = diagrama("l", [bloque("c", "constante", c=1), bloque("s", "suma", signos="+-"), bloque("o", "osciloscopio", n=1)],
+                        [hilo("c.y", "s.u1"), hilo("s.y", "s.u2"), hilo("s.y", "o.u1")], t_fin=1.0)
+        r, _ = orden("s = sim('m');", m=lazo)
+        return None if not r["error"] and "Warning: Lazo algebraico" in r["salida"] else f"{r['error']} {r['salida']!r}"
+
+    return [(f.__name__, f) for f in (
+        cada_parametro_llega_al_solver, vectores_de_matlab, la_ventana_simula_con_vectores_de_matlab,
+        una_muestra_da_escalares_y_los_avisos_son_warning, coincide_con_el_motor, usa_las_variables_del_espacio, desde_una_funcion_usa_el_espacio_base, parametros_por_nombre,
+        nombres_de_campo, errores_claros)]
+
+
+def evaluar_simulacion(detalle):
+    """Ejecuta las comprobaciones de `sim`. Devuelve (pasan, total)."""
+    return _correr("Simulacion", _simulacion(), detalle)
+
+
 # Valor de partida y formas de llamar a cada función de la biblioteca en la comprobación de memoria.
 _ARGUMENTOS = {
     "matriz": "[1 2; 3 4]", "fila": "[3 1 2]", "celda": "{1, [1 2], 'a'}", "estructura": "struct('a', [1 2], 'b', 3)",
@@ -924,7 +1059,7 @@ def main():
     bien, total, _ = evaluar_corpus(args.grupo, args.detalle)
     completo = bien == total
     if args.grupo is None:
-        for evaluar in (evaluar_frontera, evaluar_memoria, evaluar_graficas, evaluar_escritorio):
+        for evaluar in (evaluar_frontera, evaluar_memoria, evaluar_graficas, evaluar_escritorio, evaluar_simulacion):
             bien, total = evaluar(args.detalle)
             completo = completo and bien == total
     if args.rendimiento:

@@ -290,3 +290,23 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
   editor de variables). En la consola, Tab completa tras un nombre o un punto y, si no, sangra.
 - `src/editor_variables.rs`: ventana con la rejilla de `ver_variable`; edición en sitio de las celdas si
   `editable`, que envía `asignar_elemento`; doble clic en un elemento de una celda o estructura abre su ruta.
+
+## 11. Fase 4: bloques
+
+### 11.1 `sim` (`biblioteca/simulacion.py`)
+- `out = sim('modelo', nombre, valor, ...)` simula `modelo.json` de la carpeta de trabajo (también admite una
+  ruta). Lee el archivo guardado, no los cambios pendientes del editor de bloques.
+- Los parámetros del diagrama se evalúan con el espacio de trabajo base, aunque `sim` se llame desde una
+  función, como en Simulink. `sim` no escribe variables en el espacio.
+- Parámetros: `StartTime`, `StopTime`, `FixedStep`, `MaxStep`, `RelTol` y `AbsTol`, sin distinguir mayúsculas,
+  con valor numérico o de texto. Sustituyen los guardados en el diagrama solo en esa ejecución. Uno que el
+  solver del diagrama no usa (`FixedStep` con paso variable; `MaxStep`, `RelTol` y `AbsTol` con paso fijo) es
+  un error, no se ignora.
+- Un vector fila de MATLAB (matriz 1×N) llega a los parámetros de los bloques como vector, y una señal
+  matricial se registra como varias señales. Lo aplica el motor, de modo que vale también para la ventana.
+- `out` tiene un campo por osciloscopio (su nombre) y por «Exportar a espacio» (su variable), con `Time`
+  (N×1) y `Data` (N×señales). No hay `tout` común: cada bloque puede guardar una de cada varias muestras.
+- Los nombres pasan a ASCII («Señal de salida» → `Senal_de_salida`), con prefijo `x` si no empiezan por letra
+  o son una palabra clave, y sufijo `_2`, `_3`… si se repiten.
+- Los avisos de la simulación salen como `warning` (`Heliora:sim`) y sus errores con el identificador
+  `simulacion`, situados en la línea de la llamada.

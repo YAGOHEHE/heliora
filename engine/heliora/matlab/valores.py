@@ -7,11 +7,14 @@ import numpy as np
 
 from heliora.matlab.volcado import Estructuras
 
-__all__ = ["ErrorMatlab", "Estructura", "Estructuras", "Excepcion", "Manejador", "clase_de", "como_matriz",
-           "desde_python", "es_dato", "normalizar"]
+__all__ = ["PALABRAS_CLAVE", "ErrorMatlab", "Estructura", "Estructuras", "Excepcion", "Manejador", "clase_de",
+           "como_matriz", "desde_python", "es_dato", "normalizar"]
 
 # Límite de elementos de una matriz creada por el intérprete (1 GiB de doubles).
 MAX_ELEMENTOS = 2**27
+
+PALABRAS_CLAVE = ("break", "case", "catch", "continue", "else", "elseif", "end", "for", "function", "global", "if",
+                  "otherwise", "persistent", "return", "switch", "try", "while")
 
 
 class ErrorMatlab(Exception):

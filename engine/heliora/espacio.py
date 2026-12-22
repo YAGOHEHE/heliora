@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 from . import almacen
-from .matlab.valores import Estructura, Manejador, normalizar
+from .matlab.valores import PALABRAS_CLAVE, Estructura, Manejador, normalizar
 from .matlab.volcado import Estructuras
 
 MAX_PUNTOS = 3000
@@ -26,8 +26,6 @@ _SOMBREADAS = ("plot", "scatter", "bar", "surf", "plot3", "xlabel", "ylabel")
 MAX_CANDIDATOS = 50
 LIMITE_EDITABLE = 1000
 MAX_COLUMNAS = 50
-_PALABRAS_MATLAB = ("break", "case", "catch", "continue", "else", "elseif", "end", "for", "function", "global", "if",
-                    "otherwise", "persistent", "return", "switch", "try", "while")
 _INDICE = r"\s*\d+\s*(?:,\s*\d+\s*)?"
 _PASO = re.compile(rf"\.(?P<campo>[A-Za-z_]\w*)|\{{(?P<llave>{_INDICE})\}}|\((?P<paren>{_INDICE})\)")
 _RAIZ = re.compile(r"[A-Za-z_]\w*")
@@ -579,7 +577,7 @@ class Espacio:
             ruta = (_RUTA_MATLAB if matlab else _RUTA_PYTHON).search(texto[:inicio])
             nombres = (self._miembros_matlab if matlab else self._miembros_python)(ruta.group()[:-1]) if ruta else []
         elif matlab:
-            nombres = [*(k for k, v in self._items() if self.es_usuario(k, v)), *REGISTRO, *_PALABRAS_MATLAB,
+            nombres = [*(k for k, v in self._items() if self.es_usuario(k, v)), *REGISTRO, *PALABRAS_CLAVE,
                        *self._archivos_m()]
         else:
             nombres = [k for k, _ in self._items()]
