@@ -292,6 +292,10 @@ CASOS = [
     Caso("algebra lineal basica", "numerico", "A = [4 -2; 1 1];\nd = det(A);\ni = inv(A);\nn = norm([3 4]);\nx = A \\ [2; 3];\nk = trace(A);"),
     Caso("logicos (fase 1)", "numerico", "a = true;\nb = ~a;\nc = xor(true, false);\nd = [1 0 1] & [1 1 0];\ne = ~[1 0];\nf = true + true;\ng = class(true + true);\nh = logical([2 0]);\nk = double(true);\nm = isequal([1 2], [1 2]);\nn = islogical(d);"),
     Caso("rangos en el limite", "numerico", "a = 5:1;\ns = size(a);\nb = 1:0.5:3;\nc = 10:-3:1;\nd = numel(0:0.1:1);\ne = (1:3)';\nf = 3:3;"),
+    Caso("negacion como argumento", "numerico",
+         "g = [4 5 6];\nb = g > 4;\ns.m = b;\na = g(~b);\nc = max(g(~b));\nd = any(~b(1:2));\ne = g(~s.m);\nf = numel(~b);\n"
+         "h = g;\nh(~b) = 0;\nk = g;\nk(~b) = [];\nl = g(~(b & g > 5));\nm = g(1, ~b);\nn = g(~b & g > 3);\nif any(~b(end)), p = 1; else, p = 2; end\n"
+         "[q, r] = max(g(~b));\nw = g(~b(end:-1:1));"),
     Caso("indexado de matrices", "numerico", "A = magic(4);\na = A(end, end);\nb = A(2:3, [1 end]);\nc = A(:, 1)';\nd = A(end);\ne = A(logical([1 0 0 1]), 1)';\nA(:, 2) = [];\ns = size(A);\nA(2, :) = [];\nt = size(A);"),
     Caso("asignaciones de matrices", "numerico", "A = zeros(2);\nA(:) = 1:4;\nB = A;\nB(:, end+1) = [5; 6];\nC = [];\nC(2, 3) = 1;\nD = 1:5;\nD([1 3]) = [];\nE = eye(2);\nE(E == 0) = -1;\nF = [];\nF(end+1, :) = [1 2];\nF(end+1, :) = [3 4];"),
     Caso("predicados de forma y clase", "numerico", "a = ndims(ones(2, 3));\nb = numel(ones(2, 3));\nc = length(ones(2, 7));\nd = isempty(zeros(0, 3));\ne = isscalar(5);\nf = isvector([1 2 3]);\ng = isrow([1 2 3]);\nh = iscolumn([1; 2]);\nk = isnumeric(5);\nm = isnumeric('a');\nn = isa(5, 'double');\np = isa(5, 'numeric');"),

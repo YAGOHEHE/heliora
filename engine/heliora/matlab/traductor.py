@@ -128,8 +128,11 @@ def _texto(nodo):
 
 
 def _hijos(nodo):
-    """Hijos con nombre de un nodo, sin comentarios ni continuaciones de línea."""
-    return [c for c in nodo.named_children if c.type not in _IGNORADOS]
+    """Hijos con nombre de un nodo, sin comentarios ni continuaciones de línea.
+
+    La gramática envuelve en `_expression` el operando de `~` cuando es un argumento, como en `f(~x)`.
+    """
+    return [c.named_children[0] if c.type == "_expression" else c for c in nodo.named_children if c.type not in _IGNORADOS]
 
 
 def _operador(nodo):
