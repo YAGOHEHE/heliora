@@ -698,12 +698,6 @@ impl Calculo {
         let libre = atajo_del_editor(foco, &[id]) && self.cerrar_pendiente.is_none();
         let en_busqueda = atajo_del_editor(foco, &[id, Id::new(ID_BUSCAR), Id::new(ID_REEMPLAZAR)]) && self.cerrar_pendiente.is_none();
         let (f9, seccion, comentar, descomentar, buscar, reemplazar) = ui.input_mut(|i| {
-            // Orca y algunos sistemas traducen un Ctrl+letra no ligado a un texto imprimible («?»): sin
-            // esto el TextEdit lo insertaría sobre la selección. El filtro excluye AltGr (ctrl+alt), que
-            // en el teclado español produce «@», «€», «{» o «}».
-            if enfocado && i.modifiers.command && !i.modifiers.alt {
-                i.events.retain(|e| !matches!(e, egui::Event::Text(_)));
-            }
             (
                 libre && i.consume_key(Modifiers::NONE, Key::F9),
                 libre && matlab && i.consume_key(Modifiers::COMMAND, Key::Enter),
