@@ -41,8 +41,8 @@ def buscar_octave():
     raise FileNotFoundError("No se encuentra octave-cli; indíquese con --octave.")
 
 
-def cargar_casos(ruta):
-    """Importa un módulo de casos por su ruta y devuelve su lista `CASOS`."""
+def cargar_modulo(ruta):
+    """Importa un módulo de casos por su ruta: su lista `CASOS` y, si los necesita, los `PAQUETES` de Octave."""
     # Los módulos de familia importan `Caso` del paquete `heliora`, que está junto a esta carpeta.
     motor = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if motor not in sys.path:
@@ -51,7 +51,7 @@ def cargar_casos(ruta):
     modulo = importlib.util.module_from_spec(espec)
     sys.modules[espec.name] = modulo
     espec.loader.exec_module(modulo)
-    return modulo.CASOS
+    return modulo
 
 
 def _escribir(ruta, texto):
@@ -85,12 +85,13 @@ def _descodificar(volcado):
     return _NO_FINITOS.get(volcado, volcado) if isinstance(volcado, str) and volcado in _NO_FINITOS else volcado
 
 
-def ejecutar(casos, octave):
+def ejecutar(casos, octave, paquetes=()):
     """Ejecuta los casos en Octave.
 
     Args:
         casos: objetos con `nombre` y `codigo`.
         octave: ruta del ejecutable octave-cli.
+        paquetes: paquetes de Octave que se cargan antes de los casos.
 
     Returns:
         dict de nombre de caso a `{"variables", "salida", "error", "id"}`.
@@ -106,7 +107,8 @@ def ejecutar(casos, octave):
                 ruta = f"addpath('{extra.replace(os.sep, '/')}');\n"
             _escribir(os.path.join(carpeta, f"caso_{k:04d}.m"), como_script_octave(caso.codigo, ruta))
         salida = os.path.join(carpeta, "resultados.jsonl")
-        orden = f"addpath('{AQUI.replace(os.sep, '/')}'); correr('{carpeta.replace(os.sep, '/')}', '{salida.replace(os.sep, '/')}');"
+        carga = "".join(f"pkg load {p}; " for p in paquetes)
+        orden = f"{carga}addpath('{AQUI.replace(os.sep, '/')}'); correr('{carpeta.replace(os.sep, '/')}', '{salida.replace(os.sep, '/')}');"
         hecho = subprocess.run([octave, "--no-gui", "--quiet", "--norc", "--eval", orden],
                                capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
         if hecho.returncode != 0 or not os.path.exists(salida):
@@ -132,8 +134,9 @@ def main():
     parser.add_argument("destino", help="archivo JSON de referencia que se escribe")
     parser.add_argument("--octave", default=None, help="ruta de octave-cli")
     args = parser.parse_args()
-    casos = [c for c in cargar_casos(args.casos) if getattr(c, "octave", True)]
-    resultados = ejecutar(casos, args.octave or buscar_octave())
+    modulo = cargar_modulo(args.casos)
+    casos = [c for c in modulo.CASOS if getattr(c, "octave", True)]
+    resultados = ejecutar(casos, args.octave or buscar_octave(), getattr(modulo, "PAQUETES", ()))
     with open(args.destino, "w", encoding="utf-8", newline="\n") as f:
         json.dump(resultados, f, ensure_ascii=False, indent=1, sort_keys=True)
         f.write("\n")

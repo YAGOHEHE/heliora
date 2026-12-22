@@ -83,6 +83,56 @@ def _funcion(f):
     return f
 
 
+def evaluador(f):
+    """Función de Python que invoca un argumento función con valores MATLAB.
+
+    Args:
+        f: manejador o nombre de función.
+
+    Returns:
+        Función `g(*args, nargout=1)` que devuelve la tupla con las `nargout` salidas pedidas.
+
+    Raises:
+        ErrorMatlab: `tipo` si `f` no es una función; `demasiadas_salidas`, al evaluar, si da menos salidas.
+    """
+    f = _funcion(f)
+    if not isinstance(f, funciones.Invocable) and not callable(f):
+        raise ErrorMatlab("tipo", "The function argument must be a function handle.")
+
+    def evaluar(*args, nargout=1):
+        """Invoca la función."""
+        r = funciones.llamar(f, list(args), nargout)
+        if len(r) < nargout:
+            raise ErrorMatlab("demasiadas_salidas", "Function returned fewer outputs than requested.")
+        return r
+
+    return evaluar
+
+
+def fijar_opciones(funcion, args, nombres):
+    """Estructura de opciones a partir de estructuras previas y pares nombre-valor.
+
+    Args:
+        funcion: nombre de la función, para los errores.
+        args: estructuras y, después, pares.
+        nombres: nombre oficial de cada opción por su nombre en minúsculas.
+
+    Raises:
+        ErrorMatlab: `faltan_argumentos` si un nombre no tiene valor y `no_admitido` si la opción no existe aquí.
+    """
+    args, r = list(args), Estructura()
+    while args and isinstance(args[0], dict):
+        r.update({k: ceder(v) for k, v in args.pop(0).items()})
+    if len(args) % 2:
+        raise ErrorMatlab("faltan_argumentos", f"{funcion}: arguments must occur in name-value pairs.")
+    for nombre, valor in zip(args[::2], args[1::2]):
+        oficial = nombres.get(a_texto(nombre).lower())
+        if oficial is None:
+            raise ErrorMatlab("no_admitido", f"{funcion}: option '{nombre}' is not supported.")
+        r[oficial] = ceder(valor)
+    return r
+
+
 def _separar_opciones(args):
     """Separa los pares `'UniformOutput'`, `'ErrorHandler'` del final de los argumentos de colección."""
     opciones = {}

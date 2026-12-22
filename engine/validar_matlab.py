@@ -80,6 +80,9 @@ def evaluar_caso(caso, referencia):
     if caso.salida is not None and _plano(salida) != _plano(caso.salida):
         fallos.append(f"salida {_plano(salida)!r}, se esperaba {_plano(caso.salida)!r}")
     if referencia is None or not caso.octave or referencia["error"]:
+        # Sin Octave, la comprobación es la del propio caso: su variable `ok`.
+        if not np.all(ns.get("ok", True)):
+            fallos.append(f"ok: {ns['ok']}, se esperaba verdadero")
         return fallos
     esperadas = referencia["variables"]
     for nombre in sorted(set(ns) | set(esperadas)):

@@ -333,3 +333,42 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
 - Un doble clic en un hueco abre la paleta de Ctrl+K solo con bloques; el elegido va a ese punto.
 - Los puertos sin conectar se dibujan huecos. La simulación avisa de las entradas de señal sueltas, que valen
   0, salvo las que el bloque declara en `entradas_opcionales`.
+
+## 12. Fase 5: cálculo, señal, control y depuración
+
+### 12.1 Cálculo numérico (`ecuaciones.py`, `integracion.py`, `optimizacion.py`)
+- `ode45`, `ode23` y `ode15s` usan los métodos RK45, RK23 y BDF de SciPy. Los pasos no coinciden con los de
+  MATLAB, que controla el error de otra forma: los resultados se comparan en instantes fijos, dentro de la
+  tolerancia. Los valores por omisión son los de MATLAB (`RelTol` 1e-3, `AbsTol` 1e-6, `MaxStep` una décima del
+  intervalo, `Refine` 4 en `ode45`).
+- `odeset` admite `RelTol`, `AbsTol`, `MaxStep`, `InitialStep`, `Refine`, `Events` y `Jacobian` (solo la usa
+  `ode15s`). Otra opción es un error (`no_admitido`): `Mass` o `NonNegative` cambiarían el resultado.
+- Un suceso se detecta por el cambio de signo entre los extremos de un paso: dos cruces dentro del mismo paso
+  no se ven. Si la derivada pasa a ser compleja, se integra de nuevo con un estado complejo, como MATLAB. Una
+  derivada inicial no finita es un error. `sol = ode45(...)` contiene `solver`, `x`, `y` y los sucesos; no hay `deval`.
+- `integral` e `integral2` evalúan el integrando punto a punto (QUADPACK), pero exigen, como MATLAB, que opere
+  elemento a elemento. `integral` parte cada tramo finito en diez; `integral2` no, y puede dar NaN si un
+  nodo cae en una indeterminación.
+- `optimset` y `optimoptions` devuelven la misma estructura, solo con los campos fijados. `Display`,
+  `Algorithm` y las opciones de derivadas se aceptan sin efecto: el algoritmo es fijo y las derivadas se
+  calculan por diferencias. Un nombre desconocido es un error. Tampoco tienen efecto `StepTolerance` y
+  `MaxFunctionEvaluations` en `fmincon`, `MaxFunctionEvaluations` en `fminunc` y `fminbnd`, y `MaxIterations`
+  en `fsolve`.
+- Algoritmos: `fzero` Brent, `fminbnd` Brent acotado, `fminsearch` Nelder-Mead, `fminunc` BFGS, `fmincon`
+  SLSQP, `fsolve` Powell híbrido (o mínimos cuadrados si el sistema no es cuadrado), `lsqnonlin` y
+  `lsqcurvefit` región de confianza, `linprog` HiGHS. El número de iteraciones y el texto de `output` no son
+  los de MATLAB; `exitflag` sigue sus códigos. No se devuelven `lambda` en ninguna, `grad` y `hessian` en
+  `fmincon` ni `jacobian` en `lsqnonlin` y `lsqcurvefit`.
+- `fmincon` divide el objetivo por su pendiente inicial, porque SLSQP falla cuando es enorme frente a las
+  restricciones, y repite desde el punto hallado mientras esa pendiente baje, para no dar por bueno un punto
+  con las variables de poca curvatura sin mover.
+- `quadprog` solo resuelve problemas convexos (`exitflag` -6 si no lo es). Elimina las igualdades y aplica un
+  método de conjunto activo propio: SLSQP dejaba restricciones incumplidas en 2e-3 con matrices casi singulares.
+  Con 200 variables tarda unos 2 s.
+- `spline`, `pchip` y `ppval` usan la estructura `pp` de MATLAB (`form`, `breaks`, `coefs`, `pieces`, `order`,
+  `dim`). `quantile` comparte el método de `prctile`; si los datos son un vector, el resultado tiene la
+  orientación de `p` (inferido de la nota de generación de código de MathWorks, sin comprobar en MATLAB).
+- Los casos (`casos_matlab/calculo.py`) reducen cada resultado a su error frente a la solución exacta. Los
+  que Octave no puede ejecutar o resuelve de otra forma llevan `octave=False`, y entonces el validador exige que
+  su variable `ok` sea verdadera. El oráculo carga el paquete
+  `optim`, declarado en `PAQUETES`.

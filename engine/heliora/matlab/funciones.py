@@ -341,7 +341,7 @@ def convertir(exc, funcion):
     if isinstance(exc, TypeError):
         if "required positional argument" in texto:
             return ErrorMatlab("faltan_argumentos", "Not enough input arguments.")
-        if "positional argument" in texto and "given" in texto:
+        if "positional argument" in texto and "given" in texto or "multiple values for argument 'nargout'" in texto:
             return ErrorMatlab("demasiados_argumentos", "Too many input arguments.")
         return ErrorMatlab("tipo", texto)
     if isinstance(exc, (ValueError, np.linalg.LinAlgError)):

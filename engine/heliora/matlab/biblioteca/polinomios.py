@@ -10,6 +10,7 @@ import scipy.signal
 
 from heliora.matlab.biblioteca.base import entero, matlab, numerico
 from heliora.matlab.biblioteca.lineal import _finita, _salidas
+from heliora.matlab.biblioteca.sistema import _avisar
 from heliora.matlab.valores import ErrorMatlab, Estructura, normalizar
 
 _METODOS = ("linear", "nearest", "previous", "next", "pchip", "cubic", "spline")
@@ -253,6 +254,77 @@ def interp1(*args):
         salida[:, k] = _interpolar(x, c.real, q, metodo, extrap) + (
             1j * _interpolar(x, c.imag, q, metodo, extrap) if np.iscomplexobj(c) else 0.0)
     return normalizar(salida[:, 0].reshape(xq.shape, order="F") if vector else salida)
+
+
+def _por_tramos(x, y, nombre, xq):
+    """Núcleo de `spline` y `pchip`: polinomio por tramos o, si se da `xq`, sus valores.
+
+    Una matriz `y` contiene una función por fila. En `spline`, dos valores más que puntos fijan las pendientes
+    de los extremos.
+    """
+    x, y = _vector(x, nombre), numerico(y)
+    if _es_vector(y):
+        y = y.reshape(1, -1)
+    if x.size < 2 or np.iscomplexobj(x) or np.iscomplexobj(y):
+        raise ErrorMatlab("dimensiones", f"{nombre}: at least two real data points are required.")
+    sujeta = nombre == "spline" and y.shape[1] == x.size + 2
+    if not sujeta and y.shape[1] != x.size:
+        raise ErrorMatlab("dimensiones", f"{nombre}: the number of sites and of values must match.")
+    huecos = np.isnan(y).any(axis=0)
+    if not sujeta and huecos.any() and np.count_nonzero(~huecos) > 1:
+        _avisar("MATLAB:chckxy:IgnoreNaN", "All data points with NaN in their value will be ignored.")
+        x, y = x[~huecos], y[:, ~huecos]
+    if not np.isfinite(x).all() or not np.isfinite(y).all():
+        raise ErrorMatlab("dominio", f"{nombre}: the data must be finite.")
+    orden = np.argsort(x, kind="stable")
+    if (np.diff(x[orden]) == 0).any():
+        raise ErrorMatlab("dominio", "The sample points must be distinct.")
+    valores = (y[:, 1:-1] if sujeta else y)[:, orden].T
+    if nombre == "pchip":
+        p = scipy.interpolate.PchipInterpolator(x[orden], valores)
+    else:
+        p = scipy.interpolate.CubicSpline(x[orden], valores, bc_type=((1, y[:, 0]), (1, y[:, -1])) if sujeta else "not-a-knot")
+    d, cortes, c = y.shape[0], x[orden], p.c
+    if nombre == "spline" and not sujeta and x.size < 4:
+        # Con dos o tres puntos MATLAB devuelve un único polinomio, recta o parábola.
+        c, cortes = c[4 - x.size:, :1], cortes[[0, -1]]
+    grado, tramos = c.shape[:2]
+    # Coeficientes de MATLAB: para cada tramo, una fila por función, de mayor a menor grado.
+    pp = Estructura(form="pp", breaks=normalizar(cortes.reshape(1, -1)),
+                    coefs=normalizar(c.reshape(grado, tramos * d).T.copy()), pieces=float(tramos), order=float(grado), dim=float(d))
+    return pp if xq is None else ppval(pp, xq)
+
+
+@matlab("spline")
+def spline(x, y, xq=None):
+    """Interpolación cúbica con segunda derivada continua: `spline(x, y, xq)` o el polinomio por tramos `spline(x, y)`."""
+    return _por_tramos(x, y, "spline", xq)
+
+
+@matlab("pchip")
+def pchip(x, y, xq=None):
+    """Interpolación cúbica que conserva la forma: `pchip(x, y, xq)` o el polinomio por tramos `pchip(x, y)`."""
+    return _por_tramos(x, y, "pchip", xq)
+
+
+@matlab("ppval")
+def ppval(pp, xq):
+    """Valores de un polinomio por tramos; fuera del rango prolonga los tramos extremos.
+
+    Raises:
+        ErrorMatlab: `tipo` si `pp` no es una estructura de `spline` o `pchip`.
+    """
+    if not isinstance(pp, dict) or not {"breaks", "coefs", "pieces", "order", "dim"} <= pp.keys():
+        raise ErrorMatlab("tipo", "ppval: the first argument must be a piecewise polynomial structure.")
+    q, d = numerico(xq), int(pp["dim"])
+    cortes, coefs = numerico(pp["breaks"]).ravel(), numerico(pp["coefs"])
+    c = coefs.T.reshape(coefs.shape[1], cortes.size - 1, d)
+    r = scipy.interpolate.PPoly(c.copy(), cortes.copy(), extrapolate=True)(q.ravel(order="F"))
+    if d == 1:
+        return normalizar(r[:, 0].reshape(q.shape, order="F"))
+    if not _es_vector(q):
+        raise ErrorMatlab("no_admitido", "ppval of a vector-valued function requires a vector XQ.")
+    return normalizar(r.T.copy())
 
 
 def _eje_creciente(a, nombre):

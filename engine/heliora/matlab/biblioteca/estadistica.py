@@ -138,7 +138,8 @@ _cumulativo("cummin", np.fmin)
 def prctile(x, p, dim=None):
     """Percentiles `p` (0 a 100) con interpolación lineal entre los puntos medios de las posiciones ordenadas.
 
-    Los NaN se ignoran. El resultado tiene `numel(p)` elementos a lo largo de la dimensión de cálculo.
+    Los NaN se ignoran. El resultado tiene `numel(p)` elementos a lo largo de la dimensión de cálculo;
+    si `x` es un vector y no se da `dim`, tiene la orientación de `p`.
 
     Raises:
         ErrorMatlab: `dominio` si algún percentil queda fuera de [0, 100].
@@ -155,7 +156,22 @@ def prctile(x, p, dim=None):
             return np.full(q.size, math.nan)
         return np.interp(q / 100 * v.size + 0.5, np.arange(1, v.size + 1), v)
 
-    return normalizar(_por_rodajas(a, _eje(a, dim), q.size, percentiles))
+    r = _por_rodajas(a, _eje(a, dim), q.size, percentiles)
+    if dim is None and a.size > 1 and 1 in a.shape and 1 in numerico(p).shape:
+        r = r.reshape(numerico(p).shape)
+    return normalizar(r)
+
+
+@matlab("quantile")
+def quantile(x, p, dim=None):
+    """Cuantiles `p` (0 a 1) con el método de `prctile`; un entero `p` mayor que 1 da esos cuantiles equiespaciados."""
+    q = numerico(p)
+    if q.size == 1 and q[0, 0] > 1 and q[0, 0] == int(q[0, 0]):
+        n = int(q[0, 0])
+        q = np.arange(1.0, n + 1).reshape(1, -1) / (n + 1)
+    if np.isnan(q).any() or (q < 0).any() or (q > 1).any():
+        raise ErrorMatlab("dominio", "quantile: P values must range from 0 to 1.")
+    return prctile(x, 100 * q, dim)
 
 
 @matlab("normalize")
