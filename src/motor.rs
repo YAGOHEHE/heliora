@@ -31,12 +31,14 @@ const REPETIBLES: &[&str] = &[
     "plan_inicial", "plan_generar", "plan_tablero", "plan_cerrar", "plan_cargar", "plan_vacio", "plan_operar", "amef_rpn",
 ];
 /// Peticiones que el motor contesta aunque esté ocupado: no cuentan para cancelar.
-const SOLO_LECTURA: &[&str] = &["variables", "ver_variable", "completar", "carpeta"];
+const SOLO_LECTURA: &[&str] = &["variables", "ver_variable", "completar", "carpeta", "depurar"];
 
 pub enum Mensaje {
     Listo,
     Respuesta { id: u64, ok: bool, valor: Value, error: String },
     Avance { id: u64, fraccion: f32, texto: String },
+    /// La ejecución `id` se ha detenido en un punto de interrupción y sigue en curso.
+    Parada { id: u64, valor: Value },
     Terminado(String),
     /// El motor se volvió a abrir: las variables se perdieron.
     Reiniciado(String),
@@ -216,6 +218,10 @@ impl Motor {
                 if let Some(a) = v.get("avance").and_then(|a| a.as_f64()) {
                     let texto = v.get("mensaje").and_then(|m| m.as_str()).unwrap_or("").to_string();
                     let _ = enviar(Mensaje::Avance { id, fraccion: a as f32, texto });
+                    continue;
+                }
+                if let Some(p) = v.get("parada") {
+                    let _ = enviar(Mensaje::Parada { id, valor: p.clone() });
                     continue;
                 }
                 let ok = v.get("ok").and_then(|o| o.as_bool()).unwrap_or(false);
@@ -544,6 +550,47 @@ mod pruebas {
         let c = m.llamar("evaluar", json!({"codigo": "x_guardada + 1"}));
         let (_, valor, _) = respuesta(&mut m, c, Duration::from_secs(10)).expect("el motor sigue vivo");
         assert_eq!(valor["resultado"].as_str(), Some("42"));
+    }
+
+    #[test]
+    fn una_parada_atiende_la_consola_y_termina_al_continuar_o_al_detener() {
+        let mut m = Motor::iniciar();
+        listo(&mut m);
+        let codigo = json!({"codigo": "a = 1;\nb = a + 1;\nc = b;", "lenguaje": "matlab", "puntos": [[null, [2]]]});
+        for detener in [false, true] {
+            let id = m.llamar("ejecutar_script", codigo.clone());
+            let (linea, _) = esperar(&mut m, Duration::from_secs(20), |x| match x {
+                Mensaje::Parada { id: i, valor } if *i == id => valor["pila"][0]["linea"].as_u64(),
+                _ => None,
+            });
+            assert_eq!(linea, Some(2));
+            let e = m.llamar("evaluar", json!({"codigo": "a = 40;", "lenguaje": "matlab"}));
+            assert!(respuesta(&mut m, e, Duration::from_secs(10)).expect("la consola responde en la parada").0);
+            assert!(m.ocupado());
+            if detener {
+                m.llamar("cancelar", json!({}));
+            } else {
+                m.llamar("depurar", json!({"orden": "continuar"}));
+            }
+            let (ok, valor, _) = respuesta(&mut m, id, Duration::from_secs(10)).expect("el script termina");
+            assert!(ok && valor["error"].is_null() != detener, "{valor}");
+            let v = m.llamar("ver_variable", json!({"nombre": if detener { "a" } else { "c" }}));
+            let (_, tabla, _) = respuesta(&mut m, v, Duration::from_secs(10)).expect("variables tras la parada");
+            assert!(tabla.to_string().contains(if detener { "40" } else { "41" }), "{tabla}");
+        }
+    }
+
+    #[test]
+    fn detener_poco_antes_de_una_parada_no_pierde_las_variables() {
+        let mut m = Motor::iniciar();
+        listo(&mut m);
+        let codigo = "a = 7;\ntic;\nwhile toc < 0.5\nend\nb = 1;";
+        let id = m.llamar("ejecutar_script", json!({"codigo": codigo, "lenguaje": "matlab", "puntos": [[null, [5]]]}));
+        std::thread::sleep(Duration::from_millis(350));
+        m.llamar("cancelar", json!({}));
+        let (ok, valor, _) = respuesta(&mut m, id, Duration::from_secs(2)).expect("la parada no debe retener la cancelación");
+        assert!(ok && valor["error"].as_str().unwrap_or("").contains("Detenido"), "{valor}");
+        assert!(valor["variables"].to_string().contains("\"a\""), "{valor}");
     }
 
     #[test]

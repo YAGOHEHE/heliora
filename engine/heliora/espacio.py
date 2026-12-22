@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from . import almacen
+from .matlab.depurador import Depurador
 from .matlab.valores import PALABRAS_CLAVE, Estructura, Manejador, normalizar
 from .matlab.volcado import Estructuras
 
@@ -229,6 +230,13 @@ class Espacio:
         self.g = Graficas()
         self.matlab = None
         self.figuras_matlab = None
+        self.depurador = Depurador(self._parar)
+        # Funciones locales del archivo detenido, que la consola puede llamar durante la parada.
+        self.visibles = {}
+        # Indica si `ns` es el espacio de una función detenida y no el de la sesión.
+        self.en_funcion = False
+        # Los asigna el servidor: comunican una parada y atienden una petición durante ella.
+        self.avisar_parada = self.atender_en_parada = None
         # Carpeta de trabajo de MATLAB (`pwd`): la del último script ejecutado o la carpeta personal.
         self.carpeta_matlab = os.path.expanduser("~")
         self.reiniciar()
@@ -276,9 +284,10 @@ class Espacio:
         return d
 
     def borrar(self, nombre):
-        """Elimina una variable y la anota para que el próximo guardado borre también su archivo."""
+        """Elimina una variable y, si es de la sesión, la anota para que el próximo guardado borre también su archivo."""
         self.ns.pop(nombre, None)
-        self.borradas.add(nombre)
+        if not self.en_funcion:
+            self.borradas.add(nombre)
 
     def borrar_todo(self):
         """Elimina todas las variables del usuario y las anota como borradas."""
@@ -376,13 +385,15 @@ class Espacio:
         return {"salida": texto, "resultado": repr_res, "error": error, "figuras": self.g.figuras, "variables": self.variables(),
                 "carpeta": self.carpeta_matlab}
 
-    def evaluar(self, codigo, lenguaje="python"):
+    def evaluar(self, codigo, lenguaje="python", puntos=()):
         """Ejecuta el código en modo interactivo; en Python devuelve además el valor de la última expresión."""
         if lenguaje == "matlab":
-            return self._ejecutar_matlab(codigo)
+            return self._ejecutar_matlab(codigo, puntos=puntos)
+        if self.depurador.detenido:
+            raise ValueError("Durante una parada la consola solo admite MATLAB.")
         return self._ejecutar(codigo, True)
 
-    def ejecutar_script(self, codigo, ruta=None, lenguaje=None):
+    def ejecutar_script(self, codigo, ruta=None, lenguaje=None, puntos=()):
         """Ejecuta un script completo; sin `lenguaje`, un archivo `.m` se ejecuta como MATLAB.
 
         En Python el script corre como `__main__`, con `__file__` igual a `ruta` y sin evaluar la última
@@ -391,18 +402,44 @@ class Espacio:
         if lenguaje is None:
             lenguaje = "matlab" if ruta and str(ruta).lower().endswith(".m") else "python"
         if lenguaje == "matlab":
-            return self._ejecutar_matlab(codigo, ruta)
+            return self._ejecutar_matlab(codigo, ruta, puntos)
         return self._ejecutar(codigo, False, ruta)
 
-    def _ejecutar_matlab(self, codigo, ruta=None):
+    def _parar(self, pila, espacio, globales):
+        """Expone el espacio del marco detenido como espacio de trabajo hasta que llega una orden, que devuelve."""
+        from .matlab.contexto import ctx
+
+        base = self.ns
+        try:
+            self.ns, self.en_funcion = espacio, espacio is not base
+            self.visibles = {k: v for k, v in globales.items() if not k.startswith("_")}
+            self.carpeta_matlab = self.matlab.carpeta
+            texto = "".join(ctx.salida)
+            ctx.salida.clear()
+            parada = {"pila": pila, **self._volcado_matlab(texto)}
+            self.g.actual = None
+            return self.depurador.esperar(lambda: self.avisar_parada(parada), self.atender_en_parada)
+        finally:
+            self.ns, self.visibles, self.en_funcion = base, {}, False
+
+    def _volcado_matlab(self, texto):
+        """Respuesta para la ventana con el texto producido, las figuras que han cambiado y las variables."""
+        if len(texto) > MAX_SALIDA:
+            texto = texto[:MAX_SALIDA] + f"\n[salida truncada: se muestran los primeros {MAX_SALIDA // 1000} KB]"
+        figuras, cerrar = self.figuras_matlab.volcar()
+        propias, self.g.figuras = self.g.figuras, []
+        limpiar, self.matlab.limpiar = self.matlab.limpiar, False
+        return {"salida": texto, "resultado": None, "error": None, "figuras": propias + figuras, "cerrar": cerrar,
+                "variables": self.variables(), "carpeta": self.carpeta_matlab, **({"limpiar": True} if limpiar else {})}
+
+    def _ejecutar_matlab(self, codigo, ruta=None, puntos=()):
         """Ejecuta código MATLAB sobre el mismo espacio de nombres que la consola de Python.
 
         Ejecutar un script fija la carpeta de trabajo en la suya; los archivos `.m` se buscan en la carpeta de
         trabajo y en las de `addpath`, que se conservan entre órdenes. Las variables asignadas antes de un
-        error se conservan, igual que en Python.
+        error se conservan, igual que en Python. Con `puntos` (pares `[ruta, líneas]`) se detiene en ellos.
         """
         from .matlab.biblioteca.graficas import Figuras
-        from .matlab.contexto import ctx
         from .matlab.interprete import ErrorMatlab, Interprete
 
         carpetas = [os.path.dirname(os.path.abspath(ruta))] if ruta else []
@@ -411,6 +448,7 @@ class Espacio:
         if self.matlab is None:
             self.matlab = Interprete([], lambda nombre: self.es_usuario(nombre, self.ns.get(nombre)),
                                      self.figuras_matlab)
+            self.matlab.depurador = self.depurador
         if ruta:
             self.carpeta_matlab = carpetas[0]
         self.matlab.carpeta = self.carpeta_matlab
@@ -420,27 +458,25 @@ class Espacio:
         ubicacion = {}
         # Las funciones de gráfica de la consola de Python se ocultan: en MATLAB `plot` o `xlabel` son las propias.
         ocultas = {k: self.ns.pop(k) for k in _SOMBREADAS if k in self.ns and self.ns[k] is self.base_obj.get(k)}
+        depurar = bool(puntos) and not self.depurador.detenido
+        if depurar:
+            self.depurador.iniciar(puntos)
         try:
-            texto = self.matlab.ejecutar(codigo.lstrip("\ufeff"), self.ns, ruta)
+            self.matlab.ejecutar(codigo.lstrip("\ufeff"), self.ns, ruta, self.visibles)
         except ErrorMatlab as e:
-            texto = "".join(ctx.salida)
             donde = f" en {os.path.basename(e.archivo)}" if e.archivo else ""
             error = f"Error{donde} (línea {e.linea}): {e.mensaje}" if e.linea else f"Error{donde}: {e.mensaje}"
             if e.archivo and e.linea:
                 ubicacion = {"error_ruta": e.archivo, "error_linea": e.linea}
         except KeyboardInterrupt:
-            texto = "".join(ctx.salida)
             error = "Detenido por el usuario."
         finally:
+            if depurar:
+                self.depurador.terminar()
             for k, v in ocultas.items():
                 self.ns.setdefault(k, v)
             self.carpeta_matlab = self.matlab.carpeta
-        if len(texto) > MAX_SALIDA:
-            texto = texto[:MAX_SALIDA] + f"\n[salida truncada: se muestran los primeros {MAX_SALIDA // 1000} KB]"
-        figuras, cerrar = self.figuras_matlab.volcar()
-        return {"salida": texto, "resultado": None, "error": error, "figuras": self.g.figuras + figuras, "cerrar": cerrar,
-                "variables": self.variables(), "carpeta": self.carpeta_matlab, **ubicacion,
-                **({"limpiar": True} if self.matlab.limpiar else {})}
+        return {**self._volcado_matlab(self.matlab.salida), "error": error, **ubicacion}
 
     def cerrar_figuras(self, ids):
         """Cierra en el estado de MATLAB las figuras que la ventana ha cerrado, sin enviarlas de vuelta."""

@@ -52,26 +52,44 @@ class Interprete:
         self.carpeta = os.getcwd()
         # Lo activa `clc`; quien ejecuta lo lee y lo desactiva.
         self.limpiar = False
+        # Texto que produjo la última ejecución, también si terminó con un error o interrumpida.
+        self.salida = ""
+        # Lo asigna quien ofrece el depurador; solo interviene mientras está activo.
+        self.depurador = None
         self.resolvedor = Resolvedor(self)
         self._archivos = {}
         self._en_ejecucion = {}
 
-    def compilar(self, codigo):
+    def compilar(self, codigo, archivo=None):
         """Traduce código MATLAB una sola vez para pasarlo a `ejecutar` en lugar del texto, tantas veces como haga falta.
 
         Raises:
             ErrorMatlab: `sintaxis` o `no_admitido`, con su línea.
         """
-        unidad = traducir(codigo, "<matlab>")
+        unidad = self._traducir(codigo, "<matlab>", archivo, self._depurando and not self.depurador.detenido)
         return unidad, self.crear_globales(unidad)
 
-    def ejecutar(self, codigo, ns, archivo=None):
+    @property
+    def _depurando(self):
+        """Indica si el código que se carga debe llevar marcas."""
+        return self.depurador is not None and self.depurador.activo
+
+    def _traducir(self, texto, nombre, ruta, marcar):
+        """Traduce un texto y, si lleva marcas, lo registra en el depurador."""
+        unidad = traducir(texto, nombre, marcar)
+        if marcar:
+            self.resolvedor["_m_marca"] = self.depurador.marca
+            self.depurador.registrar(nombre, ruta, unidad.marcas)
+        return unidad
+
+    def ejecutar(self, codigo, ns, archivo=None, visibles=None):
         """Traduce y ejecuta código MATLAB sobre `ns`.
 
         Args:
             codigo: texto MATLAB (puede definir funciones locales al final) o el resultado de `compilar`.
             ns: diccionario de variables; conserva lo asignado antes de un error.
-            archivo: ruta del archivo de donde viene el código, solo para informar de los errores.
+            archivo: ruta del archivo de donde viene el código, para informar de los errores y las paradas.
+            visibles: funciones que el código puede llamar además de las suyas, por nombre.
 
         Returns:
             Texto de salida (eco y `disp`) de la ejecución.
@@ -89,7 +107,9 @@ class Interprete:
         ctx.pila_espacios.append(ns)
         self._en_ejecucion = {}
         try:
-            unidad, globales = self.compilar(codigo) if type(codigo) is str else codigo
+            unidad, globales = self.compilar(codigo, archivo) if type(codigo) is str else codigo
+            for nombre, funcion in (visibles or {}).items():
+                globales.setdefault(nombre, funcion)
             funciones.normalizar_asignados(ns, unidad.asignados)
             if unidad.codigo is not None:
                 # MATLAB devuelve Inf y NaN en la división por cero y en los logaritmos de cero sin avisar.
@@ -101,6 +121,7 @@ class Interprete:
             self._situar(error, archivo)
             raise error from None
         finally:
+            self.salida = "".join(ctx.salida)
             if exterior is None:
                 ctx.activa = False
             else:
@@ -164,14 +185,15 @@ class Interprete:
 
     def _cargar(self, ruta):
         """Carga un archivo `.m` (con caché por fecha de modificación)."""
-        fecha = os.stat(ruta).st_mtime_ns
+        # El código con marcas y sin ellas se guarda por separado: sin depurar no hay coste añadido.
+        fecha = os.stat(ruta).st_mtime_ns, self._depurando
         guardado = self._archivos.get(ruta)
         if guardado and guardado[0] == fecha:
             return guardado[1]
         with open(ruta, encoding="utf-8") as f:
             texto = f.read()
         try:
-            unidad = traducir(texto, f"<matlab:{ruta}>")
+            unidad = self._traducir(texto, f"<matlab:{ruta}>", ruta, self._depurando)
         except ErrorMatlab as error:
             error.archivo = ruta
             error.pila.append((ruta, error.linea))

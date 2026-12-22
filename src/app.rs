@@ -357,6 +357,7 @@ impl App {
                         self.validacion.avance(id, fraccion, &texto);
                     }
                 }
+                Mensaje::Parada { id, valor } => self.calculo.recibir_parada(id, &valor, &mut self.compartido),
                 Mensaje::Terminado(_) => {
                     self.iniciado = false;
                 }
@@ -740,7 +741,20 @@ impl App {
         }
     }
 
+    /// Avisa y devuelve `true` si hay una ejecución detenida: el motor rechazaría cambiar de espacio de trabajo y las
+    /// variables de un proyecto acabarían guardadas en otro.
+    fn cambio_impedido(&mut self) -> bool {
+        let detenido = self.calculo.detenido();
+        if detenido {
+            self.aviso = "Hay una ejecución detenida en un punto de interrupción: continúa o detenla antes de cambiar de proyecto.".into();
+        }
+        detenido
+    }
+
     fn abrir_proyecto(&mut self) {
+        if self.cambio_impedido() {
+            return;
+        }
         let Some(c) = rfd::FileDialog::new().set_title("Carpeta del proyecto").pick_folder() else { return };
         if let Err(e) = validar_proyecto(&c) {
             self.aviso = format!("No se abrió el proyecto: {e}");
@@ -1333,6 +1347,9 @@ impl App {
     /// Proyecto vacío sin carpeta: diagrama, espacio de trabajo, scripts, plan de mantenimiento e
     /// informes nuevos, para que un guardado posterior no lleve nada del proyecto anterior.
     fn nuevo_proyecto(&mut self) {
+        if self.cambio_impedido() {
+            return;
+        }
         self.motor.llamar("limpiar_espacio", json!({}));
         self.compartido.variables.clear();
         self.editor.nuevo_diagrama();

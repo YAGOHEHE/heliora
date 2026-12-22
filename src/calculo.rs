@@ -13,6 +13,7 @@ use egui::text::{CCursor, CCursorRange};
 use egui::{Align2, FontId, Id, Key, Modifiers, Pos2, Rect, Sense, Stroke, Vec2};
 use serde_json::{json, Value};
 use std::cell::Cell;
+use std::collections::BTreeSet;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
@@ -35,6 +36,9 @@ pub struct Guion {
     pub texto: String,
     pub sucio: bool,
     pub motor: bool,
+    /// Líneas (desde 1) con punto de interrupción, referidas a `texto_de_puntos`.
+    puntos: BTreeSet<usize>,
+    texto_de_puntos: String,
 }
 
 impl Guion {
@@ -42,8 +46,75 @@ impl Guion {
     fn nuevo(nombre: String, ruta: Option<PathBuf>, texto: String, motor: bool) -> Self {
         static CLAVES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let clave = CLAVES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        Guion { clave, nombre, ruta, texto, sucio: false, motor }
+        Guion { clave, nombre, ruta, texto, sucio: false, motor, puntos: BTreeSet::new(), texto_de_puntos: String::new() }
     }
+
+    /// Puntos de interrupción situados en el texto actual: siguen a sus líneas cuando se edita.
+    fn puntos(&mut self) -> &BTreeSet<usize> {
+        if self.texto_de_puntos != self.texto {
+            self.puntos = desplazar_puntos(&self.puntos, &self.texto_de_puntos, &self.texto);
+            self.texto_de_puntos.clone_from(&self.texto);
+        }
+        &self.puntos
+    }
+
+    /// Pone o quita el punto de interrupción de una línea.
+    fn alternar_punto(&mut self, linea: usize) {
+        self.puntos();
+        if !self.puntos.remove(&linea) {
+            self.puntos.insert(linea);
+        }
+    }
+}
+
+/// Traslada los puntos de interrupción de un texto a otro que resulta de editarlo.
+///
+/// Se comparan las líneas comunes al principio y al final: los puntos de la parte final se desplazan con ella y los
+/// de la parte cambiada conservan su línea si sigue existiendo.
+fn desplazar_puntos(puntos: &BTreeSet<usize>, antes: &str, despues: &str) -> BTreeSet<usize> {
+    let (a, d): (Vec<&str>, Vec<&str>) = (antes.split('\n').collect(), despues.split('\n').collect());
+    let corta = a.len().min(d.len());
+    let inicio = a.iter().zip(&d).take_while(|(x, y)| x == y).count();
+    let fin = a.iter().rev().zip(d.iter().rev()).take(corta - inicio).take_while(|(x, y)| x == y).count();
+    puntos
+        .iter()
+        .filter_map(|&p| match p {
+            _ if p <= inicio => Some(p),
+            _ if p > a.len() - fin => Some(p + d.len() - a.len()),
+            _ => (p <= d.len() - fin).then_some(p),
+        })
+        .collect()
+}
+
+/// Fragmento de un script abierto que se envió a ejecutar.
+struct Lanzado {
+    clave: u64,
+    /// Líneas enviadas (desde 1) y texto completo del script en ese momento.
+    lineas: Range<usize>,
+    texto: String,
+}
+
+/// Ejecución detenida en un punto de interrupción.
+struct Parada {
+    /// Petición que sigue en curso en el motor.
+    id: u64,
+    /// Script abierto donde está la sentencia, si lo hay, y su línea (desde 1).
+    clave: Option<u64>,
+    linea: usize,
+    descripcion: String,
+}
+
+/// Nombre con que se muestra un marco de la pila de llamadas: la función o, en un script, su archivo.
+fn nombre_de_marco(m: &Value) -> String {
+    let funcion = m["funcion"].as_str().filter(|f| !f.starts_with('<'));
+    let archivo = m["ruta"].as_str().and_then(|r| Path::new(r).file_name()).map(|n| n.to_string_lossy().to_string());
+    funcion.map(String::from).or(archivo).unwrap_or_else(|| "el código ejecutado".into())
+}
+
+/// Texto que sitúa una parada: función y línea, seguidas de las llamadas que llevan a ella.
+fn describir_parada(pila: &[Value]) -> String {
+    let marcos: Vec<String> = pila.iter().map(|m| format!("{}, línea {}", nombre_de_marco(m), m["linea"].as_u64().unwrap_or(0))).collect();
+    format!("Detenido en {}", marcos.join(" ← "))
 }
 
 /// Candidatos de completado con Tab que la consola muestra bajo la entrada.
@@ -137,6 +208,12 @@ pub struct Calculo {
     figuras: Vec<Figura>,
     fig_activa: usize,
     id_eval: Option<u64>,
+    parada: Option<Parada>,
+    lanzado: Option<Lanzado>,
+    /// Scripts sin guardar de los que ya se ha avisado que sus puntos no se aplican.
+    puntos_omitidos: BTreeSet<u64>,
+    /// Línea (desde 1) del script activo que se deja a la vista sin mover el cursor.
+    mostrar_linea: Option<usize>,
     id_ver: Option<(u64, String)>,
     id_asignar: Option<(u64, String)>,
     id_carpeta: Option<u64>,
@@ -260,6 +337,10 @@ impl Calculo {
             figuras: vec![],
             fig_activa: 0,
             id_eval: None,
+            parada: None,
+            lanzado: None,
+            puntos_omitidos: BTreeSet::new(),
+            mostrar_linea: None,
             id_ver: None,
             id_asignar: None,
             id_carpeta: None,
@@ -330,28 +411,104 @@ impl Calculo {
         self.id_leer = Some((motor.llamar("leer_archivo", json!({"ruta": ruta})), ruta, linea));
     }
 
+    /// Traslada a la consola, las figuras y las variables lo que ha producido una ejecución.
+    fn recibir_ejecucion(&mut self, v: &Value, c: &mut Compartido) {
+        if v["limpiar"].as_bool() == Some(true) {
+            self.historia.clear();
+        }
+        self.recibir_carpeta(v);
+        let s = v["salida"].as_str().unwrap_or("");
+        if !s.is_empty() {
+            self.historia.push(Linea::Salida(s.trim_end().to_string()));
+        }
+        if let Some(r) = v["resultado"].as_str() {
+            self.historia.push(Linea::Salida(r.to_string()));
+        }
+        if let Some(e) = v["error"].as_str() {
+            self.historia.push(error_de(e, v));
+        }
+        let nuevas = v["figuras"].as_array().map(|f| f.iter().map(Figura::desde_json).collect()).unwrap_or_default();
+        let cerrar: Vec<u32> = v["cerrar"].as_array().map(|c| c.iter().filter_map(|n| n.as_u64()).map(|n| n as u32).collect()).unwrap_or_default();
+        actualizar_figuras(&mut self.figuras, &mut self.fig_activa, nuevas, &cerrar);
+        c.fijar_variables(&v["variables"]);
+        self.bajar = true;
+    }
+
+    /// Atiende una parada: libera la consola, que pasa a MATLAB, y muestra la sentencia detenida.
+    pub fn recibir_parada(&mut self, id: u64, v: &Value, c: &mut Compartido) {
+        if self.id_eval != Some(id) {
+            return;
+        }
+        self.id_eval = None;
+        self.matlab = true;
+        self.recibir_ejecucion(v, c);
+        let pila = v["pila"].as_array().map_or(&[][..], Vec::as_slice);
+        let linea = pila.first().and_then(|m| m["linea"].as_u64()).unwrap_or(1) as usize;
+        let i = match pila.first().and_then(|m| m["ruta"].as_str()) {
+            Some(ruta) => {
+                self.abrir_ruta(Path::new(ruta), None);
+                self.guiones.iter().position(|g| g.ruta.as_deref().is_some_and(|r| misma_ruta(r, Path::new(ruta))))
+            }
+            None => self.guiones.iter().position(|g| self.lanzado.as_ref().is_some_and(|l| l.clave == g.clave)),
+        };
+        if let Some(i) = i {
+            self.activo = i;
+            self.mostrar_linea = Some(linea);
+        }
+        self.parada = Some(Parada { id, clave: i.map(|i| self.guiones[i].clave), linea, descripcion: describir_parada(pila) });
+    }
+
+    /// Reanuda la ejecución detenida: `continuar`, `paso`, `entrar` o `salir`.
+    fn avanzar(&mut self, motor: &mut Motor, orden: &str) {
+        if self.id_eval.is_some() {
+            return;
+        }
+        let Some(p) = self.parada.take() else { return };
+        let puntos = self.puntos_para_motor();
+        motor.llamar("depurar", json!({"orden": orden, "puntos": puntos}));
+        self.id_eval = Some(p.id);
+    }
+
+    /// Indica si hay una ejecución detenida en un punto de interrupción.
+    pub fn detenido(&self) -> bool {
+        self.parada.is_some()
+    }
+
+    /// Puntos de interrupción como pares `[ruta, líneas]`. Del script lanzado cuentan los de las líneas enviadas,
+    /// numerados como en el texto que se ejecuta aunque se haya editado después; los de otro archivo, solo si está guardado, porque el motor ejecuta lo que hay en el disco.
+    fn puntos_para_motor(&mut self) -> Vec<Value> {
+        let mut pares = vec![];
+        for g in self.guiones.iter_mut().filter(|g| es_matlab(&g.nombre)) {
+            let lanzado = self.lanzado.as_ref().filter(|l| l.clave == g.clave);
+            if g.puntos().is_empty() || (lanzado.is_none() && g.ruta.is_none()) {
+                continue;
+            }
+            if lanzado.is_none() && g.sucio {
+                if !self.puntos_omitidos.insert(g.clave) {
+                    continue;
+                }
+                self.historia.push(Linea::Nota(format!("Los puntos de interrupción de {} no se aplican hasta que se guarde.", g.nombre)));
+                continue;
+            }
+            let lineas: Vec<usize> = match lanzado {
+                Some(l) => desplazar_puntos(&g.puntos, &g.texto, &l.texto).into_iter().filter(|p| l.lineas.contains(p)).collect(),
+                None => g.puntos.iter().copied().collect(),
+            };
+            if !lineas.is_empty() {
+                pares.push(json!([g.ruta.as_ref().map(|r| r.display().to_string()), lineas]));
+            }
+        }
+        pares
+    }
+
     pub fn recibir(&mut self, id: u64, ok: bool, v: &Value, err: &str, c: &mut Compartido) -> bool {
-        if Some(id) == self.id_eval {
-            self.id_eval = None;
+        let detenida = self.parada.take_if(|p| p.id == id).is_some();
+        if Some(id) == self.id_eval || detenida {
+            if !detenida {
+                self.id_eval = None;
+            }
             if ok {
-                if v["limpiar"].as_bool() == Some(true) {
-                    self.historia.clear();
-                }
-                self.recibir_carpeta(v);
-                let s = v["salida"].as_str().unwrap_or("");
-                if !s.is_empty() {
-                    self.historia.push(Linea::Salida(s.trim_end().to_string()));
-                }
-                if let Some(r) = v["resultado"].as_str() {
-                    self.historia.push(Linea::Salida(r.to_string()));
-                }
-                if let Some(e) = v["error"].as_str() {
-                    self.historia.push(error_de(e, v));
-                }
-                let nuevas = v["figuras"].as_array().map(|f| f.iter().map(Figura::desde_json).collect()).unwrap_or_default();
-                let cerrar: Vec<u32> = v["cerrar"].as_array().map(|c| c.iter().filter_map(|n| n.as_u64()).map(|n| n as u32).collect()).unwrap_or_default();
-                actualizar_figuras(&mut self.figuras, &mut self.fig_activa, nuevas, &cerrar);
-                c.fijar_variables(&v["variables"]);
+                self.recibir_ejecucion(v, c);
             } else {
                 self.historia.push(Linea::Error(err.to_string()));
             }
@@ -473,10 +630,24 @@ impl Calculo {
 
     /// Evalúa una orden en la consola y la deja anotada en la historia.
     fn evaluar(&mut self, motor: &mut Motor, codigo: &str, lenguaje: &str) {
-        let aviso = if lenguaje == "matlab" { ">>" } else { "»" };
+        let aviso = self.indicador(lenguaje == "matlab");
         self.historia.push(Linea::Orden(format!("{aviso} {codigo}")));
-        self.id_eval = Some(motor.llamar("evaluar", json!({"codigo": codigo, "lenguaje": lenguaje})));
+        if self.parada.is_none() {
+            self.lanzado = None;
+            self.puntos_omitidos.clear();
+        }
+        let puntos = if lenguaje == "matlab" && self.parada.is_none() { self.puntos_para_motor() } else { vec![] };
+        self.id_eval = Some(motor.llamar("evaluar", json!({"codigo": codigo, "lenguaje": lenguaje, "puntos": puntos})));
         self.bajar = true;
+    }
+
+    /// Indicador de la entrada de la consola; `K>>` durante una parada, como en MATLAB.
+    fn indicador(&self, matlab: bool) -> &'static str {
+        match (matlab, &self.parada) {
+            (true, Some(_)) => "K>>",
+            (true, None) => ">>",
+            (false, _) => "»",
+        }
     }
 
     /// Evalúa una orden MATLAB aunque la consola esté en Python (acciones del panel Carpeta).
@@ -488,7 +659,12 @@ impl Calculo {
         self.evaluar(motor, codigo, "matlab");
     }
 
+    /// Ejecuta el script activo o, durante una parada, continúa la ejecución detenida.
     pub fn correr_guion(&mut self, motor: &mut Motor) {
+        if self.parada.is_some() {
+            self.avanzar(motor, "continuar");
+            return;
+        }
         let Some(g) = self.guiones.get(self.activo) else { return };
         let (texto, nota) = (g.texto.clone(), format!("» ejecutando {}", g.nombre));
         self.ejecutar_texto(motor, texto, 0, nota);
@@ -497,6 +673,7 @@ impl Calculo {
     /// Ejecuta un fragmento del script activo como `ejecutar_script` con la ruta del script: así MATLAB
     /// fija la carpeta del script, cosa que `evaluar` no hace. `previas` son las líneas anteriores al
     /// fragmento: se envían como líneas vacías para que el motor numere los errores como en el archivo.
+    /// Durante una parada el fragmento se evalúa en el espacio de la función detenida.
     fn ejecutar_texto(&mut self, motor: &mut Motor, texto: String, previas: usize, nota: String) {
         if self.id_eval.is_some() {
             return;
@@ -504,8 +681,17 @@ impl Calculo {
         let Some(g) = self.guiones.get(self.activo) else { return };
         let lenguaje = if es_matlab(&g.nombre) { "matlab" } else { "python" };
         let ruta = g.ruta.as_ref().map(|r| r.display().to_string());
+        let lanzado = Lanzado { clave: g.clave, lineas: previas + 1..previas + texto.split('\n').count() + 1, texto: g.texto.clone() };
+        let codigo = con_lineas_previas(&texto, previas);
         self.historia.push(Linea::Nota(nota));
-        self.id_eval = Some(motor.llamar("ejecutar_script", json!({"codigo": con_lineas_previas(&texto, previas), "ruta": ruta, "lenguaje": lenguaje})));
+        self.id_eval = Some(if self.parada.is_some() {
+            motor.llamar("evaluar", json!({"codigo": codigo, "lenguaje": lenguaje}))
+        } else {
+            self.lanzado = Some(lanzado);
+            self.puntos_omitidos.clear();
+            let puntos = if lenguaje == "matlab" { self.puntos_para_motor() } else { vec![] };
+            motor.llamar("ejecutar_script", json!({"codigo": codigo, "ruta": ruta, "lenguaje": lenguaje, "puntos": puntos}))
+        });
         self.bajar = true;
     }
 
@@ -516,7 +702,17 @@ impl Calculo {
         self.atender_acciones_variables(motor, c, borrar, importar);
         let editor = self.guiones.get(self.activo).map(id_editor);
         let libre = editor.is_some_and(|id| atajo_del_editor(ui.memory(|m| m.focused()), &[id])) && self.cerrar_pendiente.is_none();
-        let mut ejecutar = libre && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::F5));
+        let detenido = self.parada.is_some();
+        let mut ejecutar = (libre || detenido) && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::F5));
+        let mut avance = None;
+        if detenido {
+            // Mayús+F11 va antes: el patrón sin modificadores también la aceptaría.
+            for (modificador, tecla, orden) in [(Modifiers::SHIFT, Key::F11, "salir"), (Modifiers::NONE, Key::F11, "entrar"), (Modifiers::NONE, Key::F10, "paso")] {
+                if ui.input_mut(|i| i.consume_key(modificador, tecla)) {
+                    avance = Some(orden);
+                }
+            }
+        }
         egui::CentralPanel::default().frame(egui::Frame::new().fill(pal.fondo)).show_inside(ui, |ui| {
             ui.spacing_mut().item_spacing = Vec2::ZERO;
             self.pestanas(ui);
@@ -531,7 +727,21 @@ impl Calculo {
                 let titulo = format!("Script · {nombre}");
                 let ayuda = if es_matlab(nombre) { "MATLAB · funciones .m de la carpeta del script" } else { "Python · np, pd, linalg, optimize, interpolate, signal, stats" };
                 let acciones = |ui: &mut egui::Ui| {
-                    ejecutar |= interfaz::boton(ui, interfaz::EstiloBoton::Principal, Some(Icono::SimularLleno), "Ejecutar", "F5", true).clicked();
+                    let texto = if detenido { "Continuar" } else { "Ejecutar" };
+                    ejecutar |= interfaz::boton(ui, interfaz::EstiloBoton::Principal, Some(Icono::SimularLleno), texto, "F5", true).clicked();
+                    if detenido {
+                        // La cabecera se rellena de derecha a izquierda.
+                        for (texto, tecla, orden, ayuda) in [
+                            ("Salir", "⇧F11", "salir", "Termina la función y se detiene en la sentencia que sigue a la llamada"),
+                            ("Entrar", "F11", "entrar", "Se detiene en la primera sentencia de la función que se llama"),
+                            ("Paso", "F10", "paso", "Ejecuta la sentencia sin entrar en las funciones que llama"),
+                        ] {
+                            if interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, texto, tecla, true).on_hover_text(ayuda).clicked() {
+                                avance = Some(orden);
+                            }
+                        }
+                        return;
+                    }
                     ui.add(egui::Label::new(egui::RichText::new(ayuda).size(12.0).color(pal.texto_2)).truncate());
                 };
                 interfaz::tarjeta_con_titulo(ui, &titulo, acciones, |ui| self.editor(ui, motor));
@@ -542,11 +752,15 @@ impl Calculo {
                 let otro = if self.matlab { "Python" } else { "MATLAB" };
                 let acciones = |ui: &mut egui::Ui| {
                     limpiar = interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, "Limpiar", "", true).clicked();
-                    cambiar = interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, otro, "", !ejecutando)
+                    cambiar = ui
+                        .add_enabled_ui(!ejecutando && !detenido, |ui| interfaz::boton(ui, interfaz::EstiloBoton::Secundario, None, otro, "", true))
+                        .inner
                         .on_hover_text(format!("Cambia la consola a {otro}; las variables se comparten"))
                         .clicked();
-                    if ejecutando {
+                    if ejecutando || detenido {
                         detener = interfaz::boton(ui, interfaz::EstiloBoton::Secundario, Some(Icono::Detener), "Detener", "", true).clicked();
+                    }
+                    if ejecutando {
                         ui.spinner();
                     }
                 };
@@ -576,6 +790,8 @@ impl Calculo {
         });
         if ejecutar {
             self.correr_guion(motor);
+        } else if let Some(orden) = avance {
+            self.avanzar(motor, orden);
         }
         self.confirmar_cierre(ui.ctx());
         if let Some(a) = self.editor_variables.ui(ui.ctx()) {
@@ -690,6 +906,9 @@ impl Calculo {
         if !self.aviso.is_empty() {
             ui.label(egui::RichText::new(&self.aviso).small().color(tema::p().texto));
         }
+        if let Some(p) = &self.parada {
+            ui.add(egui::Label::new(egui::RichText::new(&p.descripcion).small().color(tema::p().ok)).truncate()).on_hover_text(&p.descripcion);
+        }
         let activo = self.activo.min(self.guiones.len().saturating_sub(1));
         let Some(matlab) = self.guiones.get(activo).map(|g| es_matlab(&g.nombre)) else { return };
         let id = id_editor(&self.guiones[activo]);
@@ -697,9 +916,10 @@ impl Calculo {
         let enfocado = foco == Some(id);
         let libre = atajo_del_editor(foco, &[id]) && self.cerrar_pendiente.is_none();
         let en_busqueda = atajo_del_editor(foco, &[id, Id::new(ID_BUSCAR), Id::new(ID_REEMPLAZAR)]) && self.cerrar_pendiente.is_none();
-        let (f9, seccion, comentar, descomentar, buscar, reemplazar) = ui.input_mut(|i| {
+        let (f9, f12, seccion, comentar, descomentar, buscar, reemplazar) = ui.input_mut(|i| {
             (
                 libre && i.consume_key(Modifiers::NONE, Key::F9),
+                enfocado && matlab && i.consume_key(Modifiers::NONE, Key::F12),
                 libre && matlab && i.consume_key(Modifiers::COMMAND, Key::Enter),
                 enfocado && i.consume_key(Modifiers::COMMAND, Key::R),
                 enfocado && i.consume_key(Modifiers::COMMAND, Key::T),
@@ -716,6 +936,14 @@ impl Calculo {
 
         let mut pedido: Option<(String, usize, String)> = None;
         let linea = self.ir_a_linea.take();
+        let mostrar = self.mostrar_linea.take();
+        let detenida = self.parada.as_ref().filter(|p| self.guiones.get(activo).is_some_and(|g| p.clave == Some(g.clave))).map(|p| p.linea);
+        let lanzado = self.lanzado.as_ref().filter(|l| self.guiones.get(activo).is_some_and(|g| l.clave == g.clave));
+        // La sentencia detenida se busca en el texto actual, que puede haberse editado desde que se lanzó.
+        let detenida = detenida.and_then(|l| match lanzado {
+            Some(x) => desplazar_puntos(&BTreeSet::from([l]), &x.texto, &self.guiones[activo].texto).first().copied(),
+            None => Some(l),
+        });
         let seleccionar = self.seleccionar.take().or_else(|| linea.and_then(|l| self.guiones.get(activo).map(|g| rango_de_linea(&g.texto, l))));
         let pal = tema::p();
         egui::ScrollArea::both().id_salt("scroll_guion").auto_shrink([false, false]).show(ui, |ui| {
@@ -741,15 +969,27 @@ impl Calculo {
                 let nota = if sel.is_empty() { format!("» ejecutando la línea {}", previas + 1) } else { "» ejecutando la selección".to_string() };
                 pedido = Some((t, previas, nota));
             }
+            if f12 {
+                g.alternar_punto(g.texto[..sel.start].matches('\n').count() + 1);
+            }
             let lineas = g.texto.split('\n').count().max(1);
-            let numeros: String = (1..=lineas).map(|i| format!("{i:>4}")).collect::<Vec<_>>().join("\n");
+            // En MATLAB los números dejan sitio a la izquierda para los puntos de interrupción.
+            let ancho = if matlab { 7 } else { 4 };
+            let numeros: String = (1..=lineas).map(|i| format!("{i:>ancho$}")).collect::<Vec<_>>().join("\n");
             let mut lay = |ui: &egui::Ui, b: &dyn egui::TextBuffer, _ancho: f32| {
                 let j = if matlab { resaltado::resaltar_matlab(b.as_str()) } else { resaltar(b.as_str()) };
                 ui.fonts_mut(|f| f.layout_job(j))
             };
             let fondo = ui.painter().add(egui::Shape::Noop);
             ui.horizontal_top(|ui| {
-                ui.label(egui::RichText::new(numeros).font(FontId::monospace(13.5)).color(pal.texto_3));
+                let margen = ui.add(egui::Label::new(egui::RichText::new(numeros).font(FontId::monospace(13.5)).color(pal.texto_3)).selectable(false).sense(if matlab { Sense::click() } else { Sense::hover() }));
+                let (margen_izq, margen_sup, alto) = (margen.rect.left(), margen.rect.top(), margen.rect.height() / lineas as f32);
+                if let Some(p) = margen.interact_pointer_pos().filter(|_| margen.clicked()) {
+                    g.alternar_punto((((p.y - margen_sup) / alto) as usize).min(lineas - 1) + 1);
+                }
+                if matlab {
+                    margen.on_hover_text("Clic: pone o quita un punto de interrupción (F12)");
+                }
                 let salida = egui::TextEdit::multiline(&mut g.texto).id(id).code_editor().frame(false).desired_width(f32::INFINITY).desired_rows(12).layouter(&mut lay).show(ui);
                 if salida.response.changed() {
                     g.sucio = true;
@@ -760,11 +1000,24 @@ impl Calculo {
                     salida.response.request_focus();
                 }
                 let mut formas = Vec::new();
+                let fila = |l: usize| Rect::from_min_max(Pos2::new(margen_izq, margen_sup + (l - 1) as f32 * alto), Pos2::new(ui.clip_rect().right(), margen_sup + l as f32 * alto));
                 if matlab {
                     formas = formas_de_secciones(&salida, &g.texto, rango_seleccionado(ui.ctx(), id, &g.texto).start, ui.clip_rect().right());
                 }
                 if let Some(b) = self.busqueda.as_ref().filter(|b| !b.texto.is_empty()) {
                     formas.extend(formas_de_coincidencias(&salida, &g.texto, b));
+                }
+                for &l in g.puntos() {
+                    ui.painter().circle_filled(fila(l).left_center() + Vec2::new(7.0, 0.0), 4.5, pal.falla);
+                }
+                if let Some(l) = detenida {
+                    formas.push(egui::Shape::rect_filled(fila(l), 0.0, pal.ok.gamma_multiply(0.2)));
+                    let c = fila(l).left_center() + Vec2::new(19.0, 0.0);
+                    let flecha = vec![c + Vec2::new(-5.0, -4.5), c + Vec2::new(5.0, 0.0), c + Vec2::new(-5.0, 4.5)];
+                    ui.painter().add(egui::Shape::convex_polygon(flecha, pal.ok, egui::Stroke::NONE));
+                }
+                if let Some(l) = mostrar {
+                    ui.scroll_to_rect(fila(l), None);
                 }
                 ui.painter().set(fondo, egui::Shape::Vec(formas));
                 if let Some(r) = seleccionar {
@@ -968,7 +1221,7 @@ impl Calculo {
         }
         let mut rect_entrada = Rect::NOTHING;
         ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(if self.matlab { ">>" } else { "»" }).monospace().color(pal.texto_2));
+            ui.label(egui::RichText::new(self.indicador(self.matlab)).monospace().color(pal.texto_2));
             let r = ui.add(
                 egui::TextEdit::multiline(&mut self.entrada)
                     .id(id)
@@ -1057,7 +1310,9 @@ impl Calculo {
 
     /// Borra el espacio de trabajo o importa un archivo de datos como variable.
     fn atender_acciones_variables(&mut self, motor: &mut Motor, c: &mut Compartido, borrar: bool, importar: bool) {
-        if borrar {
+        if borrar && self.detenido() {
+            self.aviso = "Durante una parada no se puede borrar todo el espacio de trabajo.".into();
+        } else if borrar {
             motor.llamar("limpiar_espacio", json!({}));
             c.variables.clear();
         }
@@ -1593,6 +1848,69 @@ mod pruebas {
 
     fn lista(v: &[&str]) -> Vec<String> {
         v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn los_puntos_de_interrupcion_siguen_a_sus_lineas_al_editar() {
+        let puntos = |v: &[usize]| v.iter().copied().collect::<BTreeSet<usize>>();
+        let mover = |antes: &str, despues: &str| desplazar_puntos(&puntos(&[2, 4]), antes, despues).into_iter().collect::<Vec<_>>();
+        let texto = "a\nb\nc\nd";
+        assert_eq!(mover(texto, "nueva\na\nb\nc\nd"), [3, 5]);
+        assert_eq!(mover(texto, "a\n\nb\nc\nd"), [3, 5], "Intro al principio de la línea del punto");
+        assert_eq!(mover(texto, "a\nb\n\nc\nd"), [2, 5], "Intro al final de la línea del punto");
+        assert_eq!(mover(texto, "a\nb = 1\nc\nd"), [2, 4]);
+        assert_eq!(mover(texto, "a\nc\nd"), [3], "la línea del punto se borra");
+        assert_eq!(mover(texto, ""), Vec::<usize>::new());
+        assert_eq!(mover(texto, texto), [2, 4]);
+    }
+
+    #[test]
+    fn se_envian_los_puntos_del_fragmento_y_los_de_archivos_guardados() {
+        let mut c = Calculo::nuevo();
+        let texto = "a = 1;\nb = 2;\nc = 3;";
+        for (nombre, ruta, sucio, linea) in [("x.m", None, true, 2), ("f.m", Some("C:/t/f.m"), false, 3), ("g.m", Some("C:/t/g.m"), true, 1), ("p.py", Some("C:/t/p.py"), false, 1)] {
+            let mut g = Guion::nuevo(nombre.into(), ruta.map(PathBuf::from), texto.into(), false);
+            g.sucio = sucio;
+            g.alternar_punto(linea);
+            c.guiones.push(g);
+        }
+        let x = c.guiones[1].clave;
+        let f = json!([PathBuf::from("C:/t/f.m").display().to_string(), [3]]);
+        c.lanzado = Some(Lanzado { clave: x, lineas: 1..4, texto: texto.into() });
+        assert_eq!(c.puntos_para_motor(), [json!([null, [2]]), f.clone()]);
+        assert!(matches!(c.historia.last(), Some(Linea::Nota(t)) if t.contains("g.m")));
+        c.lanzado = Some(Lanzado { clave: x, lineas: 3..4, texto: texto.into() });
+        assert_eq!(c.puntos_para_motor(), std::slice::from_ref(&f), "el punto queda fuera de la sección ejecutada");
+        c.guiones[1].texto = format!("% nota\n\n{texto}");
+        c.lanzado = Some(Lanzado { clave: x, lineas: 1..4, texto: texto.into() });
+        assert_eq!(c.puntos_para_motor(), [json!([null, [2]]), f.clone()], "se numeran como en el texto que se ejecuta");
+        let avisos = c.historia.iter().filter(|l| matches!(l, Linea::Nota(t) if t.contains("g.m"))).count();
+        assert_eq!(avisos, 1, "el aviso no se repite en cada avance");
+        c.lanzado = None;
+        assert_eq!(c.puntos_para_motor(), [f], "un script sin guardar solo cuenta si es el que se ejecuta");
+    }
+
+    #[test]
+    fn una_parada_libera_la_consola_y_senala_la_sentencia() {
+        let (mut c, mut compartido) = (Calculo::nuevo(), Compartido::default());
+        c.guiones.push(Guion::nuevo("x.m".into(), None, "a = 1;\nb = f(a);".into(), false));
+        c.lanzado = Some(Lanzado { clave: c.guiones[1].clave, lineas: 1..3, texto: String::new() });
+        c.id_eval = Some(7);
+        let v = json!({"pila": [{"funcion": "<module>", "ruta": null, "linea": 2}], "salida": "a = 1\n", "variables": []});
+        c.recibir_parada(6, &v, &mut compartido);
+        assert!(c.parada.is_none(), "una parada de otra petición se ignora");
+        c.recibir_parada(7, &v, &mut compartido);
+        let p = c.parada.as_ref().expect("parada");
+        assert_eq!((p.linea, p.clave, c.activo, c.id_eval), (2, Some(c.guiones[1].clave), 1, None));
+        assert_eq!(c.indicador(true), "K>>");
+        assert!(c.recibir(7, true, &json!({"error": "Detenido por el usuario."}), "", &mut compartido));
+        assert!(c.parada.is_none() && c.id_eval.is_none());
+    }
+
+    #[test]
+    fn la_descripcion_de_una_parada_nombra_la_funcion_y_quien_la_llama() {
+        let pila = [json!({"funcion": "doble", "ruta": "/t/doble.m", "linea": 3}), json!({"funcion": "<module>", "ruta": "/t/guion.m", "linea": 5}), json!({"funcion": "<module>", "ruta": null, "linea": 1})];
+        assert_eq!(describir_parada(&pila), "Detenido en doble, línea 3 ← guion.m, línea 5 ← el código ejecutado, línea 1");
     }
 
     #[test]

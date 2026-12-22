@@ -425,3 +425,33 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
   los polos se transforman uno a uno; si el muestreo es tan rápido que se pierden los ceros (orden 7 u 8 con polos por
   periodo de 1e-3), da un error y pide pasar a `ss`. `lqr` rechaza una `R` que no sea
   definida positiva. `place` usa el método de SciPy: con varias entradas la ganancia no es única.
+
+### 12.4 Depurador
+
+**Marcas.** Con puntos de interrupción puestos, el traductor inserta `_m_marca(línea)` delante de la primera sentencia
+que empieza en cada línea (`depurador.py`). Sin puntos no se inserta nada: el código es el mismo y no hay coste. Con
+ellos, un bucle tarda unas 1,3 veces más (medido). Se descartó `sys.settrace`: costaba 3,5 veces y su información de
+líneas señala ramas que no se ejecutan. El código de un archivo con marcas y sin ellas se guarda por separado.
+
+**Dónde se detiene.** Un punto en una línea sin sentencia (comentario, `end`, continuación) pasa a la siguiente que la
+tenga. La cabecera de un `for` o un `while` detiene una vez, al entrar. En una línea con varias sentencias, solo la primera.
+
+**Avances.** `continuar`, `paso` (no entra en las funciones llamadas), `entrar`, `salir` (vuelve a quien llamó) y
+`detener`. `paso` y `salir` se detienen en los marcos que estaban abiertos al dar la orden, no por profundidad.
+
+**Durante la parada.** El hilo de cálculo queda dentro de la marca y atiende peticiones. `Espacio.ns` pasa a ser el
+espacio de la función detenida, de modo que la tabla de variables, el editor y la consola (`K>>`) trabajan sobre él; lo
+que se asigna surte efecto al continuar. La consola puede llamar a las funciones locales del archivo detenido y no se
+detiene en puntos. Solo admite MATLAB. Las demás peticiones (simular, guardar el proyecto) reciben un error que lo explica, y la
+ventana no deja abrir ni crear un proyecto. `nargin` y `nargout` no están disponibles en la consola de la parada.
+
+**Protocolo.** `ejecutar_script` y `evaluar` admiten `puntos`, lista de `[ruta, líneas]` con ruta nula para un script sin
+guardar. Cada parada es un mensaje `{"id", "parada": {"pila", "salida", "figuras", "variables", ...}}` de la petición, que
+sigue en curso. `depurar(orden, puntos)` la reanuda; `cancelar` la termina y conserva las variables.
+
+**Ventana.** Clic en el margen o F12 pone y quita un punto; F5 continúa, F10, F11 y Mayús+F11 avanzan. Los puntos siguen a
+sus líneas al editar; si se edita el script durante una parada, se numeran como en el texto que se ejecuta. Los de otro archivo solo cuentan si está guardado, porque el motor ejecuta el del disco.
+
+**Fuera.** Puntos condicionales, parada en error, `dbstop` y `keyboard`, cambio de marco en la pila (`dbup`), funciones
+anónimas (no se detiene dentro) y conservar los puntos al cerrar. Un manejador creado antes de poner el primer punto conserva
+el código sin marcas y no se detiene.

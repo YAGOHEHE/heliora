@@ -10,6 +10,7 @@ Bloques que evalúa:
     memoria   Ninguna función de la biblioteca devuelve memoria compartida con sus argumentos.
     graficas  JSON de las figuras que produce el intérprete a través de `Espacio` (protocolo del §9.2 del diseño).
     simulacion  `sim` frente al motor de simulación: señales, variables, parámetros y errores.
+    depuracion  Puntos de interrupción, avances y consola durante la parada; el corpus da lo mismo con marcas.
 """
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ import numpy as np
 import pandas as pd
 
 from heliora.espacio import Espacio
+from heliora.matlab.depurador import Depurador
 from heliora.matlab.interprete import ErrorMatlab, Interprete
 from heliora.matlab.volcado import diferencia, volcar
 from heliora.validacion import casos_matlab, matlab_casos
@@ -49,12 +51,13 @@ def _plano(texto):
     return " ".join(texto.split())
 
 
-def evaluar_caso(caso, referencia):
+def evaluar_caso(caso, referencia, depurador=None):
     """Ejecuta un caso y devuelve la lista de discrepancias (vacía si pasa).
 
     Args:
         caso: `Caso` del corpus.
         referencia: resultado de Octave para el caso (`variables`, `error`), o None si no hay.
+        depurador: si se indica, el código se ejecuta con sus marcas.
 
     Returns:
         Lista de textos, uno por discrepancia.
@@ -64,8 +67,10 @@ def evaluar_caso(caso, referencia):
         for nombre, texto in (caso.archivos or {}).items():
             with open(os.path.join(carpeta, nombre), "w", encoding="utf-8", newline="\n") as f:
                 f.write(texto)
+        interprete = Interprete(ruta=[carpeta])
+        interprete.depurador = depurador
         try:
-            salida = Interprete(ruta=[carpeta]).ejecutar(caso.codigo, ns)
+            salida = interprete.ejecutar(caso.codigo, ns)
         except ErrorMatlab as e:
             error = e
         except Exception as e:  # noqa: BLE001 - una excepción sin convertir cuenta como fallo del caso
@@ -101,14 +106,20 @@ def evaluar_caso(caso, referencia):
     return fallos
 
 
-def evaluar_corpus(grupo, detalle):
-    """Ejecuta el corpus e imprime el resumen por grupo. Devuelve (pasan, total, sin referencia)."""
+def leer_corpus():
+    """Devuelve todos los casos y el diccionario de sus referencias de Octave por nombre."""
     referencias, todos = {}, []
     for lista, ruta in fuentes():
         todos += lista
         if os.path.exists(ruta):
             with open(ruta, encoding="utf-8") as f:
                 referencias.update(json.load(f))
+    return todos, referencias
+
+
+def evaluar_corpus(grupo, detalle):
+    """Ejecuta el corpus e imprime el resumen por grupo. Devuelve (pasan, total, sin referencia)."""
+    todos, referencias = leer_corpus()
     repetidos = [n for n, k in Counter(c.nombre for c in todos).items() if k > 1]
     if repetidos:
         raise SystemExit(f"Nombres de caso repetidos: {repetidos}")
@@ -1029,6 +1040,205 @@ _LLAMADAS = (
 )
 
 
+_DOBLE = "function y = doble(x)\n  % nota\n  t = 2*x;\n  y = t;\nend\n"
+
+
+def _depuracion():
+    """Comprobaciones del depurador a través de `Espacio`: dónde se detiene, qué se ve y qué cambia en la parada."""
+    def depurar(codigo, puntos, ordenes=(), consola=(), ruta=None, espacio=None, archivos=None, repetir=1):
+        """Ejecuta un script cuyas paradas reciben por turno las órdenes dadas y, al final, `continuar`.
+
+        Returns:
+            Pilas de las paradas como `[(función, línea), ...]`, paradas, respuestas de la consola y resultado.
+        """
+        e = espacio or Espacio()
+        paradas, respuestas, pendientes = [], [], list(ordenes)
+
+        def avisar(parada):
+            for peticion in consola if not paradas else ():
+                e.depurador.encargar({"codigo": peticion})
+            paradas.append(parada)
+            e.depurador.encargar(pendientes.pop(0) if pendientes else "continuar")
+
+        e.avisar_parada = avisar
+        e.atender_en_parada = lambda p: respuestas.append(e.evaluar(p["codigo"], "matlab"))
+        with tempfile.TemporaryDirectory() as carpeta:
+            for nombre, texto in {"doble.m": _DOBLE, **(archivos or {})}.items():
+                with open(os.path.join(carpeta, nombre), "w", encoding="utf-8", newline="\n") as f:
+                    f.write(texto)
+            principal = os.path.join(carpeta, ruta or "guion.m")
+            rutas = {"guion": principal, **{n: os.path.join(carpeta, n + ".m") for n in ("doble", *(n[:-2] for n in archivos or ()))}}
+            for _ in range(repetir):
+                r = e.ejecutar_script(codigo, principal, None, [[rutas[n], lineas] for n, lineas in puntos.items()])
+        return [[(m["funcion"], m["linea"]) for m in p["pila"]] for p in paradas], paradas, respuestas, r
+
+    def lineas(codigo, puntos, ordenes=(), **claves):
+        return [p[0][1] for p in depurar(codigo, {"guion": puntos}, ordenes, **claves)[0]]
+
+    def comprobar(condicion, datos):
+        return None if condicion else json.dumps(datos, default=str)[:400]
+
+    def el_corpus_da_lo_mismo_con_marcas():
+        fallos = []
+        casos, referencias = leer_corpus()
+        for caso in casos:
+            d = Depurador(None)
+            d.iniciar([])
+            if evaluar_caso(caso, referencias.get(caso.nombre), d):
+                fallos.append(caso.nombre)
+        return comprobar(not fallos, fallos)
+
+    def la_rama_que_no_se_ejecuta_no_detiene():
+        codigo = "a = 1;\nif a > 2\n  b = 1;\nelseif a > 3\n  b = 2;\nelse\n  b = 3;\nend\nswitch a\n  case 2\n    c = 1;\n  otherwise\n    c = 2;\nend"
+        r = lineas(codigo, [3, 5, 7, 11, 13]), lineas(codigo, [2, 9])
+        return comprobar(r == ([7, 13], [2, 9]), r)
+
+    def un_punto_sin_sentencia_pasa_a_la_siguiente():
+        codigo = "% nota\n\na = 1 + ...\n    2;\nfor k = 1:2\n  a = a + k;\nend\nb = a;\n% final"
+        r = [lineas(codigo, [p]) for p in (1, 3, 4, 7, 9)]
+        return comprobar(r == [[3], [3], [5], [8], []], r)
+
+    def los_bucles_detienen_una_vez_en_la_cabecera():
+        r = [lineas("s = 0;\nfor k = 1:3\n  s = s + k;\nend", [2]), lineas("s = 0;\nfor k = 1:3\n  s = s + k;\nend", [3]),
+             lineas("s = 0;\nfor k = 1:3, s = s + k; end", [2]), lineas("a = 1; b = 2; c = 3;", [1])]
+        return comprobar(r == [[2], [3, 3, 3], [2], [1]], r)
+
+    def paso_entrar_y_salir():
+        codigo = "a = 1;\nb = doble(a);\nc = doble(b) + local(b);\nd = 4;\nfunction z = local(w)\n  z = w;\nend"
+        r = [depurar(codigo, {"guion": [2]}, o)[0] for o in (["paso"] * 3, ["entrar", "entrar", "entrar"], ["entrar", "salir", "paso"], ["paso", "entrar", "salir"])]
+        dentro = [("doble", 3), ("<module>", 2)]
+        return comprobar(
+            [[p[0] for p in x] for x in r] == [
+                [("<module>", 2), ("<module>", 3), ("<module>", 4)],
+                [("<module>", 2), ("doble", 3), ("doble", 4), ("<module>", 3)],
+                [("<module>", 2), ("doble", 3), ("<module>", 3), ("<module>", 4)],
+                [("<module>", 2), ("<module>", 3), ("doble", 3), ("<module>", 4)]]
+            and r[1][1] == dentro, r)
+
+    def un_punto_en_otro_archivo_tambien_por_manejador():
+        pilas, _, _, r = depurar("f = @doble;\ny = arrayfun(f, [1 2]);\nz = arrayfun(@(x) doble(x) + 1, 3);", {"doble": [2]})
+        return comprobar([p[0] for p in pilas] == [("doble", 3)] * 3 and pilas[0][-1] == ("<module>", 2) and r["error"] is None, pilas)
+
+    def el_paso_en_una_funcion_recursiva_no_baja_de_nivel():
+        archivos = {"fac.m": "function y = fac(n)\n  if n < 2\n    y = 1;\n  else\n    y = n*fac(n - 1);\n  end\n  y = y + 0;\nend\n"}
+        pilas = depurar("r = fac(4);", {"guion": [1]}, ["entrar", "paso", "paso", "paso"], archivos=archivos)[0]
+        return comprobar([(len(p), p[0][1]) for p in pilas] == [(1, 1), (2, 2), (2, 5), (2, 7)], pilas)
+
+    def se_ven_y_se_cambian_las_variables_del_marco():
+        e = Espacio()
+        _, paradas, resp, r = depurar("a = 5;\nb = doble(a);", {"doble": [4]}, consola=["t = t + 1; x", "nuevo = 3;"], espacio=e)
+        nombres = [v["nombre"] for v in paradas[0]["variables"]]
+        return comprobar(nombres == ["t", "x"] and resp[0]["salida"] == "x = 5\n" and [v["nombre"] for v in resp[1]["variables"]] == ["nuevo", "t", "x"]
+                         and e.ns["b"] == 11 and "nuevo" not in e.ns and [v["nombre"] for v in r["variables"]] == ["a", "b"], [nombres, resp, r])
+
+    def la_consola_llama_a_las_funciones_locales():
+        _, _, resp, _ = depurar("a = 1;\nfunction z = local(w)\n  z = w + 100;\nend", {"guion": [1]}, consola=["local(1)", "doble(2)", "error('uy')", "disp(3)"])
+        return comprobar([x["salida"] for x in resp] == ["ans = 101\n", "ans = 4\n", "", "3\n"] and "uy" in resp[2]["error"], resp)
+
+    def la_salida_y_las_figuras_llegan_en_la_parada():
+        _, paradas, _, r = depurar("a = 1\nplot([1 2]);\nb = 2\nc = 3", {"guion": [3]}, consola=["disp(7)"])
+        return comprobar(paradas[0]["salida"] == "a = 1\n" and len(paradas[0]["figuras"]) == 1 and r["salida"] == "b = 2\nc = 3\n"
+                         and r["figuras"] == [], [paradas[0]["salida"], r["salida"], len(r["figuras"])])
+
+    def detener_conserva_las_variables_y_no_lo_captura_try():
+        e = Espacio()
+        r = depurar("a = 1;\ntry\n  a = 2;\n  a = 3;\ncatch\n  a = 9;\nend", {"guion": [4]}, ["detener"], espacio=e)[3]
+        return comprobar(e.ns["a"] == 2 and r["error"] == "Detenido por el usuario." and not e.depurador.activo and not e.depurador.detenido, r)
+
+    def un_error_tras_la_parada_conserva_su_linea():
+        r = depurar("a = 1;\nb = 2;\nc = noexiste(3);", {"guion": [2]})[3]
+        return comprobar(r["error_linea"] == 3 and "noexiste" in r["error"], r)
+
+    def los_puntos_se_pueden_cambiar_en_la_parada():
+        e = Espacio()
+        original = e.depurador.encargar
+
+        def encargar(peticion):
+            if peticion == "continuar":
+                e.depurador.fijar_puntos([[ruta[0], [4]]])
+            return original(peticion)
+
+        ruta = []
+        e.depurador.encargar = encargar
+        fijar = e.depurador.fijar_puntos
+        e.depurador.fijar_puntos = lambda puntos: (ruta.append(puntos[0][0]), fijar(puntos))
+        r = lineas("a = 1;\nb = 2;\nc = 3;\nd = 4;", [1, 2], espacio=e)
+        return comprobar(r == [1, 4], r)
+
+    def sin_puntos_no_hay_marcas():
+        e = Espacio()
+        pilas = depurar("x = doble(1);", {"doble": [3]}, espacio=e)[0]
+        interprete = e.matlab
+        unidad, _ = interprete.compilar("a = 1;\nb = 2;")
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = os.path.join(carpeta, "doble.m")
+            with open(ruta, "w", encoding="utf-8") as f:
+                f.write(_DOBLE)
+            limpio = interprete._cargar(ruta).definicion.codigo
+        return comprobar(len(pilas) == 1 and not unidad.marcas and "_m_marca" not in unidad.codigo.co_names + limpio.co_names, pilas)
+
+    def un_manejador_con_marcas_no_detiene_sin_puntos():
+        e = Espacio()
+        depurar("f = @doble;", {"doble": [3]}, espacio=e)
+        r = e.evaluar("y = f(3);", "matlab")
+        return comprobar(r["error"] is None and e.ns["y"] == 6, r)
+
+    def una_interrupcion_al_preparar_la_parada_devuelve_el_espacio():
+        e = Espacio()
+        volcado, fallos = e._volcado_matlab, [KeyboardInterrupt]
+
+        def interrumpido(texto):
+            if fallos:
+                raise fallos.pop()
+            return volcado(texto)
+
+        e._volcado_matlab = interrumpido
+        r = depurar("a = 1;\nb = doble(a);", {"doble": [3]}, espacio=e)[3]
+        return comprobar(r["error"] == "Detenido por el usuario." and e.ns.get("a") == 1 and "np" in e.ns and not e.depurador.detenido, r)
+
+    def lo_que_llega_tras_la_orden_se_contesta_dentro_de_la_parada():
+        e = Espacio()
+        original = e.depurador.encargar
+
+        def encargar(peticion):
+            entregada = original(peticion)
+            if peticion == "continuar":
+                original({"codigo": "x"})
+            return entregada
+
+        e.depurador.encargar = encargar
+        _, _, resp, r = depurar("b = doble(5);", {"doble": [3]}, espacio=e)
+        return comprobar([x["salida"] for x in resp] == ["x = 5\n"] and r["error"] is None and not original("continuar"), resp)
+
+    def borrar_una_local_no_toca_los_archivos_del_proyecto():
+        e = Espacio()
+        original = e.evaluar
+        e.evaluar = lambda codigo, *_: (e.borrar(codigo), original("1;", "matlab"))[1]
+        depurar("b = doble(5);", {"doble": [4]}, consola=["t"], espacio=e)
+        local = set(e.borradas)
+        depurar("b = 5;", {"guion": [1]}, consola=["b"], espacio=e)
+        return comprobar(local == set() and e.borradas == {"b"}, [sorted(local), sorted(e.borradas)])
+
+    def una_segunda_ejecucion_vuelve_a_detenerse():
+        pilas = depurar("x = doble(1);", {"doble": [3]}, repetir=2)[0]
+        return comprobar(len(pilas) == 2, pilas)
+
+    return [(f.__name__, f) for f in (
+        el_corpus_da_lo_mismo_con_marcas, la_rama_que_no_se_ejecuta_no_detiene, un_punto_sin_sentencia_pasa_a_la_siguiente,
+        los_bucles_detienen_una_vez_en_la_cabecera, paso_entrar_y_salir, un_punto_en_otro_archivo_tambien_por_manejador,
+        el_paso_en_una_funcion_recursiva_no_baja_de_nivel, se_ven_y_se_cambian_las_variables_del_marco,
+        la_consola_llama_a_las_funciones_locales, la_salida_y_las_figuras_llegan_en_la_parada,
+        detener_conserva_las_variables_y_no_lo_captura_try, un_error_tras_la_parada_conserva_su_linea,
+        los_puntos_se_pueden_cambiar_en_la_parada, sin_puntos_no_hay_marcas, un_manejador_con_marcas_no_detiene_sin_puntos,
+        una_interrupcion_al_preparar_la_parada_devuelve_el_espacio, lo_que_llega_tras_la_orden_se_contesta_dentro_de_la_parada,
+        borrar_una_local_no_toca_los_archivos_del_proyecto, una_segunda_ejecucion_vuelve_a_detenerse)]
+
+
+def evaluar_depuracion(detalle):
+    """Ejecuta las comprobaciones del depurador. Devuelve (pasan, total)."""
+    return _correr("Depuracion", _depuracion(), detalle)
+
+
 def _comparte(a, b):
     """Indica si dos valores del espacio de trabajo son el mismo objeto mutable o comparten memoria."""
     if isinstance(a, (float, bool, complex, str)) or isinstance(b, (float, bool, complex, str)):
@@ -1144,7 +1354,7 @@ def main():
     bien, total, _ = evaluar_corpus(args.grupo, args.detalle)
     completo = bien == total
     if args.grupo is None:
-        for evaluar in (evaluar_frontera, evaluar_memoria, evaluar_graficas, evaluar_escritorio, evaluar_simulacion):
+        for evaluar in (evaluar_frontera, evaluar_memoria, evaluar_graficas, evaluar_escritorio, evaluar_simulacion, evaluar_depuracion):
             bien, total = evaluar(args.detalle)
             completo = completo and bien == total
     if args.rendimiento:

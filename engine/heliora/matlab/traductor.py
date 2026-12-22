@@ -111,6 +111,7 @@ class Unidad:
     anonimas: list
     asignados: frozenset
     es_funcion: bool
+    marcas: frozenset
 
 
 def _recorrer(nodo):
@@ -256,17 +257,20 @@ def _validar(raiz):
 class _Traductor:
     """Traduce las sentencias y expresiones de una unidad (script o cuerpo de función)."""
 
-    def __init__(self, nombre_archivo, anonimas):
+    def __init__(self, nombre_archivo, anonimas, marcar=False):
         """Crea el traductor.
 
         Args:
             nombre_archivo: nombre con el que se compila el código (determina el archivo de los errores).
             anonimas: lista compartida donde se añaden los cuerpos compilados de las funciones anónimas.
+            marcar: inserta `_m_marca(línea)` delante de la primera sentencia que empieza en cada línea.
         """
         self.nombre_archivo = nombre_archivo
         self.anonimas = anonimas
         self.asignados = frozenset()
         self.linea = 1
+        self.marcar = marcar
+        self.marcas = []
         self.niveles = []
         self.sentencias_de = {
             "assignment": self._asignacion, "command": self._orden, "identifier": self._nombre_suelto,
@@ -348,6 +352,9 @@ class _Traductor:
                 siguiente = siguiente.next_sibling
             mostrar = siguiente is None or siguiente.type != ";"
             self.linea = nodo.start_point[0] + 1
+            if self.marcar and self.linea not in self.marcas[-1:]:
+                self.marcas.append(self.linea)
+                salida.append(self._sentencia_expr(self._ayuda("marca", self._const(self.linea))))
             metodo = self.sentencias_de.get(nodo.type, self._expresion_suelta)
             salida.extend(metodo(nodo, mostrar))
         return salida
@@ -854,7 +861,7 @@ class _Traductor:
             _asignados(bloque, nombres)
         nodos = [] if bloque is None else bloque.children
         cuerpo = self.cuerpo(nodos, frozenset(nombres)) or [self._n(ast.Pass)]
-        codigo = _a_codigo(cuerpo, self.nombre_archivo)
+        codigo = _a_codigo(cuerpo, self.nombre_archivo).replace(co_name=nombre)
         return Funcion(nombre, entradas, salidas, codigo, self.linea)
 
     def _nombres_de(self, nodo):
@@ -882,12 +889,13 @@ def _a_codigo(cuerpo, nombre_archivo):
         raise ErrorMatlab("sintaxis", str(e.msg), e.lineno) from None
 
 
-def traducir(codigo, nombre_archivo="<matlab>"):
+def traducir(codigo, nombre_archivo="<matlab>", marcar=False):
     """Traduce un texto MATLAB (script o archivo de función) a código ejecutable.
 
     Args:
         codigo: texto MATLAB.
         nombre_archivo: nombre con el que se compila; los errores lo devuelven para situar el archivo.
+        marcar: prepara el código para el depurador, con una marca por línea con sentencias.
 
     Returns:
         `Unidad` con el código del script y las funciones definidas en el texto.
@@ -899,7 +907,7 @@ def traducir(codigo, nombre_archivo="<matlab>"):
     raiz = _PARSER.parse(fuente).root_node
     _validar(raiz)
     anonimas = []
-    traductor = _Traductor(nombre_archivo, anonimas)
+    traductor = _Traductor(nombre_archivo, anonimas, marcar)
     hijos = [c for c in raiz.children if c.type not in _IGNORADOS]
     funciones = [traductor.funcion(c) for c in hijos if c.type == "function_definition"]
     sentencias = [c for c in raiz.children if c.type != "function_definition"]
@@ -909,4 +917,4 @@ def traducir(codigo, nombre_archivo="<matlab>"):
     codigo_script = _a_codigo(cuerpo, nombre_archivo) if cuerpo else None
     es_funcion = bool(funciones) and not any(c.type not in _IGNORADOS | {"function_definition"}
                                              for c in raiz.named_children)
-    return Unidad(codigo_script, funciones, anonimas, frozenset(nombres), es_funcion)
+    return Unidad(codigo_script, funciones, anonimas, frozenset(nombres), es_funcion, frozenset(traductor.marcas))

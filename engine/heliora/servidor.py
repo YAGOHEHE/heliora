@@ -201,20 +201,32 @@ class Motor:
     def __init__(self):
         from .espacio import Espacio
         self.espacio = Espacio()
+        self.espacio.avisar_parada = lambda parada: enviar(_limpiar({"id": EN_CURSO["id"], "parada": parada}))
+        self.espacio.atender_en_parada = lambda peticion: _responder(self, peticion)
         self.raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
     # ---------------------------------------------------------------- consola
-    def evaluar(self, codigo, lenguaje="python"):
+    def evaluar(self, codigo, lenguaje="python", puntos=()):
         """Atiende la orden `evaluar`: ejecuta el código en la consola, en Python o en MATLAB."""
-        return self.espacio.evaluar(codigo, lenguaje)
+        return self.espacio.evaluar(codigo, lenguaje, puntos)
 
     def cerrar_figuras(self, ids):
         """Atiende la orden `cerrar_figuras`: la ventana ha cerrado esas figuras MATLAB."""
         return self.espacio.cerrar_figuras(ids)
 
-    def ejecutar_script(self, codigo, ruta=None, lenguaje=None):
-        """Atiende la orden `ejecutar_script`: ejecuta el script; un `.m` se ejecuta como MATLAB."""
-        return self.espacio.ejecutar_script(codigo, ruta, lenguaje)
+    def ejecutar_script(self, codigo, ruta=None, lenguaje=None, puntos=()):
+        """Atiende la orden `ejecutar_script`: ejecuta el script; un `.m` se ejecuta como MATLAB y se detiene en `puntos`."""
+        return self.espacio.ejecutar_script(codigo, ruta, lenguaje, puntos)
+
+    def depurar(self, orden, puntos=None):
+        """Atiende la orden `depurar`: transmite un avance al hilo detenido; devuelve False si no hay ninguna parada."""
+        from .matlab.depurador import ORDENES
+        depurador = self.espacio.depurador
+        if orden not in ORDENES:
+            raise ValueError(f"Orden de depuración desconocida: {orden}")
+        if puntos is not None and depurador.detenido:
+            depurador.fijar_puntos(puntos)
+        return depurador.encargar(orden)
 
     def variables(self):
         """Atiende la orden `variables`: devuelve la descripción de las variables del espacio."""
@@ -641,10 +653,12 @@ class Motor:
 EN_CURSO = {"id": None, "hilo": None}
 CANDADO_CURSO = threading.Lock()
 ESPERA_INTERRUPCION = 0.3     # s: margen para una cancelación cooperativa antes de interrumpir
-SOLO_LECTURA = {"variables", "ver_variable", "completar", "carpeta"}
+SOLO_LECTURA = {"variables", "ver_variable", "completar", "carpeta", "depurar"}
+# Peticiones que atiende el hilo de cálculo mientras está detenido en un punto de interrupción
+EN_PARADA = {"evaluar", "asignar_elemento", "borrar_variable", "cerrar_figuras"}
 
 
-def _interrumpir(ident):
+def _interrumpir(motor, ident):
     """Lanza KeyboardInterrupt en el hilo de trabajo si sigue con la misma petición.
 
     Corta un bucle de Python (`while True: pass`). Una llamada bloqueada en C (time.sleep,
@@ -656,16 +670,29 @@ def _interrumpir(ident):
         if EN_CURSO["id"] != ident or EN_CURSO["hilo"] is None:
             return
         ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(EN_CURSO["hilo"]), ctypes.py_object(KeyboardInterrupt))
+    # Si entretanto se ha detenido en un punto, la excepción espera a que el hilo despierte. El orden importa:
+    # una parada posterior a la excepción no llega a producirse.
+    motor.espacio.depurador.encargar("detener")
 
 
-def _cancelar():
+def _cancelar(motor):
+    """Pide el fin de la petición en curso; una parada del depurador se abandona."""
     CANCELAR.set()
+    motor.espacio.depurador.encargar("detener")
     with CANDADO_CURSO:
         ident = EN_CURSO["id"]
     if ident is not None:
-        t = threading.Timer(ESPERA_INTERRUPCION, _interrumpir, args=(ident,))
+        t = threading.Timer(ESPERA_INTERRUPCION, _interrumpir, args=(motor, ident))
         t.daemon = True
         t.start()
+
+
+def _responder(motor, pet):
+    """Atiende una petición sin avances y envía su respuesta."""
+    try:
+        enviar(respuesta_ok(pet.get("id"), getattr(motor, pet["metodo"])(**(pet.get("params") or {}))))
+    except BaseException as e:  # incluye la interrupción: la petición siempre recibe respuesta
+        enviar({"id": pet.get("id"), "ok": False, "error": str(e) or type(e).__name__})
 
 
 def _trabajador(motor, cola):
@@ -742,9 +769,16 @@ def principal():
             continue
         metodo = pet.get("metodo")
         if metodo == "cancelar":
-            _cancelar()
+            _cancelar(motor)
             enviar({"id": pet.get("id"), "ok": True, "resultado": True})
             continue
+        if metodo not in SOLO_LECTURA and motor.espacio.depurador.detenido:
+            if metodo not in EN_PARADA:
+                enviar({"id": pet.get("id"), "ok": False, "error": "La ejecución está detenida en un punto de interrupción: "
+                        "continúa o detén la depuración y repite la acción."})
+                continue
+            if motor.espacio.depurador.encargar(pet):
+                continue
         with CANDADO_CURSO:
             ocupado = EN_CURSO["id"] is not None
         if metodo in SOLO_LECTURA and ocupado:
