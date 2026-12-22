@@ -112,6 +112,8 @@ class Unidad:
     asignados: frozenset
     es_funcion: bool
     marcas: frozenset
+    # (ruta, texto) del código con marcas, para el perfilador.
+    fuente: tuple | None = None
 
 
 def _recorrer(nodo):
@@ -263,7 +265,8 @@ class _Traductor:
         Args:
             nombre_archivo: nombre con el que se compila el código (determina el archivo de los errores).
             anonimas: lista compartida donde se añaden los cuerpos compilados de las funciones anónimas.
-            marcar: inserta `_m_marca(línea)` delante de la primera sentencia que empieza en cada línea.
+            marcar: inserta `_m_marca(línea)` delante de la primera sentencia que empieza en cada línea,
+                `_m_pasada(línea)` en la condición de los `while` y `_m_salida()` al terminar cada unidad.
         """
         self.nombre_archivo = nombre_archivo
         self.anonimas = anonimas
@@ -337,7 +340,10 @@ class _Traductor:
         previos = self.asignados
         self.asignados = asignados
         try:
-            return self._sentencias(nodos)
+            sentencias = self._sentencias(nodos)
+            if self.marcar and sentencias:
+                return [self._n(ast.Try, sentencias, [], [], [self._sentencia_expr(self._ayuda("salida"))])]
+            return sentencias
         finally:
             self.asignados = previos
 
@@ -780,8 +786,11 @@ class _Traductor:
 
     def _mientras(self, n, mostrar):
         """Sentencia `while`."""
+        condicion = self._condicion(_hijos(n)[0])
+        if self.marcar:
+            condicion = self._n(ast.BoolOp, ast.And(), [self._ayuda("pasada", self._const(self.linea)), condicion])
         cuerpo = self._bloque(next((c for c in n.children if c.type == "block"), None))
-        return [self._n(ast.While, self._condicion(_hijos(n)[0]), cuerpo, [])]
+        return [self._n(ast.While, condicion, cuerpo, [])]
 
     def _para(self, n, mostrar):
         """Sentencia `for`: itera sobre las columnas del valor (los rangos no se materializan)."""
@@ -895,7 +904,7 @@ def traducir(codigo, nombre_archivo="<matlab>", marcar=False):
     Args:
         codigo: texto MATLAB.
         nombre_archivo: nombre con el que se compila; los errores lo devuelven para situar el archivo.
-        marcar: prepara el código para el depurador, con una marca por línea con sentencias.
+        marcar: prepara el código para el depurador y el perfilador, con una marca por línea con sentencias.
 
     Returns:
         `Unidad` con el código del script y las funciones definidas en el texto.

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+import re
+import sys
 
 import numpy as np
 
@@ -9,6 +11,7 @@ from heliora.matlab import funciones
 from heliora.matlab.biblioteca import REGISTRO
 from heliora.matlab.biblioteca.graficas import Figuras
 from heliora.matlab.contexto import ctx
+from heliora.matlab.perfilador import Perfilador
 from heliora.matlab.traductor import traducir
 from heliora.matlab.valores import ErrorMatlab
 
@@ -56,7 +59,11 @@ class Interprete:
         self.salida = ""
         # Lo asigna quien ofrece el depurador; solo interviene mientras está activo.
         self.depurador = None
+        self.perfilador = Perfilador()
+        # Informe que pide mostrar `profile viewer`; quien ejecuta lo lee y lo borra.
+        self.perfil = None
         self.resolvedor = Resolvedor(self)
+        self.resolvedor.update(_m_marca=self._marca, _m_pasada=self._pasada, _m_salida=self._salida)
         self._archivos = {}
         self._en_ejecucion = {}
 
@@ -66,20 +73,71 @@ class Interprete:
         Raises:
             ErrorMatlab: `sintaxis` o `no_admitido`, con su línea.
         """
-        unidad = self._traducir(codigo, "<matlab>", archivo, self._depurando and not self.depurador.detenido)
+        unidad = self._traducir(codigo, "<matlab>", archivo, not self._detenido and self._debe_marcar(codigo))
         return unidad, self.crear_globales(unidad)
 
     @property
     def _depurando(self):
-        """Indica si el código que se carga debe llevar marcas."""
+        """Indica si la ejecución en curso puede detenerse en puntos de interrupción."""
         return self.depurador is not None and self.depurador.activo
 
+    @property
+    def _detenido(self):
+        """Indica si se evalúa código de la consola durante una parada: ni se detiene ni se mide."""
+        return self.depurador is not None and self.depurador.detenido
+
+    @property
+    def _marcando(self):
+        """Indica si el código que se carga debe llevar marcas."""
+        return self._depurando or self.perfilador.activo
+
+    def _debe_marcar(self, texto):
+        """Indica si un código debe llevar marcas; el que usa `profile` las lleva siempre, porque lo activa ya en marcha."""
+        return self._marcando or re.search(r"\bprofile\b", texto) is not None
+
+    def _marca(self, linea):
+        """Atiende la marca de una línea del código traducido."""
+        # Se ejecuta en cada línea: evita las propiedades, que son una llamada más.
+        depurador, perfilador = self.depurador, self.perfilador
+        depurando = depurador is not None and depurador.activo
+        if depurando and depurador.detenido:
+            return
+        marco = sys._getframe(1)
+        if not perfilador.activo:
+            if depurando:
+                depurador.marca(marco, linea)
+            return
+        perfilador.marca(marco, linea)
+        if depurando:
+            perfilador.pausar()
+            try:
+                depurador.marca(marco, linea)
+            finally:
+                perfilador.reanudar()
+
+    def _pasada(self, linea):
+        """Atiende la evaluación de la condición de un `while`; devuelve siempre verdadero."""
+        if self.perfilador.activo and not self._detenido:
+            self.perfilador.pasada(sys._getframe(1), linea)
+        return True
+
+    def _salida(self):
+        """Atiende el final de una función o script."""
+        if self.perfilador.activo:
+            self.perfilador.salida(sys._getframe(1))
+
+    def perfilar(self):
+        """Empieza a medir; los archivos que se llamen desde ahora se cargan con marcas."""
+        self.perfilador.activo = True
+        self._en_ejecucion.clear()
+
     def _traducir(self, texto, nombre, ruta, marcar):
-        """Traduce un texto y, si lleva marcas, lo registra en el depurador."""
+        """Traduce un texto y, si lleva marcas, lo prepara para el depurador y el perfilador."""
         unidad = traducir(texto, nombre, marcar)
         if marcar:
-            self.resolvedor["_m_marca"] = self.depurador.marca
-            self.depurador.registrar(nombre, ruta, unidad.marcas)
+            unidad.fuente = ruta, texto
+            if self.depurador is not None:
+                self.depurador.registrar(nombre, ruta, unidad.marcas)
         return unidad
 
     def ejecutar(self, codigo, ns, archivo=None, visibles=None):
@@ -124,6 +182,7 @@ class Interprete:
             self.salida = "".join(ctx.salida)
             if exterior is None:
                 ctx.activa = False
+                self.perfilador.cerrar()
             else:
                 ctx.restaurar(exterior[0])
                 ctx.propios.clear()
@@ -159,7 +218,7 @@ class Interprete:
 
     def crear_globales(self, unidad):
         """Globales de una unidad: resolvedor, anónimas compiladas y funciones definidas en ella."""
-        g = {"__builtins__": self.resolvedor, "_m_anon": tuple(unidad.anonimas)}
+        g = {"__builtins__": self.resolvedor, "_m_anon": tuple(unidad.anonimas), "_m_fuente": unidad.fuente}
         g["_m_g"] = g
         for definicion in unidad.funciones:
             g[definicion.nombre] = funciones.FuncionUsuario(definicion, g)
@@ -186,14 +245,14 @@ class Interprete:
     def _cargar(self, ruta):
         """Carga un archivo `.m` (con caché por fecha de modificación)."""
         # El código con marcas y sin ellas se guarda por separado: sin depurar no hay coste añadido.
-        fecha = os.stat(ruta).st_mtime_ns, self._depurando
+        fecha = os.stat(ruta).st_mtime_ns, self._marcando
         guardado = self._archivos.get(ruta)
         if guardado and guardado[0] == fecha:
             return guardado[1]
         with open(ruta, encoding="utf-8") as f:
             texto = f.read()
         try:
-            unidad = self._traducir(texto, f"<matlab:{ruta}>", ruta, self._depurando)
+            unidad = self._traducir(texto, f"<matlab:{ruta}>", ruta, self._debe_marcar(texto))
         except ErrorMatlab as error:
             error.archivo = ruta
             error.pila.append((ruta, error.linea))

@@ -393,16 +393,16 @@ class Espacio:
             raise ValueError("Durante una parada la consola solo admite MATLAB.")
         return self._ejecutar(codigo, True)
 
-    def ejecutar_script(self, codigo, ruta=None, lenguaje=None, puntos=()):
+    def ejecutar_script(self, codigo, ruta=None, lenguaje=None, puntos=(), perfilar=False):
         """Ejecuta un script completo; sin `lenguaje`, un archivo `.m` se ejecuta como MATLAB.
 
         En Python el script corre como `__main__`, con `__file__` igual a `ruta` y sin evaluar la última
-        expresión.
+        expresión. Con `perfilar`, el resultado de un script MATLAB incluye el tiempo de sus líneas en `perfil`.
         """
         if lenguaje is None:
             lenguaje = "matlab" if ruta and str(ruta).lower().endswith(".m") else "python"
         if lenguaje == "matlab":
-            return self._ejecutar_matlab(codigo, ruta, puntos)
+            return self._ejecutar_matlab(codigo, ruta, puntos, perfilar)
         return self._ejecutar(codigo, False, ruta)
 
     def _parar(self, pila, espacio, globales):
@@ -429,10 +429,12 @@ class Espacio:
         figuras, cerrar = self.figuras_matlab.volcar()
         propias, self.g.figuras = self.g.figuras, []
         limpiar, self.matlab.limpiar = self.matlab.limpiar, False
+        perfil, self.matlab.perfil = self.matlab.perfil, None
         return {"salida": texto, "resultado": None, "error": None, "figuras": propias + figuras, "cerrar": cerrar,
-                "variables": self.variables(), "carpeta": self.carpeta_matlab, **({"limpiar": True} if limpiar else {})}
+                "variables": self.variables(), "carpeta": self.carpeta_matlab, **({"limpiar": True} if limpiar else {}),
+                **({"perfil": perfil} if perfil is not None else {})}
 
-    def _ejecutar_matlab(self, codigo, ruta=None, puntos=()):
+    def _ejecutar_matlab(self, codigo, ruta=None, puntos=(), perfilar=False):
         """Ejecuta código MATLAB sobre el mismo espacio de nombres que la consola de Python.
 
         Ejecutar un script fija la carpeta de trabajo en la suya; los archivos `.m` se buscan en la carpeta de
@@ -461,6 +463,9 @@ class Espacio:
         depurar = bool(puntos) and not self.depurador.detenido
         if depurar:
             self.depurador.iniciar(puntos)
+        if perfilar:
+            self.matlab.perfilador.borrar()
+            self.matlab.perfilar()
         try:
             self.matlab.ejecutar(codigo.lstrip("\ufeff"), self.ns, ruta, self.visibles)
         except ErrorMatlab as e:
@@ -473,6 +478,9 @@ class Espacio:
         finally:
             if depurar:
                 self.depurador.terminar()
+            if perfilar:
+                self.matlab.perfilador.terminar()
+                self.matlab.perfil = self.matlab.perfilador.informe()
             for k, v in ocultas.items():
                 self.ns.setdefault(k, v)
             self.carpeta_matlab = self.matlab.carpeta

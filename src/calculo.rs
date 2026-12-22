@@ -4,6 +4,7 @@ use crate::grafica::{self, Figura};
 use crate::iconos::Icono;
 use crate::editor_variables::{AccionVariable, EditorVariables, Vista};
 use crate::motor::Motor;
+use crate::perfil::Perfil;
 use crate::ordenes::{prefijo_comun, Historial};
 use crate::resaltado::{self, byte_de_caracter, caracter_de_byte};
 use crate::tema;
@@ -220,6 +221,7 @@ pub struct Calculo {
     /// Carpeta actual del motor aún sin trasladar al panel Carpeta.
     pub carpeta_nueva: Option<String>,
     editor_variables: EditorVariables,
+    perfil: Perfil,
     /// Línea (desde 1) del script activo que se desplaza y selecciona al abrirlo desde un error.
     ir_a_linea: Option<usize>,
     /// Rango de caracteres que el editor selecciona y deja a la vista en el siguiente fotograma.
@@ -297,6 +299,10 @@ impl Calculo {
             if interfaz::boton_cinta(ui, Icono::Simular, "Ejecutar F5", false).clicked() {
                 self.correr_guion(motor);
             }
+            let perfilable = self.id_eval.is_none() && self.parada.is_none() && self.guiones.get(self.activo).is_some_and(|g| es_matlab(&g.nombre));
+            if let Some(0) = interfaz::columna_cinta(ui, &[(Icono::Histograma, "Perfilar", perfilable)]) {
+                self.perfilar_guion(motor);
+            }
         });
         interfaz::grupo_cinta(ui, "Espacio de trabajo", |ui| {
             if interfaz::boton_cinta(ui, Icono::Importar, "Importar datos", false).clicked() {
@@ -346,6 +352,7 @@ impl Calculo {
             id_carpeta: None,
             carpeta_nueva: None,
             editor_variables: EditorVariables::default(),
+            perfil: Perfil::default(),
             ir_a_linea: None,
             seleccionar: None,
             busqueda: None,
@@ -431,6 +438,9 @@ impl Calculo {
         let cerrar: Vec<u32> = v["cerrar"].as_array().map(|c| c.iter().filter_map(|n| n.as_u64()).map(|n| n as u32).collect()).unwrap_or_default();
         actualizar_figuras(&mut self.figuras, &mut self.fig_activa, nuevas, &cerrar);
         c.fijar_variables(&v["variables"]);
+        if !v["perfil"].is_null() {
+            self.perfil.abrir(&v["perfil"]);
+        }
         self.bajar = true;
     }
 
@@ -667,14 +677,21 @@ impl Calculo {
         }
         let Some(g) = self.guiones.get(self.activo) else { return };
         let (texto, nota) = (g.texto.clone(), format!("» ejecutando {}", g.nombre));
-        self.ejecutar_texto(motor, texto, 0, nota);
+        self.ejecutar_texto(motor, texto, 0, nota, false);
+    }
+
+    /// Ejecuta el script activo sin puntos de interrupción y muestra el tiempo de cada línea.
+    fn perfilar_guion(&mut self, motor: &mut Motor) {
+        let Some(g) = self.guiones.get(self.activo) else { return };
+        let (texto, nota) = (g.texto.clone(), format!("» perfilando {}", g.nombre));
+        self.ejecutar_texto(motor, texto, 0, nota, true);
     }
 
     /// Ejecuta un fragmento del script activo como `ejecutar_script` con la ruta del script: así MATLAB
     /// fija la carpeta del script, cosa que `evaluar` no hace. `previas` son las líneas anteriores al
     /// fragmento: se envían como líneas vacías para que el motor numere los errores como en el archivo.
     /// Durante una parada el fragmento se evalúa en el espacio de la función detenida.
-    fn ejecutar_texto(&mut self, motor: &mut Motor, texto: String, previas: usize, nota: String) {
+    fn ejecutar_texto(&mut self, motor: &mut Motor, texto: String, previas: usize, nota: String, perfilar: bool) {
         if self.id_eval.is_some() {
             return;
         }
@@ -689,8 +706,8 @@ impl Calculo {
         } else {
             self.lanzado = Some(lanzado);
             self.puntos_omitidos.clear();
-            let puntos = if lenguaje == "matlab" { self.puntos_para_motor() } else { vec![] };
-            motor.llamar("ejecutar_script", json!({"codigo": codigo, "ruta": ruta, "lenguaje": lenguaje, "puntos": puntos}))
+            let puntos = if lenguaje == "matlab" && !perfilar { self.puntos_para_motor() } else { vec![] };
+            motor.llamar("ejecutar_script", json!({"codigo": codigo, "ruta": ruta, "lenguaje": lenguaje, "puntos": puntos, "perfilar": perfilar}))
         });
         self.bajar = true;
     }
@@ -794,6 +811,9 @@ impl Calculo {
             self.avanzar(motor, orden);
         }
         self.confirmar_cierre(ui.ctx());
+        if let Some((ruta, linea)) = self.perfil.ui(ui.ctx()) {
+            self.abrir_ruta(Path::new(&ruta), Some(linea));
+        }
         if let Some(a) = self.editor_variables.ui(ui.ctx()) {
             self.atender_editor_variables(motor, a);
         }
@@ -1028,7 +1048,7 @@ impl Calculo {
             });
         });
         if let Some((texto, previas, nota)) = pedido {
-            self.ejecutar_texto(motor, texto, previas, nota);
+            self.ejecutar_texto(motor, texto, previas, nota, false);
         }
     }
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 import os
 import re
+import statistics
 import struct
 import tempfile
 import time
@@ -203,16 +204,67 @@ def format_(modo="short"):
     ctx.formato = modo
 
 
-@matlab("tic")
-def tic():
-    """Inicia el cronómetro."""
+@matlab("tic", nargout=True)
+def tic(nargout=0):
+    """Inicia el cronómetro o, con salida, devuelve una marca de tiempo en microsegundos para `toc`."""
+    if nargout:
+        return math.floor(time.perf_counter() * 1e6) * 1.0
     _MARCA_TIC[0] = time.perf_counter()
+    return None
 
 
-@matlab("toc")
-def toc():
-    """Segundos desde el último `tic`."""
-    return time.perf_counter() - _MARCA_TIC[0]
+@matlab("toc", nargout=True)
+def toc(marca=None, nargout=0):
+    """Segundos desde el último `tic` o desde la marca que devolvió; sin salida, los muestra."""
+    segundos = time.perf_counter() - (_MARCA_TIC[0] if marca is None else float(marca) / 1e6)
+    if nargout:
+        return segundos
+    ctx.salida.append(f"Elapsed time is {segundos:.6f} seconds.\n")
+    return None
+
+
+@matlab("timeit")
+def timeit(f, salidas=1.0):
+    """Segundos que tarda una llamada a `f` sin argumentos: la mediana de varias medidas de al menos un milisegundo.
+
+    Args:
+        f: manejador de función.
+        salidas: salidas que se piden en cada llamada.
+    """
+    if not isinstance(f, Manejador):
+        raise ErrorMatlab("tipo", "timeit: the first argument must be a function handle that takes no input.")
+    salidas = int(salidas)
+
+    def medir(veces):
+        """Duración media de una llamada en una tanda."""
+        inicio = time.perf_counter()
+        for _ in range(veces):
+            funciones.llamar(f, (), salidas)
+        return (time.perf_counter() - inicio) / veces
+
+    # La primera llamada carga archivos y cachés y no cuenta.
+    medir(1)
+    veces = math.ceil(1e-3 / max(medir(1), 1e-7))
+    tandas = 11 if medir(veces) * veces < 0.1 else 3
+    return statistics.median(medir(veces) for _ in range(tandas))
+
+
+@matlab("profile")
+def profile(orden):
+    """Mide el tiempo y las pasadas de cada línea: `on`, `off`, `resume`, `clear` y `viewer`, que muestra el resultado."""
+    interprete = ctx.interprete
+    orden = a_texto(orden).lower()
+    if orden not in ("on", "off", "resume", "clear", "viewer"):
+        raise ErrorMatlab("no_admitido", f"profile: option '{orden}' is not supported. Use on, off, resume, clear or viewer.")
+    if orden in ("on", "clear"):
+        interprete.perfilador.terminar()
+        interprete.perfilador.borrar()
+    if orden in ("on", "resume"):
+        interprete.perfilar()
+    if orden in ("off", "viewer"):
+        interprete.perfilador.terminar()
+    if orden == "viewer":
+        interprete.perfil = interprete.perfilador.informe()
 
 
 @matlab("isvarname")

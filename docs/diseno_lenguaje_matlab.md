@@ -455,3 +455,24 @@ sus líneas al editar; si se edita el script durante una parada, se numeran como
 **Fuera.** Puntos condicionales, parada en error, `dbstop` y `keyboard`, cambio de marco en la pila (`dbup`), funciones
 anónimas (no se detiene dentro) y conservar los puntos al cerrar. Un manejador creado antes de poner el primer punto conserva
 el código sin marcas y no se detiene.
+
+### 12.5 Perfilador (`perfilador.py`)
+
+**Uso.** El botón «Perfilar» ejecuta el script activo, sin puntos de interrupción, y muestra el resultado. Desde el
+código, `profile on` empieza de cero, `off` para, `resume` sigue, `clear` para y borra, y `viewer` para y muestra lo medido
+hasta ahí. Los datos se acumulan entre órdenes de la consola, y cada orden distinta figura con su texto. No hay `profile('info')`, `status` ni memoria.
+
+**Medida.** Usa las marcas del depurador (§12.4). Cada marca cierra el tiempo de la línea anterior de la misma llamada;
+`_m_salida`, en un `finally`, cierra el de la última línea de una función al terminar, y `_m_pasada` atribuye a su línea
+cada evaluación de la condición de un `while`. El tiempo de una línea incluye el de las funciones que llama; en una
+función se da además el propio, sin ellas. En una recursión solo cuenta la llamada exterior. La condición de un `elseif` se
+atribuye a la línea del `if`, y el avance de un `for`, a la última línea de su cuerpo.
+
+**Alcance.** Se miden los archivos `.m` y las funciones locales; las funciones de la biblioteca y las anónimas cuentan en
+la línea que las llama. `profile on` marca lo que se cargue después; un archivo que contiene la palabra `profile` se marca
+entero. Las marcas van por líneas: lo que sigue a `profile on` en su misma línea no se mide. Si una función pasa por `off` y
+`resume`, cuenta como otra llamada. Las paradas del depurador no cuentan. Un bucle de sentencias muy cortas tarda del orden de 1,5 veces más (medido).
+
+**`timeit`, `tic` y `toc`.** `timeit(f, salidas)` da la mediana de once tandas de al menos un milisegundo (tres si son
+largas), sin descontar el coste de la propia llamada; MATLAB sí lo descuenta. `t = tic` devuelve microsegundos en `double`,
+no en `uint64`, porque el lenguaje no tiene enteros.

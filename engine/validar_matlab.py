@@ -10,23 +10,26 @@ Bloques que evalúa:
     memoria   Ninguna función de la biblioteca devuelve memoria compartida con sus argumentos.
     graficas  JSON de las figuras que produce el intérprete a través de `Espacio` (protocolo del §9.2 del diseño).
     simulacion  `sim` frente al motor de simulación: señales, variables, parámetros y errores.
+    perfil      Tiempos y pasadas por línea y función de `profile`, y `timeit`, `tic` y `toc`.
     depuracion  Puntos de interrupción, avances y consola durante la parada; el corpus da lo mismo con marcas.
 """
 from __future__ import annotations
 
 import argparse
+import ctypes
 import importlib
 import json
 import os
+import pathlib
 import pkgutil
 import sys
 import tempfile
+import threading
 import time
 from collections import Counter
 
 import numpy as np
 import pandas as pd
-
 from heliora.espacio import Espacio
 from heliora.matlab.depurador import Depurador
 from heliora.matlab.interprete import ErrorMatlab, Interprete
@@ -1239,6 +1242,169 @@ def evaluar_depuracion(detalle):
     return _correr("Depuracion", _depuracion(), detalle)
 
 
+_ESPERA = "function y = espera(s)\n  tic;\n  while toc < s\n  end\n  y = corta(s);\nend\nfunction y = corta(s)\n  y = s;\nend\n"
+
+
+def _perfil():
+    """Comprobaciones del perfilador con esperas de duración conocida."""
+    def perfilar(codigo, perfilar=True, espacio=None, puntos=(), **archivos):
+        """Ejecuta un script que puede llamar a `espera(s)` y a otros `archivos`, por nombre y texto.
+
+        Devuelve el resultado y `{función: (datos, líneas)}`.
+        """
+        with tempfile.TemporaryDirectory() as carpeta:
+            for nombre, texto in {"espera": _ESPERA, **archivos}.items():
+                archivo = pathlib.Path(carpeta, nombre + ".m")
+                archivo.write_text(texto, encoding="utf-8")
+                # Windows retiene a veces unas décimas la primera lectura de un archivo nuevo: que no caiga en la medida.
+                archivo.read_text(encoding="utf-8")
+            ruta = os.path.join(carpeta, "guion.m")
+            r = (espacio or Espacio()).ejecutar_script(codigo, ruta, None, [[ruta, list(puntos)]] if puntos else [], perfilar)
+        funciones = r.get("perfil", {}).get("funciones", [])
+        return r, {f["nombre"]: (f, {x["linea"]: x for x in f["lineas"]}) for f in funciones}
+
+    def comprobar(condicion, datos):
+        return None if condicion else json.dumps(datos, default=str)[:600]
+
+    def cerca(valor, esperado):
+        # Una espera activa nunca dura menos; el margen superior absorbe la carga del equipo.
+        return esperado - 1e-3 <= valor <= esperado * 1.5 + 0.05
+
+    def el_total_cuadra_con_el_tiempo_medido():
+        r, f = perfilar("t0 = tic;\nfor k = 1:3\n  a = espera(0.04);\nend\nb = espera(0.06) + espera(0.02);\nmedido = toc(t0);", espacio=(e := Espacio()))
+        lineas, total = f["guion.m"][1], r["perfil"]["total"]
+        propios = sum(x[0]["propio"] for x in f.values())
+        return comprobar(abs(total - e.ns["medido"]) < 0.01 and abs(propios - total) < 1e-6 and abs(sum(x["tiempo"] for x in lineas.values()) - total) < 1e-3
+                         and cerca(lineas[3]["tiempo"], 0.12) and cerca(lineas[5]["tiempo"], 0.08), [total, e.ns["medido"], propios, lineas])
+
+    def pasadas_llamadas_y_texto():
+        _, f = perfilar("for k = 1:4\n  if k > 2\n    a = espera(0);\n  end\nend\nk = 0;\nwhile k < 3\n  k = k + 1;\nend")
+        lineas = f["guion.m"][1]
+        return comprobar({n: x["pasadas"] for n, x in lineas.items()} == {1: 1, 2: 4, 3: 2, 6: 1, 7: 4, 8: 3} and lineas[3]["texto"] == "a = espera(0);"
+                         and f["espera"][0]["llamadas"] == 2 and f["corta"][0]["llamadas"] == 2, lineas)
+
+    def el_tiempo_propio_excluye_las_llamadas():
+        _, f = perfilar("a = espera(0.05);")
+        return comprobar(f["guion.m"][0]["propio"] < 0.02 and cerca(f["guion.m"][0]["total"], 0.05) and cerca(f["espera"][0]["propio"], 0.05), f)
+
+    def la_recursion_no_cuenta_dos_veces():
+        r, f = perfilar("a = fac(4);\nfunction y = fac(n)\n  b = espera(0.02);\n  if n < 2\n    y = 1;\n  else\n    y = n*fac(n - 1);\n  end\nend")
+        fac = f["fac"]
+        return comprobar(fac[0]["llamadas"] == 4 and cerca(fac[0]["total"], 0.08) and cerca(fac[1][7]["tiempo"], 0.06) and fac[0]["total"] <= r["perfil"]["total"], fac)
+
+    def la_condicion_de_un_while_se_mide_en_su_linea():
+        _, f = perfilar("k = 0;\nwhile espera(0.02) + k < 3\n  k = k + 1;\nend")
+        lineas = f["guion.m"][1]
+        return comprobar(cerca(lineas[2]["tiempo"], 0.08) and lineas[3]["tiempo"] < 0.01, lineas)
+
+    def profile_on_y_off_acotan_la_medida():
+        r, f = perfilar("a = espera(0.03);\nprofile on\nb = espera(0.05);\nprofile off\nc = espera(0.03);\nprofile viewer", perfilar=False)
+        return comprobar(cerca(r["perfil"]["total"], 0.05) and f["espera"][0]["llamadas"] == 1 and sorted(f["guion.m"][1]) == [3, 4], [r["error"], r["perfil"]])
+
+    def se_acumula_entre_ordenes_de_la_consola():
+        e = Espacio()
+        with tempfile.TemporaryDirectory() as carpeta:
+            with open(os.path.join(carpeta, "espera.m"), "w", encoding="utf-8") as f:
+                f.write(_ESPERA)
+            e.evaluar(f"cd('{carpeta}')", "matlab")
+            r = [e.evaluar(c, "matlab") for c in ("profile on", "a = espera(0);", "a = espera(0);", "profile viewer", "a = espera(0);", "profile viewer", "profile clear", "profile viewer")]
+            e.evaluar("cd('..')", "matlab")
+        llamadas = [{f["nombre"]: f["llamadas"] for f in x["perfil"]["funciones"]}.get("espera") if "perfil" in x else None for x in r]
+        return comprobar(llamadas == [None, None, None, 2, None, 2, None, None] and r[-1]["perfil"]["funciones"] == [], llamadas)
+
+    def un_error_cierra_la_medida():
+        e = Espacio()
+        r, _ = perfilar("a = espera(0.02);\nb = noexiste(1);", espacio=e)
+        _, g = perfilar("a = 1;", espacio=e)
+        return comprobar(r["error_linea"] == 2 and cerca(r["perfil"]["total"], 0.02) and not e.matlab.perfilador.activo and list(g) == ["guion.m"], r)
+
+    def una_interrupcion_en_cualquier_punto_deja_la_medida_en_orden():
+        # El bucle casi solo ejecuta marcas: la interrupción cae a menudo dentro del propio perfilador.
+        codigo = "k = 0;\nwhile true\n  k = f(k);\nend\nfunction y = f(x)\n  y = x;\nend"
+        for i in range(60):
+            e, hilo = Espacio(), threading.get_ident()
+            e.evaluar("profile on", "matlab")
+            t = threading.Timer(0.01 + i * 1.7e-4, ctypes.pythonapi.PyThreadState_SetAsyncExc, (ctypes.c_ulong(hilo), ctypes.py_object(KeyboardInterrupt)))
+            t.start()
+            r = e.ejecutar_script(codigo, None, "matlab")
+            time.sleep(0.03)
+            inicio = time.perf_counter()
+            e.evaluar("a = 1;", "matlab")
+            tras = time.perf_counter() - inicio
+            antes = e.matlab.perfilador.total
+            v = e.evaluar("profile viewer", "matlab")
+            f = next((x for x in v.get("perfil", {}).get("funciones", []) if x["nombre"] == "f"), None)
+            if r["error"] != "Detenido por el usuario." or v["error"] or f is None or f["propio"] <= 0 or f["total"] > antes or v["perfil"]["total"] - antes > tras + 0.02:
+                return json.dumps([i, r["error"], v, antes, tras], default=str)[:600]
+        return None
+
+    def la_recursion_sin_fin_capturada_cuadra():
+        r, f = perfilar("try\n  sinfin(1);\ncatch\nend\na = espera(0.02);\nfunction sinfin(n)\n  sinfin(n + 1);\nend")
+        total = r["perfil"]["total"]
+        return comprobar(r["error"] is None and 0 < f["sinfin"][0]["total"] <= total and abs(sum(x[0]["propio"] for x in f.values()) - total) < 1e-6 and cerca(f["guion.m"][1][5]["tiempo"], 0.02), [r["error"], total, {n: x[0]["total"] for n, x in f.items()}])
+
+    def profile_on_dentro_de_un_archivo_llamado():
+        _, f = perfilar("medir", perfilar=False, medir="function medir\n  profile on\n  lenta();\n  profile viewer\nend\nfunction lenta\n  espera(0.03);\nend\n")
+        return comprobar({"medir", "lenta", "espera"} <= set(f) and cerca(f["medir"][1][3]["tiempo"], 0.03), f)
+
+    def las_ordenes_de_consola_se_distinguen():
+        e = Espacio()
+        for c in ("profile on", "a = 1;", "b = 2;", "b = 2;"):
+            e.evaluar(c, "matlab")
+        r = e.evaluar("profile viewer", "matlab")
+        return comprobar({f["nombre"]: f["llamadas"] for f in r["perfil"]["funciones"]} == {"a = 1;": 1, "b = 2;": 2, "profile viewer": 1}, r["perfil"])
+
+    def una_funcion_local_conserva_su_archivo():
+        e = Espacio()
+        e.evaluar("profile on", "matlab")
+        perfilar("g = @local;\nfunction y = local(x)\n  y = x;\nend", perfilar=False, espacio=e)
+        e.evaluar("y = g(1);", "matlab")
+        r = e.evaluar("profile viewer", "matlab")
+        f = next(f for f in r["perfil"]["funciones"] if f["nombre"] == "local")
+        return comprobar((f["ruta"] or "").endswith("guion.m") and f["lineas"][0]["texto"] == "y = x;", f)
+
+    def viewer_muestra_lo_medido_hasta_ese_momento():
+        _, f = perfilar("profile on\na = espera(0);\nprofile viewer\nprofile clear", perfilar=False)
+        return comprobar("espera" in f, f)
+
+    def detenido(orden_en_parada, orden):
+        """Mide un script con un punto donde la ejecución se detiene 0,2 s; devuelve el total y las paradas."""
+        e, paradas = Espacio(), []
+
+        def avisar(_):
+            paradas.append(1)
+            time.sleep(0.2)
+            if orden_en_parada:
+                e.evaluar(orden_en_parada, "matlab")
+            e.depurador.encargar(orden)
+
+        e.avisar_parada = avisar
+        e.evaluar("profile on", "matlab")
+        perfilar("a = 1;\nb = 2;\nc = 3;", perfilar=False, espacio=e, puntos=[2])
+        return e.evaluar("profile viewer", "matlab")["perfil"]["total"], len(paradas)
+
+    def la_parada_del_depurador_no_cuenta():
+        casos = [detenido(*c) for c in ((None, "continuar"), (None, "detener"), ("profile off", "continuar"), ("profile viewer", "detener"))]
+        return comprobar(all(0 < total < 0.1 and n == 1 for total, n in casos), casos)
+
+    def tic_toc_y_timeit():
+        ns = {}
+        salida = Interprete().ejecutar("t = tic;\nu = tic;\nwhile toc(u) < 0.03\nend\na = toc(t);\ntic\ntoc\nb = timeit(@() pause(0.002), 0);\nc = timeit(@() 1 + 1);", ns)
+        return comprobar(cerca(ns["a"], 0.03) and salida.startswith("Elapsed time is 0.0") and "ans" not in ns and 0.0019 < ns["b"] < 0.03 and 0 < ns["c"] < 1e-3, [salida, ns])
+
+    return [(f.__name__, f) for f in (
+        el_total_cuadra_con_el_tiempo_medido, pasadas_llamadas_y_texto, el_tiempo_propio_excluye_las_llamadas, la_recursion_no_cuenta_dos_veces,
+        la_condicion_de_un_while_se_mide_en_su_linea, profile_on_y_off_acotan_la_medida, se_acumula_entre_ordenes_de_la_consola,
+        un_error_cierra_la_medida, una_interrupcion_en_cualquier_punto_deja_la_medida_en_orden, la_recursion_sin_fin_capturada_cuadra,
+        profile_on_dentro_de_un_archivo_llamado, las_ordenes_de_consola_se_distinguen, una_funcion_local_conserva_su_archivo,
+        viewer_muestra_lo_medido_hasta_ese_momento, la_parada_del_depurador_no_cuenta, tic_toc_y_timeit)]
+
+
+def evaluar_perfil(detalle):
+    """Ejecuta las comprobaciones del perfilador. Devuelve (pasan, total)."""
+    return _correr("Perfil", _perfil(), detalle)
+
+
 def _comparte(a, b):
     """Indica si dos valores del espacio de trabajo son el mismo objeto mutable o comparten memoria."""
     if isinstance(a, (float, bool, complex, str)) or isinstance(b, (float, bool, complex, str)):
@@ -1354,7 +1520,8 @@ def main():
     bien, total, _ = evaluar_corpus(args.grupo, args.detalle)
     completo = bien == total
     if args.grupo is None:
-        for evaluar in (evaluar_frontera, evaluar_memoria, evaluar_graficas, evaluar_escritorio, evaluar_simulacion, evaluar_depuracion):
+        for evaluar in (evaluar_frontera, evaluar_memoria, evaluar_graficas, evaluar_escritorio, evaluar_simulacion, evaluar_depuracion,
+                        evaluar_perfil):
             bien, total = evaluar(args.detalle)
             completo = completo and bien == total
     if args.rendimiento:

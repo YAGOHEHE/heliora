@@ -8,7 +8,6 @@ from __future__ import annotations
 import collections
 import os
 import queue
-import sys
 import threading
 
 ORDENES = ("continuar", "paso", "entrar", "salir", "detener")
@@ -73,17 +72,12 @@ class Depurador:
         """Cierra la ejecución con marcas y suelta los marcos retenidos."""
         self.activo, self._avance = False, ()
 
-    def marca(self, linea):
-        """Detiene la ejecución si la sentencia que empieza en `linea` tiene un punto o es la siguiente del avance.
+    def marca(self, marco, linea):
+        """Detiene la ejecución si la sentencia de `marco` en `linea` tiene un punto o es la siguiente del avance.
 
         Raises:
             KeyboardInterrupt: si durante la parada se pide detener la ejecución.
         """
-        # No se detiene lo que se evalúa desde la consola durante una parada, ni una función con marcas que se llama
-        # por un manejador cuando ya no se depura.
-        if self.detenido or not self.activo:
-            return
-        marco = sys._getframe(1)
         if self._avance is not None and marco not in self._avance and linea not in self._puntos[marco.f_code.co_filename]:
             return
         marcos = []

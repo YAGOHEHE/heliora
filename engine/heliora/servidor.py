@@ -214,9 +214,9 @@ class Motor:
         """Atiende la orden `cerrar_figuras`: la ventana ha cerrado esas figuras MATLAB."""
         return self.espacio.cerrar_figuras(ids)
 
-    def ejecutar_script(self, codigo, ruta=None, lenguaje=None, puntos=()):
-        """Atiende la orden `ejecutar_script`: ejecuta el script; un `.m` se ejecuta como MATLAB y se detiene en `puntos`."""
-        return self.espacio.ejecutar_script(codigo, ruta, lenguaje, puntos)
+    def ejecutar_script(self, codigo, ruta=None, lenguaje=None, puntos=(), perfilar=False):
+        """Atiende la orden `ejecutar_script`: ejecuta el script; un `.m` se ejecuta como MATLAB, se detiene en `puntos` y se puede perfilar."""
+        return self.espacio.ejecutar_script(codigo, ruta, lenguaje, puntos, perfilar)
 
     def depurar(self, orden, puntos=None):
         """Atiende la orden `depurar`: transmite un avance al hilo detenido; devuelve False si no hay ninguna parada."""

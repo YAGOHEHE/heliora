@@ -13,6 +13,7 @@ mod herramientas;
 mod iconos;
 mod motor;
 mod ordenes;
+mod perfil;
 mod plan;
 mod resaltado;
 mod tema;
