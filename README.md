@@ -32,7 +32,7 @@ Heliora reúne en una ventana el trabajo de ingeniería de una planta fotovoltai
 
 | Área | Qué permite |
 |---|---|
-| **Simulación** | Diagramas de bloques con 127 bloques (eléctrica, potencia, fotovoltaica, térmica, máquinas, almacenamiento, control), cinco solvers y linealización. |
+| **Simulación** | Diagramas de bloques con 128 bloques (eléctrica, potencia, fotovoltaica, térmica, máquinas, almacenamiento, control), cinco solvers y linealización. |
 | **Cálculo** | Consola y scripts de Python con espacio de trabajo, importación de datos y gráficas 2D y 3D. |
 | **Análisis** | Electrónica de potencia, módulos FV, estadística y aprendizaje automático mediante formularios con informes exportables. |
 | **Operación** | Datos SCADA, KPIs de planta, detección de fallas, fiabilidad y planificación del mantenimiento. |

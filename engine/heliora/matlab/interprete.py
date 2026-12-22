@@ -56,11 +56,20 @@ class Interprete:
         self._archivos = {}
         self._en_ejecucion = {}
 
+    def compilar(self, codigo):
+        """Traduce código MATLAB una sola vez para pasarlo a `ejecutar` en lugar del texto, tantas veces como haga falta.
+
+        Raises:
+            ErrorMatlab: `sintaxis` o `no_admitido`, con su línea.
+        """
+        unidad = traducir(codigo, "<matlab>")
+        return unidad, self.crear_globales(unidad)
+
     def ejecutar(self, codigo, ns, archivo=None):
         """Traduce y ejecuta código MATLAB sobre `ns`.
 
         Args:
-            codigo: texto MATLAB (puede definir funciones locales al final).
+            codigo: texto MATLAB (puede definir funciones locales al final) o el resultado de `compilar`.
             ns: diccionario de variables; conserva lo asignado antes de un error.
             archivo: ruta del archivo de donde viene el código, solo para informar de los errores.
 
@@ -80,8 +89,7 @@ class Interprete:
         ctx.pila_espacios.append(ns)
         self._en_ejecucion = {}
         try:
-            unidad = traducir(codigo, "<matlab>")
-            globales = self.crear_globales(unidad)
+            unidad, globales = self.compilar(codigo) if type(codigo) is str else codigo
             funciones.normalizar_asignados(ns, unidad.asignados)
             if unidad.codigo is not None:
                 # MATLAB devuelve Inf y NaN en la división por cero y en los logaritmos de cero sin avisar.

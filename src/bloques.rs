@@ -184,9 +184,9 @@ fn texto_ayuda(p: &ParamDef) -> String {
     }
 }
 
-/// Número de bloques «Función Python» del sistema y de sus subsistemas: ejecutan código al simular.
+/// Número de bloques «Función Python» y «Función MATLAB» del sistema y de sus subsistemas: ejecutan código al simular.
 pub fn bloques_con_codigo(s: &Sistema) -> usize {
-    s.bloques.iter().map(|b| usize::from(b.tipo == "funcion_python") + b.sistema.as_ref().map_or(0, bloques_con_codigo)).sum()
+    s.bloques.iter().map(|b| usize::from(matches!(b.tipo.as_str(), "funcion_python" | "funcion_matlab")) + b.sistema.as_ref().map_or(0, bloques_con_codigo)).sum()
 }
 
 fn valor_txt(v: Option<&Value>) -> String {
@@ -1034,7 +1034,7 @@ impl Editor {
         self.guardado_json = json_canonico(&self.diagrama).unwrap_or_default();
         let n = bloques_con_codigo(&self.diagrama.sistema);
         if n > 0 {
-            self.aviso_apertura = Some(format!("Este diagrama contiene {n} bloque(s) «Función Python»: ejecutan código Python al simular. Ábrelo solo si confías en su origen."));
+            self.aviso_apertura = Some(format!("Este diagrama contiene {n} bloque(s) «Función Python» o «Función MATLAB»: ejecutan código al simular. Ábrelo solo si confías en su origen."));
         }
         Ok(())
     }
@@ -2550,17 +2550,17 @@ mod pruebas {
     }
 
     #[test]
-    fn abrir_un_diagrama_con_funcion_python_avisa_y_uno_sin_codigo_no() {
+    fn abrir_un_diagrama_con_codigo_avisa_y_uno_sin_codigo_no() {
         let dir = std::env::temp_dir().join(format!("heliora_codigo_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let con = dir.join("con.json");
-        let anidado = r#"{"id": "s", "tipo": "subsistema", "sistema": {"bloques": [{"id": "f", "tipo": "funcion_python"}], "conexiones": []}}"#;
+        let anidado = r#"{"id": "s", "tipo": "subsistema", "sistema": {"bloques": [{"id": "f", "tipo": "funcion_matlab"}], "conexiones": []}}"#;
         std::fs::write(&con, format!(r#"{{"sistema": {{"bloques": [{{"id": "a", "tipo": "funcion_python"}}, {anidado}], "conexiones": []}}}}"#)).unwrap();
         let sin = dir.join("sin.json");
         std::fs::write(&sin, r#"{"sistema": {"bloques": [{"id": "g", "tipo": "ganancia"}], "conexiones": []}}"#).unwrap();
         let mut e = Editor::nuevo();
         e.abrir_de(&con).unwrap();
-        assert!(e.aviso_apertura.as_deref().is_some_and(|a| a.contains("2 bloque(s)") && a.contains("código Python")), "{:?}", e.aviso_apertura);
+        assert!(e.aviso_apertura.as_deref().is_some_and(|a| a.contains("2 bloque(s)") && a.contains("ejecutan código")), "{:?}", e.aviso_apertura);
         e.abrir_de(&sin).unwrap();
         assert!(e.aviso_apertura.is_none());
         std::fs::remove_dir_all(&dir).unwrap();

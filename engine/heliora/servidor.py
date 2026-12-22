@@ -109,6 +109,8 @@ def _huella_modelo(modelo):
     raiz = os.path.dirname(os.path.abspath(__file__))
     archivos = {inspect.getsourcefile(type(b)) for b in modelo.instancias.values()}
     archivos |= {os.path.join(raiz, "sim", n) for n in ("nucleo.py", "diagrama.py", "circuito.py", "solvers.py", "lazos.py")}
+    if any(b.tipo == "funcion_matlab" for b in modelo.instancias.values()):
+        archivos |= {os.path.join(c, n) for c, _, ns in os.walk(os.path.join(raiz, "matlab")) for n in ns if n.endswith(".py")}
     h = hashlib.sha256()
     nombres = []
     for a in sorted(x for x in archivos if x):

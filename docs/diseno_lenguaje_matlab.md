@@ -310,3 +310,18 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
   o son una palabra clave, y sufijo `_2`, `_3`… si se repiten.
 - Los avisos de la simulación salen como `warning` (`Heliora:sim`) y sus errores con el identificador
   `simulacion`, situados en la línea de la llamada.
+
+### 11.2 Bloque «Función MATLAB» (`funcion_matlab`, `sim/bloques_genericos.py`)
+- El código es el cuerpo de la función, sin la línea `function`. Lee `u1`, `u2`, … (los puertos de entrada) y
+  `t`, y debe asignar `y`, un escalar o un vector real. Admite funciones locales al final.
+- Una señal vectorial entra como columna, con la forma N×1 de Simulink (supuesto: la documentación de
+  MathWorks no lo afirma de forma explícita para las entradas). Una matriz conserva su forma.
+- No ve el espacio de trabajo ni los archivos `.m`, y no conserva variables entre evaluaciones.
+- `rand`, `randn` y `rng` usan un generador propio del bloque con semilla fija: la simulación se repite igual.
+- La salida de texto, los avisos y las figuras del código se descartan. `format`, `tic`, `cd` y las funciones de
+  archivos sí tienen efecto fuera del bloque, una vez por evaluación; las rutas relativas parten de la carpeta
+  del motor.
+- El código se traduce una vez, con `Interprete.compilar`; `Interprete.ejecutar` acepta ese resultado en lugar
+  del texto. Traducirlo en cada evaluación cuesta entre 10 y 25 veces más.
+- Los errores llevan el nombre del bloque y la línea. La ventana avisa al abrir un diagrama con código, igual
+  que con «Función Python».

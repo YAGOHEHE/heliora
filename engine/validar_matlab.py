@@ -922,7 +922,70 @@ def _simulacion():
         r, _ = orden("s = sim('m');", m=lazo)
         return None if not r["error"] and "Warning: Lazo algebraico" in r["salida"] else f"{r['error']} {r['salida']!r}"
 
+    def bloque_matlab(codigo, *entradas, metodo="rk4", **solver):
+        """Diagrama con un bloque «Función MATLAB» alimentado por `entradas` (bloques) y un osciloscopio."""
+        hilos = [hilo(f"{b['id']}.{'t' if b['tipo'] == 'reloj' else 'y'}", f"f.u{k}") for k, b in enumerate(entradas, 1)]
+        return diagrama("f", [*entradas, bloque("f", "funcion_matlab", nombre="F", n=max(len(entradas), 1), codigo=codigo),
+                              bloque("o", "osciloscopio", n=1)], [*hilos, hilo("f.y", "o.u1")], metodo=metodo, paso=0.1, t_fin=1.0, **solver)
+
+    def traza(modelo):
+        return simular(modelo, {})["senales"][0]["trazas"][0]
+
+    def funcion_matlab_equivale_a_funcion_python():
+        # Realimentado por un integrador, el bloque decide también los pasos del solver.
+        def lazo(tipo, codigo, metodo):
+            return diagrama("l", [bloque("f", tipo, n=2, codigo=codigo), bloque("i", "integrador", x0=0.5), bloque("r", "reloj"),
+                                  bloque("o", "osciloscopio", n=1)],
+                            [hilo("i.y", "f.u1"), hilo("r.t", "f.u2"), hilo("f.y", "i.u"), hilo("i.y", "o.u1")],
+                            metodo=metodo, paso=0.05, t_fin=2.0)
+        python = "y = -3*u[0] + math.sin(5*t)*u[1]\nif y > 0.2:\n    y = 0.2"
+        matlab = "y = -3*u1 + sin(5*t)*u2;\nif y > 0.2\n  y = 0.2;\nend"
+        for metodo in ("rk4", "dopri", "bdf"):
+            a, b = traza(lazo("funcion_python", python, metodo)), traza(lazo("funcion_matlab", matlab, metodo))
+            if a.shape != b.shape or not np.allclose(a, b, rtol=1e-12, atol=1e-14):
+                return f"{metodo}: {a.shape} {b.shape}"
+        return None
+
+    def funcion_matlab_con_vectores_y_funciones_locales():
+        v = bloque("v", "constante", c=[1, 2, 3])
+        casos = [("y = u1' * u1;", 14.0), ("y = [u1(3) 5];", [3.0, 5.0]), ("y = 2 * u1;", [2.0, 4.0, 6.0]), ("u1(1) = u1(1) + 1; y = u1;", [2.0, 2.0, 3.0]),
+                 ("y = g(u1);\nfunction r = g(x)\n  r = sum(x) + numel(x);\nend", 9.0), ("y = u1(1) > 0;", 1.0)]
+        malos = [(c, r.tolist()) for c, e in casos if not np.array_equal(r := traza(bloque_matlab(c, v))[-1], e)]
+        m = traza(bloque_matlab("y = [u1(2) size(u1)];", bloque("m", "constante", c=[[1, 2, 3], [4, 5, 6]])))[-1].tolist()
+        malos += [("matriz", m)] if m != [4.0, 2.0, 3.0] else []
+        return None if not malos else f"{malos}"
+
+    def funcion_matlab_errores_con_bloque_y_linea():
+        reloj = bloque("r", "reloj")
+        casos = [("y = 1;\ny = u1 +* 2;", "«F», línea 2"), ("x = 1;\ny = noexiste(u1);", "«F», línea 2"), ("z = u1;", "asignar la salida «y»"),
+                 ("function y = f(u)\n  y = u;\nend", "asignar la salida «y»"), ("if t > 5, y = 1; end", "no la ha asignado"),
+                 ("y = g(u1);\nfunction r = g(x)\n  r = x;\n  break\nend", "«F», línea 4"), ("y = 'a';", "escalar o un vector real"), ("y = [1 2; 3 4];", "escalar o un vector real"), ("y = 1i;", "escalar o un vector real")]
+        malos = []
+        for codigo, fragmento in casos:
+            try:
+                simular(bloque_matlab(codigo, reloj), {})
+                malos.append((codigo, "sin error"))
+            except ValueError as e:
+                if fragmento not in str(e) or "«F»" not in str(e):
+                    malos.append((codigo, str(e)))
+        return None if not malos else f"{malos}"
+
+    def funcion_matlab_dentro_de_sim_no_altera_la_ejecucion():
+        modelo = bloque_matlab("a = [7 8]; a(1) = 0; disp(a); y = a(2) * u1;", bloque("r", "reloj"))
+        r, ns = orden("a = [1 2]; a(3) = 3; s = sim('m'); a(1) = 9; disp(a(1)); y = s.Osciloscopio.Data(end);", m=modelo)
+        ok = not r["error"] and ns["a"].tolist() == [[9.0, 2.0, 3.0]] and r["salida"].strip() == "9" and np.isclose(ns["y"], 8.0)
+        return None if ok else f"{r['error']} {r['salida']!r} {ns.get('a')} {ns.get('y')}"
+
+    def funcion_matlab_aleatoria_se_repite_y_no_altera_el_script():
+        modelo = bloque_matlab("y = rand;", bloque("r", "reloj"))
+        r, ns = orden("rng(1); a = rand; rng(1); s = sim('m'); b = rand; z = sim('m'); d = s.Osciloscopio.Data;\n"
+                      "ok = [a == b, isequal(d, z.Osciloscopio.Data), numel(unique(d)) > 1];", m=modelo)
+        return None if not r["error"] and ns["ok"].all() else f"{r['error']} {ns.get('ok')}"
+
     return [(f.__name__, f) for f in (
+        funcion_matlab_aleatoria_se_repite_y_no_altera_el_script,
+        funcion_matlab_equivale_a_funcion_python, funcion_matlab_con_vectores_y_funciones_locales,
+        funcion_matlab_errores_con_bloque_y_linea, funcion_matlab_dentro_de_sim_no_altera_la_ejecucion,
         cada_parametro_llega_al_solver, vectores_de_matlab, la_ventana_simula_con_vectores_de_matlab,
         una_muestra_da_escalares_y_los_avisos_son_warning, coincide_con_el_motor, usa_las_variables_del_espacio, desde_una_funcion_usa_el_espacio_base, parametros_por_nombre,
         nombres_de_campo, errores_claros)]

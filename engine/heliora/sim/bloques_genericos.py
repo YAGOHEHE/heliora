@@ -350,6 +350,66 @@ class FuncionPython(Bloque):
 
 
 @registrar
+class FuncionMatlab(Bloque):
+    """Función en MATLAB.   y = f(t, u1, u2, ...).
+
+    Código editable por el usuario, sin la línea `function`. `u1`, `u2`, ... son las entradas (una señal
+    vectorial llega como columna; una matriz, con su forma) y `t`, el tiempo. El código debe asignar `y`, un escalar o un vector real.
+    No ve las variables del espacio de trabajo ni los archivos `.m`; puede definir funciones locales al final.
+    """
+    tipo = "funcion_matlab"; nombre = "Función MATLAB"; categoria = "Matemática"
+    parametros = [P("codigo", "Código", "y = u1^2;", tipo="codigo"), P("n", "Entradas", 1)]
+    salidas = ["y"]
+    puertos_dinamicos = {"param": "n", "modo": "valor", "prefijo": "u"}
+
+    @classmethod
+    def puertos(cls, params=None):
+        """Devuelve los puertos del bloque según sus parámetros."""
+        n = int(float((params or {}).get("n", 1)))
+        return {"entradas": [f"u{i+1}" for i in range(n)], "salidas": ["y"], "e": [], "e3": []}
+
+    def preparar(self):
+        """Traduce el código una sola vez: traducirlo en cada evaluación costaría más que ejecutarlo."""
+        from ..matlab.interprete import ErrorMatlab, Interprete
+        self.interprete = Interprete()
+        # Los `.m` que se encontrasen dependerían de la carpeta en la que arrancó el motor.
+        self.interprete.buscar = lambda nombre: None
+        # Generador propio: la simulación se repite igual y no altera el `rand` del script que la lanza.
+        self.generador = np.random.default_rng(0)
+        try:
+            self.cod = self.interprete.compilar(str(self.p["codigo"]))
+        except ErrorMatlab as e:
+            raise self._error(e) from None
+        if "y" not in self.cod[0].asignados:
+            raise ValueError("el código debe asignar la salida «y» (sin la línea «function»)")
+
+    def _error(self, e):
+        """Error del código con el nombre del bloque y la línea."""
+        return ValueError(f"Bloque «{self.etiqueta}»{f', línea {e.linea}' if e.linea else ''}: {e.mensaje}")
+
+    def salida(self, t, x, u):
+        """Calcula las salidas del bloque."""
+        from ..matlab.biblioteca import construccion
+        from ..matlab.interprete import ErrorMatlab
+        ns = {f"u{i}": np.reshape(v, (len(v), -1)) if np.ndim(v) else float(v) for i, v in enumerate(u, 1)}
+        ns["t"] = float(t)
+        exterior, construccion._GENERADOR = construccion._GENERADOR, self.generador
+        try:
+            self.interprete.ejecutar(self.cod, ns)
+        except ErrorMatlab as e:
+            raise self._error(e) from None
+        finally:
+            self.generador, construccion._GENERADOR = construccion._GENERADOR, exterior
+        y = ns.get("y")
+        if type(y) in (float, bool):
+            return [float(y)]
+        if isinstance(y, np.ndarray) and y.dtype.kind in "fb" and 1 in y.shape and y.size:
+            return [y.ravel().astype(float)]
+        raise ValueError(f"Bloque «{self.etiqueta}»: la salida «y» debe ser un escalar o un vector real"
+                         + (" y el código no la ha asignado" if y is None else ""))
+
+
+@registrar
 class Mux(Bloque):
     """Combinar señales.   y = [u1, u2, ...]."""
     tipo = "mux"; nombre = "Combinar (mux)"; categoria = "Señales"

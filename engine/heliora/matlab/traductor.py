@@ -851,8 +851,7 @@ class _Traductor:
             _asignados(bloque, nombres)
         nodos = [] if bloque is None else bloque.children
         cuerpo = self.cuerpo(nodos, frozenset(nombres)) or [self._n(ast.Pass)]
-        modulo = ast.fix_missing_locations(ast.Module(cuerpo, []))
-        codigo = compile(modulo, self.nombre_archivo, "exec")
+        codigo = _a_codigo(cuerpo, self.nombre_archivo)
         return Funcion(nombre, entradas, salidas, codigo, self.linea)
 
     def _nombres_de(self, nodo):
@@ -870,6 +869,14 @@ class _Traductor:
             elif c.type == "multioutput_variable":
                 salida.extend(self._nombres_de(c))
         return salida
+
+
+def _a_codigo(cuerpo, nombre_archivo):
+    """Compila las sentencias generadas; lo que Python rechaza (`break` fuera de un bucle) es un error de sintaxis MATLAB."""
+    try:
+        return compile(ast.fix_missing_locations(ast.Module(cuerpo, [])), nombre_archivo, "exec")
+    except SyntaxError as e:
+        raise ErrorMatlab("sintaxis", str(e.msg), e.lineno) from None
 
 
 def traducir(codigo, nombre_archivo="<matlab>"):
@@ -896,13 +903,7 @@ def traducir(codigo, nombre_archivo="<matlab>"):
     nombres = set()
     _asignados(raiz, nombres)
     cuerpo = traductor.cuerpo(sentencias, frozenset(nombres))
-    codigo_script = None
-    if cuerpo:
-        modulo = ast.fix_missing_locations(ast.Module(cuerpo, []))
-        try:
-            codigo_script = compile(modulo, nombre_archivo, "exec")
-        except SyntaxError as e:
-            raise ErrorMatlab("sintaxis", str(e.msg), e.lineno) from None
+    codigo_script = _a_codigo(cuerpo, nombre_archivo) if cuerpo else None
     es_funcion = bool(funciones) and not any(c.type not in _IGNORADOS | {"function_definition"}
                                              for c in raiz.named_children)
     return Unidad(codigo_script, funciones, anonimas, frozenset(nombres), es_funcion)
