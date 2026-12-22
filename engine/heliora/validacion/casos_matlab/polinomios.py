@@ -151,7 +151,7 @@ CASOS = [
     Caso("polinomios: meshgrid una salida", G, "X = meshgrid(1:3, 1:2);"),
     Caso("polinomios: meshgrid columnas", G, "[X, Y] = meshgrid([1; 2], [3; 4; 5]);"),
     Caso("polinomios: meshgrid escalar", G, "[X, Y] = meshgrid(2, [1 2 3]);"),
-    Caso("polinomios: meshgrid vacio", G, "[X, Y] = meshgrid([], []);", octave=False),
+    Caso("polinomios: meshgrid vacio", G, "[X, Y] = meshgrid([], []); ok = isempty(X) && isempty(Y);", octave=False),
     Caso("polinomios: meshgrid matriz", G, "[X, Y] = meshgrid([1 2; 3 4]);", error=("dimensiones", 1)),
     Caso("polinomios: logspace", G, "x = logspace(0, 2, 3);"),
     Caso("polinomios: logspace por defecto", G, "x = logspace(0, 1);\nn = numel(x);\nu = x([1 end]);\nclear x"),

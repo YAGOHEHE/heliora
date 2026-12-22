@@ -353,7 +353,8 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
   `Algorithm` y las opciones de derivadas se aceptan sin efecto: el algoritmo es fijo y las derivadas se
   calculan por diferencias. Un nombre desconocido es un error. Tampoco tienen efecto `StepTolerance` y
   `MaxFunctionEvaluations` en `fmincon`, `MaxFunctionEvaluations` en `fminunc` y `fminbnd`, y `MaxIterations`
-  en `fsolve`.
+  en `fsolve`. En `fmincon`, una tolerancia mayor que 1e-8 cuenta como 1e-8: SLSQP usa la misma para las
+  restricciones.
 - Algoritmos: `fzero` Brent, `fminbnd` Brent acotado, `fminsearch` Nelder-Mead, `fminunc` BFGS, `fmincon`
   SLSQP, `fsolve` Powell híbrido (o mínimos cuadrados si el sistema no es cuadrado), `lsqnonlin` y
   `lsqcurvefit` región de confianza, `linprog` HiGHS. El número de iteraciones y el texto de `output` no son

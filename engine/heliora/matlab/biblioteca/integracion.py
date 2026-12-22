@@ -84,13 +84,15 @@ def integral(f, a, b, *args):
     if op.get("arrayvalued"):
         if a == b:
             return normalizar(0.0 * numerico(funcion(a)[0]))
+        # Los puntos de corte solo se aplican con los límites en orden creciente.
+        signo, a, b = (1, a, b) if a < b else (-1, b, a)
         if np.isfinite([a, b]).all():
             cortes = np.concatenate([cortes, _partir(a, b)])
         r, _, info = scipy.integrate.quad_vec(lambda x: numerico(funcion(float(x))[0]).copy(), a, b, epsabs=abstol, epsrel=reltol,
                                               norm="max", points=cortes if cortes.size else None, full_output=True)
         if not info.success:
             _avisar_precision("integral")
-        return normalizar(r)
+        return normalizar(signo * r)
     if a == b:
         return 0.0
     # Dos puntos interiores cualesquiera; con límites infinitos valen los más cercanos al finito, o a cero.

@@ -115,7 +115,7 @@ CASOS = [
           "st = struct('file', {'a.m', 'b.m'}, 'name', {'a', 'b'}, 'line', {10, 20});\n"
           "s = struct('message', 'm', 'identifier', 'c:d', 'stack', st(:));\n"
           "try\n  rethrow(s);\ncatch e\nend\nn = numel(e.stack);\nl = e.stack(1).line;\nid = e.identifier;\n"
-          "clear e st s",
+          "ok = l == 10 && strcmp(id, 'c:d');\nclear e st s",
           octave=False),
     _caso("rethrow sin stack", "s = struct('message', 'm', 'identifier', 'c:d');\n"
           "try\n  rethrow(s);\ncatch e\nend\nid = e.identifier;\nclear e s"),

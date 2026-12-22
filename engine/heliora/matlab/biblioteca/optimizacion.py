@@ -222,10 +222,16 @@ def fzero(f, x0, opciones=None, nargout=1):
         except _Abandono as e:
             salida = problema.informe(0, "bisection, interpolation", "No sign change was found.")
             return _salidas((math.nan, math.nan, e.args[0], salida), nargout)
+    def finita(x):
+        """Valor de la función en la búsqueda de la raíz, que no puede seguir desde un NaN."""
+        if math.isnan(g(x)):
+            raise ErrorMatlab("dominio", f"fzero: the function value at {x:g} is NaN.")
+        return g(x)
+
     a, b = intervalo
     x, vueltas = a, 0
     if a != b:
-        x, r = scipy.optimize.brentq(g, a, b, xtol=op.get("xtol", 2.3e-16), rtol=8.9e-16,
+        x, r = scipy.optimize.brentq(finita, a, b, xtol=op.get("xtol", 2.3e-16), rtol=8.9e-16,
                                      maxiter=_tope(op, "iteraciones", 1000), full_output=True, disp=False)
         vueltas = r.iterations
         if not r.converged:
@@ -292,11 +298,18 @@ def fminunc(f, x0, opciones=None, nargout=1):
     return _salidas((problema.valor(r.x), float(r.fun), marca, salida, r.jac.reshape(-1, 1), hessiana), nargout)
 
 
+def _sin_nan(v, nombre, finitos=False):
+    """Devuelve los datos de un problema tras comprobar que no contienen NaN ni, si se pide, infinitos."""
+    if np.isnan(v).any() or finitos and np.isinf(v).any():
+        raise ErrorMatlab("dominio", f"{nombre} must not contain NaN{' or Inf' if finitos else ''}.")
+    return v
+
+
 def _limites(lb, ub, n):
     """Límites como vectores de `n` elementos; los que faltan son infinitos.
 
     Raises:
-        ErrorMatlab: `dimensiones` si hay más límites que variables.
+        ErrorMatlab: `dimensiones` si hay más límites que variables y `dominio` si alguno es NaN.
     """
     r = []
     for limite, relleno in ((lb, -math.inf), (ub, math.inf)):
@@ -305,16 +318,16 @@ def _limites(lb, ub, n):
             dado = numerico(limite).ravel(order="F")
             if dado.size > n:
                 raise ErrorMatlab("dimensiones", "The bounds have more elements than the number of variables.")
-            v[:dado.size] = dado
+            v[:dado.size] = _sin_nan(dado, "The bounds")
         r.append(v)
     return r
 
 
 def _lineales(a, b, n, nombre):
-    """Restricciones lineales `a·x` frente a `b` como matriz m×n y vector de m.
+    """Restricciones lineales `a·x` frente a `b` como matriz m×n y vector de m, sin las desigualdades de límite infinito.
 
     Raises:
-        ErrorMatlab: `dimensiones` si los tamaños no son coherentes.
+        ErrorMatlab: `dimensiones` si los tamaños no son coherentes y `dominio` si los datos no son finitos.
     """
     if _vacio(a) and _vacio(b):
         return np.zeros((0, n)), np.zeros(0)
@@ -323,7 +336,9 @@ def _lineales(a, b, n, nombre):
     a, b = numerico(a), numerico(b).ravel(order="F")
     if a.shape != (b.size, n):
         raise ErrorMatlab("dimensiones", f"The {nombre} constraints must have {n} columns and as many rows as the vector.")
-    return a.copy(), b.copy()
+    hay = b != math.inf if nombre == "inequality" else slice(None)
+    a, b = a[hay], b[hay]
+    return _sin_nan(a, "The constraints", True).copy(), _sin_nan(b, "The constraints", True).copy()
 
 
 @matlab("fmincon", nargout=True)
@@ -379,7 +394,11 @@ def fmincon(f, x0, a=None, b=None, aeq=None, beq=None, lb=None, ub=None, nolinea
         for i in np.flatnonzero(lb < ub):
             menos, mas = x.copy(), x.copy()
             menos[i], mas[i] = max(x[i] - paso[i], lb[i]), min(x[i] + paso[i], ub[i])
-            derivada = abs((problema.escalar(mas) - problema.escalar(menos)) / (mas[i] - menos[i]))
+            try:
+                derivada = abs((problema.escalar(mas) - problema.escalar(menos)) / (mas[i] - menos[i]))
+            except _ValorComplejo:
+                # El punto está en el borde del dominio de la función: esa variable no interviene en la escala.
+                continue
             mayor = max(mayor, derivada) if math.isfinite(derivada) else mayor
         return mayor
 
@@ -387,10 +406,20 @@ def fmincon(f, x0, a=None, b=None, aeq=None, beq=None, lb=None, ub=None, nolinea
     # él. Al hacerlo la tolerancia se relaja: se repite desde el punto hallado mientras el gradiente baje. Las
     # repeticiones usan diferencias centradas: con curvaturas dispares, el error de las progresivas supera al
     # gradiente que queda.
-    escala, diferencias = pendiente(inicio), "2-point"
-    while True:
-        r = _minimizar(lambda x, escala=escala: problema.escalar(x) / escala, inicio, jac=diferencias, method="SLSQP", bounds=list(zip(lb, ub)),
-                       constraints=restricciones, options={"ftol": op.get("ftol", 1e-10), "maxiter": _tope(op, "iteraciones", 400)})
+    escala, diferencias, r = pendiente(inicio), "2-point", None
+    if (lb == ub).all():
+        r = scipy.optimize.OptimizeResult(x=inicio, fun=0.0, status=0, nit=0, message="All the variables are fixed.")
+    while r is None or diferencias == "3-point":
+        previo = r
+        try:
+            r = _minimizar(lambda x, escala=escala: problema.escalar(x) / escala, inicio, jac=diferencias, method="SLSQP",
+                           bounds=list(zip(lb, ub)), constraints=restricciones,
+                           options={"ftol": min(op.get("ftol", 1e-10), 1e-8), "maxiter": _tope(op, "iteraciones", 400)})
+        except _ValorComplejo:
+            if previo is None:
+                raise
+            r = previo
+            break
         if escala == 1 or r.status not in (0, 8) or not np.isfinite(r.x).all():
             break
         inicio, previa = np.clip(r.x, lb, ub), escala
@@ -457,10 +486,6 @@ def _minimos_cuadrados(problema, residuos, forma, lb, ub, op, nargout):
     # Una variable con los dos límites iguales no es admisible para el algoritmo: se aparta y se deja fija.
     libres = lb < ub
     x = np.clip(problema.x0, lb, ub)
-    # El algoritmo apenas avanza desde un punto situado en un límite: esas variables empiezan dentro.
-    ancho = np.minimum(ub - lb, 2.0)
-    pegada = libres & (np.minimum(x - lb, ub - x) < 1e-6 * np.maximum(1.0, np.abs(x)))
-    x = np.where(pegada, np.where(x - lb <= ub - x, lb + ancho / 2, ub - ancho / 2), x)
 
     def completo(z):
         """Punto con las variables fijas en su sitio."""
@@ -471,11 +496,23 @@ def _minimos_cuadrados(problema, residuos, forma, lb, ub, op, nargout):
     inicial = residuos(x)
     if not np.isfinite(inicial).all():
         raise ErrorMatlab("dominio", "The function returned a NaN or Inf value at the initial point.")
-    marca, vueltas, mensaje = 1.0, 0, "All the variables are fixed."
-    if libres.any():
-        r = scipy.optimize.least_squares(lambda z: residuos(completo(z)), x[libres], bounds=(lb[libres], ub[libres]),
-                                         xtol=op.get("xtol", 1e-10), ftol=op.get("ftol", 1e-10), gtol=1e-12, x_scale="jac",
-                                         max_nfev=_tope(op, "iteraciones", op.get("evaluaciones", 400)))
+    marca, vueltas, mensaje = 1.0, 0, "The initial point is a solution."
+    if libres.any() and inicial.any():
+        # El algoritmo apenas avanza desde un punto situado en un límite: en ese caso se prueba también a empezar
+        # dentro, y vale el mejor de los dos resultados.
+        inicios, ancho = [x[libres]], np.minimum(ub - lb, 2.0)
+        pegada = libres & (np.minimum(x - lb, ub - x) < 1e-6 * np.maximum(1.0, np.abs(x)))
+        if pegada.any():
+            dentro = np.where(pegada, np.where(x - lb <= ub - x, lb + ancho / 2, ub - ancho / 2), x)
+            try:
+                if np.isfinite(residuos(dentro)).all():
+                    inicios.append(dentro[libres])
+            except _ValorComplejo:
+                pass
+        r = min((scipy.optimize.least_squares(lambda z: residuos(completo(z)), z0, bounds=(lb[libres], ub[libres]),
+                                              xtol=op.get("xtol", 1e-10), ftol=op.get("ftol", 1e-10), gtol=1e-12, x_scale="jac",
+                                              max_nfev=_tope(op, "iteraciones", op.get("evaluaciones", 400))) for z0 in inicios),
+                key=lambda r: r.cost)
         x = completo(r.x)
         # Los estados de SciPy (1 gradiente, 2 función, 3 paso) son los exitflag 1, 3 y 2 de MATLAB.
         marca, vueltas, mensaje = {0: 0.0, 1: 1.0, 2: 3.0, 3: 2.0, 4: 3.0}.get(r.status, -1.0), r.njev, r.message
@@ -531,7 +568,7 @@ def linprog(f, a=None, b=None, aeq=None, beq=None, lb=None, ub=None, opciones=No
     Raises:
         ErrorMatlab: `dimensiones` si los tamaños no son coherentes.
     """
-    op, f = _leer_opciones(opciones), numerico(f).ravel(order="F")
+    op, f = _leer_opciones(opciones), _sin_nan(numerico(f).ravel(order="F"), "f", True)
     a, b = _lineales(a, b, f.size, "inequality")
     aeq, beq = _lineales(aeq, beq, f.size, "equality")
     lb, ub = _limites(lb, ub, f.size)
@@ -549,7 +586,7 @@ def linprog(f, a=None, b=None, aeq=None, beq=None, lb=None, ub=None, opciones=No
     return _salidas((r.x.reshape(-1, 1) if hay else vacia, float(r.fun) if hay else vacia, marca, salida), nargout)
 
 
-def _conjunto_activo(h, f, g, d, umbral, tope):
+def _conjunto_activo(h, f, g, d, umbral, tope, ruido):
     """Mínimo de ½·yᵀ·h·y + fᵀ·y con g·y ≤ d, desde y = 0, que debe ser factible, por el método del conjunto activo.
 
     Args:
@@ -559,12 +596,12 @@ def _conjunto_activo(h, f, g, d, umbral, tope):
         d: límites de las desigualdades.
         umbral: curvatura por debajo de la cual una dirección se considera plana.
         tope: número máximo de iteraciones.
+        ruido: error relativo admitido en los productos, del orden del redondeo.
 
     Returns:
         Punto, iteraciones y `exitflag`: 1 óptimo, 0 sin converger y -3 no acotado.
     """
     norma = np.linalg.norm(g, axis=1)
-    norma[norma == 0] = 1.0
     g, d = g / norma[:, None], d / norma
     y, activas = np.zeros(f.size), []
     for vuelta in range(1, tope + 1):
@@ -574,7 +611,7 @@ def _conjunto_activo(h, f, g, d, umbral, tope):
         v = base @ v
         proyeccion = v.T @ pendiente
         plana = w <= umbral
-        cero = 1e-12 * max(np.abs(f).max(), np.abs(h).max() * np.abs(y).max(), 1e-300)
+        cero = ruido * np.abs(v[:, plana]).T @ (np.abs(h) @ np.abs(y) + np.abs(f))
         # Sin curvatura el objetivo baja en línea recta hasta la primera desigualdad; con ella, hasta el mínimo.
         recta = bool((np.abs(proyeccion[plana]) > cero).any())
         paso = -v[:, plana] @ proyeccion[plana] if recta else -v[:, ~plana] @ (proyeccion[~plana] / w[~plana])
@@ -593,8 +630,10 @@ def _conjunto_activo(h, f, g, d, umbral, tope):
         if not activas:
             return y, vuelta, 1.0
         pendiente = h @ y + f
-        multiplicadores = np.linalg.lstsq(g[activas].T, -pendiente, rcond=None)[0]
-        if multiplicadores.min() >= -1e-10 * max(np.abs(pendiente).max(), 1e-300):
+        inversa = np.linalg.pinv(g[activas].T)
+        multiplicadores = -inversa @ pendiente
+        multiplicadores[np.abs(multiplicadores) <= ruido * np.abs(inversa) @ (np.abs(h) @ np.abs(y) + np.abs(f))] = 0
+        if multiplicadores.min() >= 0:
             return y, vuelta, 1.0
         # Mientras no haya muchas vueltas sale la peor; después, la de menor índice, que evita los ciclos.
         sobrantes = [k for k, u in enumerate(multiplicadores) if u < 0]
@@ -615,10 +654,11 @@ def quadprog(h, f, a=None, b=None, aeq=None, beq=None, lb=None, ub=None, x0=None
         ErrorMatlab: `dimensiones` si los tamaños no son coherentes.
     """
     op, h = _leer_opciones(opciones), numerico(h)
-    n = h.shape[0]
+    n = _sin_nan(h, "H", True).shape[0]
     f = np.zeros(n) if _vacio(f) else numerico(f).ravel(order="F")
     if h.shape != (n, n) or f.size != n or n == 0:
         raise ErrorMatlab("dimensiones", "quadprog: H must be square, with as many rows as elements in f.")
+    _sin_nan(f, "f", True)
     a, b = _lineales(a, b, n, "inequality")
     aeq, beq = _lineales(aeq, beq, n, "equality")
     lb, ub = _limites(lb, ub, n)
@@ -647,11 +687,14 @@ def quadprog(h, f, a=None, b=None, aeq=None, beq=None, lb=None, ub=None, x0=None
             salida = Estructura(iterations=0.0, algorithm="active-set", message="The equality constraints determine the solution.")
             return _salidas((inicio.reshape(-1, 1), float(0.5 * inicio @ h @ inicio + f @ inicio), 1.0, salida), nargout)
     w = np.linalg.eigvalsh(libre.T @ h @ libre)
-    umbral = 10 * n * np.finfo(float).eps * max(np.abs(w).max(), 1e-300)
+    ruido = 10 * n * np.finfo(float).eps
+    umbral = ruido * max(np.abs(w).max(), 1e-300)
     if w[0] < -umbral:
         return sin_solucion(-6.0, "The problem is non-convex.")
-    y, vueltas, marca = _conjunto_activo(libre.T @ h @ libre, libre.T @ (h @ inicio + f), g @ libre, d - g @ inicio, umbral,
-                                         _tope(op, "iteraciones", 200 + 10 * (n + d.size)))
+    # Una desigualdad que las igualdades ya determinan queda en una fila de ceros con redondeo: no es una restricción.
+    vivas = np.linalg.norm(g @ libre, axis=1) > 1e-12 * np.linalg.norm(g, axis=1)
+    y, vueltas, marca = _conjunto_activo(libre.T @ h @ libre, libre.T @ (h @ inicio + f), (g @ libre)[vivas], (d - g @ inicio)[vivas],
+                                         umbral, _tope(op, "iteraciones", 200 + 10 * (n + d.size)), ruido)
     if marca == -3:
         return sin_solucion(-3.0, "The problem is unbounded.")
     x = np.clip(inicio + libre @ y, lb, ub)
