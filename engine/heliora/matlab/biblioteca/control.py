@@ -964,8 +964,8 @@ def margin(s, nargout=1):
         """Respuesta en una frecuencia."""
         return complex(sistemas.evaluar(s, _puntos_de(s, np.array([x])))[0, 0, 0])
 
-    def cruces(funcion):
-        """Frecuencias en las que cambia de signo una función de la respuesta."""
+    def cruces(funcion, w=w):
+        """Frecuencias de un barrido en las que cambia de signo una función de la respuesta."""
         h = sistemas.evaluar(s, _puntos_de(s, w)).ravel()
         with np.errstate(all="ignore"):
             v = funcion(h)
@@ -976,7 +976,14 @@ def margin(s, nargout=1):
     fases = [((math.degrees(np.angle(respuesta(x))) + 360) % 360 - 180, x) for x in cruces(lambda h: np.log(np.abs(h)))]
     # En la frecuencia cero y en la de Nyquist la respuesta es real sin que cambie de signo la parte imaginaria.
     # Los cruces de ganancia cuentan también: la respuesta puede ser real en todo un tramo.
-    candidatas = [*cruces(np.imag), *(x for _, x in fases), *([math.pi / abs(s.ts)] if s.ts else [])]
+    claras = w
+    if s.tipo == "tf" and s.ts:
+        # Con varios integradores, junto a z = 1 la parte imaginaria puede ser menor que su redondeo: allí no tiene signo.
+        x, h = _puntos_de(s, w), sistemas.evaluar(s, _puntos_de(s, w)).ravel()
+        with np.errstate(all="ignore"):
+            ruido = sum(np.finfo(float).eps * np.abs(v).sum() / np.abs(np.polyval(v, x)) for v in s.datos)
+            claras = w[~((ruido > 1e-6) & (np.abs(h.imag) <= ruido * np.abs(h)))]
+    candidatas = [*cruces(np.imag, claras), *(x for _, x in fases), *([math.pi / abs(s.ts)] if s.ts else [])]
     # Con un integrador, en la frecuencia cero solo queda redondeo.
     if not _con_integrador(s):
         candidatas.append(0.0)
