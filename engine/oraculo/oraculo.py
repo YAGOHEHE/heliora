@@ -137,9 +137,11 @@ def main():
     modulo = cargar_modulo(args.casos)
     casos = [c for c in modulo.CASOS if getattr(c, "octave", True)]
     resultados = ejecutar(casos, args.octave or buscar_octave(), getattr(modulo, "PAQUETES", ()))
+    texto = json.dumps(resultados, ensure_ascii=False, indent=1, sort_keys=True)
+    # Los avisos de Octave citan rutas de la carpeta personal, y la referencia se publica con el código.
+    texto = texto.replace(json.dumps(os.path.expanduser("~"))[1:-1], "~")
     with open(args.destino, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(resultados, f, ensure_ascii=False, indent=1, sort_keys=True)
-        f.write("\n")
+        f.write(texto + "\n")
     print(f"{len(resultados)} casos escritos en {args.destino}")
     for caso in casos:
         fallo_octave = bool(resultados[caso.nombre]["error"])

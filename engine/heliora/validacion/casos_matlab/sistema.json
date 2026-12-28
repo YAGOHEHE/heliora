@@ -2,7 +2,7 @@
  "sistema: fullfile con separadores": {
   "error": "",
   "id": "",
-  "salida": "warning: concatenation of single and double quoted string objects creates a single quoted string object\nwarning: called from\n    fullfile at line 106 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0031.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: concatenation of single and double quoted string objects creates a single quoted string object\nwarning: called from\n    fullfile at line 106 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0031.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: concatenation of single and double quoted string objects creates a single quoted string object\nwarning: called from\n    fullfile at line 106 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0031.m at line 5 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: concatenation of single and double quoted string objects creates a single quoted string object\nwarning: called from\n    fullfile at line 106 column 3\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0031.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: concatenation of single and double quoted string objects creates a single quoted string object\nwarning: called from\n    fullfile at line 106 column 3\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0031.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: concatenation of single and double quoted string objects creates a single quoted string object\nwarning: called from\n    fullfile at line 106 column 3\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0031.m at line 5 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "a": {
     "clase": "logical",
@@ -170,7 +170,7 @@
  "sistema: lastwarn tras warning": {
   "error": "",
   "id": "",
-  "salida": "warning: texto 1\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0000.m at line 5 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: texto 1\nwarning: called from\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0000.m at line 5 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "i": {
     "clase": "char",
@@ -285,7 +285,7 @@
   }
  },
  "sistema: load de una variable inexistente": {
-  "error": "load: empty name keyword or no data found in file 'C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\oct-HCgbc6.mat'",
+  "error": "load: empty name keyword or no data found in file '~\\AppData\\Local\\Temp\\oct-HCgbc6.mat'",
   "id": "",
   "salida": "",
   "variables": {
@@ -322,7 +322,7 @@
         1,
         104
        ],
-       "texto": "load: empty name keyword or no data found in file 'C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\oct-HCgbc6.mat'"
+       "texto": "load: empty name keyword or no data found in file '~\\AppData\\Local\\Temp\\oct-HCgbc6.mat'"
       },
       "stack": {
        "campos": [
@@ -350,7 +350,7 @@
            1,
            61
           ],
-          "texto": "C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0027.m"
+          "texto": "~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0027.m"
          },
          "line": {
           "clase": "double",
@@ -368,7 +368,7 @@
            1,
            61
           ],
-          "texto": "C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0027.m"
+          "texto": "~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0027.m"
          }
         },
         {
@@ -388,7 +388,7 @@
            1,
            58
           ],
-          "texto": "C:\\Users\\jiahe.qiu\\Desktop\\heliora\\engine\\oraculo\\correr.m"
+          "texto": "~\\Desktop\\heliora\\engine\\oraculo\\correr.m"
          },
          "line": {
           "clase": "double",
@@ -426,7 +426,7 @@
            1,
            58
           ],
-          "texto": "C:\\Users\\jiahe.qiu\\Desktop\\heliora\\engine\\oraculo\\correr.m"
+          "texto": "~\\Desktop\\heliora\\engine\\oraculo\\correr.m"
          },
          "line": {
           "clase": "double",
@@ -466,7 +466,7 @@
      1,
      52
     ],
-    "texto": "C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\oct-HCgbc6.mat"
+    "texto": "~\\AppData\\Local\\Temp\\oct-HCgbc6.mat"
    }
   }
  },
@@ -485,7 +485,7 @@
  "sistema: narginchk dentro de rango": {
   "error": "",
   "id": "",
-  "salida": "warning: Octave language extension used: != used as operator near line 45 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 47 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 47 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 49 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 49 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: Octave language extension used: != used as operator near line 45 of file ~\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 47 of file ~\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 47 of file ~\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 49 of file ~\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 49 of file ~\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\narginchk.m\nwarning: called from\n    f at line 4 column 3\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0004.m at line 8 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "a": {
     "clase": "double",
@@ -541,7 +541,7 @@
  "sistema: nargoutchk dentro de rango": {
   "error": "",
   "id": "",
-  "salida": "warning: Octave language extension used: ! used as operator near line 65 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 67 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 89 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 89 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 91 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 91 of file C:\\Users\\jiahe.qiu\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: Octave language extension used: ! used as operator near line 65 of file ~\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 67 of file ~\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 89 of file ~\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 89 of file ~\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 91 of file ~\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: Octave language extension used: ! used as operator near line 91 of file ~\\AppData\\Local\\Programs\\GNU Octave\\Octave-11.3.0\\mingw64\\share\\octave\\11.3.0\\m\\miscellaneous\\nargoutchk.m\nwarning: called from\n    f at line 4 column 3\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0008.m at line 9 column 2\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "a": {
     "clase": "double",
@@ -664,7 +664,7 @@
  "sistema: save de una variable inexistente avisa": {
   "error": "",
   "id": "",
-  "salida": "warning: save: no such variable 'nada'\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0025.m at line 6 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: save: no such variable 'nada'\nwarning: called from\n    ~\\AppData\\Local\\Temp\\tmpwjslp5ae\\caso_0025.m at line 6 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "a": {
     "clase": "double",

@@ -1456,7 +1456,7 @@
  "numeros: lcm mayor que int64": {
   "error": "",
   "id": "",
-  "salida": "warning: lcm: possible loss of precision\nwarning: called from\n    lcm at line 80 column 5\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpracopobh\\caso_0010.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: lcm: possible loss of precision\nwarning: called from\n    lcm at line 80 column 5\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpracopobh\\caso_0010.m at line 4 column 22\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: lcm: possible loss of precision\nwarning: called from\n    lcm at line 80 column 5\n    ~\\AppData\\Local\\Temp\\tmpracopobh\\caso_0010.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: lcm: possible loss of precision\nwarning: called from\n    lcm at line 80 column 5\n    ~\\AppData\\Local\\Temp\\tmpracopobh\\caso_0010.m at line 4 column 22\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "a": {
     "clase": "double",

@@ -4785,7 +4785,7 @@
  "contenido de celda con parentesis vacios": {
   "error": "",
   "id": "",
-  "salida": "warning: 'matrix' object indexed with empty index list\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp5rk5lh4t\\caso_0274.m at line 6 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: 'matrix' object indexed with empty index list\nwarning: called from\n    ~\\AppData\\Local\\Temp\\tmp5rk5lh4t\\caso_0274.m at line 6 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "c": {
     "clase": "cell",
@@ -5071,7 +5071,7 @@
  "cortocircuito de | en una condicion": {
   "error": "",
   "id": "",
-  "salida": "warning: Matlab-style short-circuit operation performed for operator |\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp5rk5lh4t\\caso_0149.m at line 6 column 4\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: Matlab-style short-circuit operation performed for operator |\nwarning: called from\n    ~\\AppData\\Local\\Temp\\tmp5rk5lh4t\\caso_0149.m at line 6 column 4\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "r": {
     "clase": "double",
@@ -6231,7 +6231,7 @@
   }
  },
  "error de sintaxis en un archivo": {
-  "error": "syntax error near line 2, column 12 in file C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp5rk5lh4t\\ruta_0268\\rota_hx.m",
+  "error": "syntax error near line 2, column 12 in file ~\\AppData\\Local\\Temp\\tmp5rk5lh4t\\ruta_0268\\rota_hx.m",
   "id": "Octave:parse-error",
   "salida": "",
   "variables": {
@@ -9188,7 +9188,7 @@
  "lectura con parentesis vacios": {
   "error": "",
   "id": "",
-  "salida": "warning: 'matrix' object indexed with empty index list\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp5rk5lh4t\\caso_0273.m at line 6 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: 'matrix' object indexed with empty index list\nwarning: called from\n    ~\\AppData\\Local\\Temp\\tmp5rk5lh4t\\caso_0273.m at line 6 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "a": {
     "clase": "double",
@@ -12744,7 +12744,7 @@
   }
  },
  "sintaxis": {
-  "error": "syntax error near line 4, column 10 in file C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmp5rk5lh4t\\caso_0095.m",
+  "error": "syntax error near line 4, column 10 in file ~\\AppData\\Local\\Temp\\tmp5rk5lh4t\\caso_0095.m",
   "id": "",
   "salida": "",
   "variables": {}

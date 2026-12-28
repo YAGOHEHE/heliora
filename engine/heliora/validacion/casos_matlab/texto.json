@@ -688,7 +688,7 @@
  "texto: regexp argumento no texto": {
   "error": "",
   "id": "",
-  "salida": "warning: implicit conversion from scalar to sq_string\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpixqqu0dc\\caso_0020.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: implicit conversion from scalar to sq_string\nwarning: called from\n    ~\\AppData\\Local\\Temp\\tmpixqqu0dc\\caso_0020.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "x": {
     "clase": "double",
@@ -1784,7 +1784,7 @@
  "texto: regexprep argumento no texto": {
   "error": "",
   "id": "",
-  "salida": "warning: implicit conversion from scalar to sq_string\nwarning: called from\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpixqqu0dc\\caso_0029.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "salida": "warning: implicit conversion from scalar to sq_string\nwarning: called from\n    ~\\AppData\\Local\\Temp\\tmpixqqu0dc\\caso_0029.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
   "variables": {
    "x": {
     "clase": "char",
