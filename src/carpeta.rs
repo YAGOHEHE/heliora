@@ -137,14 +137,14 @@ pub struct PanelCarpeta {
     filtro: String,
     /// Ruta de la entrada seleccionada; sobrevive a los relistados aunque cambie el orden.
     seleccion: Option<PathBuf>,
-    ultimo_listado: Instant,
+    proximo_listado: Instant,
 }
 
 impl PanelCarpeta {
     /// Panel sobre el directorio de trabajo del proceso.
     pub fn nuevo() -> Self {
         let ruta = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-        let mut p = Self { ruta, entradas: Vec::new(), error: None, filtro: String::new(), seleccion: None, ultimo_listado: Instant::now() };
+        let mut p = Self { ruta, entradas: Vec::new(), error: None, filtro: String::new(), seleccion: None, proximo_listado: Instant::now() };
         p.refrescar();
         p
     }
@@ -160,6 +160,7 @@ impl PanelCarpeta {
 
     /// Vuelve a leer la carpeta actual.
     pub fn refrescar(&mut self) {
+        let inicio = Instant::now();
         match listar(&self.ruta) {
             Ok(e) => {
                 self.entradas = e;
@@ -170,7 +171,8 @@ impl PanelCarpeta {
                 self.error = Some(e.to_string());
             }
         }
-        self.ultimo_listado = Instant::now();
+        // El listado ocupa el hilo de la ventana: en una carpeta de red lenta se espacia para no pasar del 5 % del tiempo.
+        self.proximo_listado = Instant::now() + REFRESCO.max(inicio.elapsed() * 20);
     }
 
     #[cfg(test)]
@@ -182,7 +184,7 @@ impl PanelCarpeta {
     pub fn ui(&mut self, ui: &mut egui::Ui) -> Option<AccionCarpeta> {
         let pal = crate::tema::p();
         let mut accion = None;
-        if self.ultimo_listado.elapsed() >= REFRESCO {
+        if Instant::now() >= self.proximo_listado {
             self.refrescar();
         }
         ui.ctx().request_repaint_after(REFRESCO);
