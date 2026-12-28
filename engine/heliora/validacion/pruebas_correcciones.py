@@ -135,6 +135,22 @@ def linealizar_discreto(m):
     m.error("Un diagrama continuo se sigue linealizando: A = -1", lin["A"][0, 0], -1.0, 1e-6)
 
 
+@prueba(1, "Linealización: rechaza los bloques que dependen de muestras anteriores",
+        "senoidal → bloque → 2/(s + 1): sin el rechazo, B = 0 y G(s) = 0")
+def linealizar_con_historial(m):
+    """Un retardo, una memoria o un derivador no se linealizan como un camino de ganancia nula."""
+    from ..sim.linealizar import linealizar
+    for tipo in ("retardo", "memoria", "derivador"):
+        d = diagrama("h", [bloque("e", "senoidal"), bloque("k", tipo, nombre="Con historial"),
+                           bloque("g", "funcion_transferencia", num=[2.0], den=[1.0, 1.0]), bloque("o", "osciloscopio", n=1)],
+                     [hilo("e.y", "k.u"), hilo("k.y", "g.u"), hilo("g.y", "o.u1")], metodo="rk4", paso=0.01, t_fin=1.0)
+        try:
+            linealizar(d)
+            m.verdad(f"Linealizar con «{tipo}»: error explícito", False)
+        except ErrorDiagrama as e:
+            m.verdad(f"Linealizar con «{tipo}»: error que nombra el bloque", "Con historial" in str(e))
+
+
 @prueba(1, "Correcciones I3: resultados con NaN o infinitos se serializan", "NaN, ±inf → null, con sus rutas anotadas")
 def serializacion(m):
     """Una matriz NumPy con valores no finitos llega como null y se distingue de un valor ausente."""
