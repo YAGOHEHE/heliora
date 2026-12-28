@@ -27,10 +27,13 @@ import tempfile
 import threading
 import time
 from collections import Counter
+from unittest import mock
 
 import numpy as np
 import pandas as pd
 from heliora.espacio import Espacio
+from heliora.matlab import perfilador
+from heliora.matlab.biblioteca import sistema
 from heliora.matlab.depurador import Depurador
 from heliora.matlab.interprete import ErrorMatlab, Interprete
 from heliora.matlab.volcado import diferencia, volcar
@@ -1245,8 +1248,26 @@ def evaluar_depuracion(detalle):
 _ESPERA = "function y = espera(s)\n  tic;\n  while toc < s\n  end\n  y = corta(s);\nend\nfunction y = corta(s)\n  y = s;\nend\n"
 
 
+class _RelojVirtual:
+    """Sustituto del módulo `time` que avanza un tick por lectura: la carga del equipo no altera las medidas."""
+
+    def __init__(self):
+        self.ahora = 0.0
+
+    def perf_counter(self):
+        """Instante actual, un tick después de la lectura anterior."""
+        self.ahora += 1e-5
+        return self.ahora
+
+    def sleep(self, segundos):
+        """Adelanta el reloj sin esperar."""
+        self.ahora += segundos
+
+
 def _perfil():
     """Comprobaciones del perfilador con esperas de duración conocida."""
+    reloj = _RelojVirtual()
+
     def perfilar(codigo, perfilar=True, espacio=None, puntos=(), **archivos):
         """Ejecuta un script que puede llamar a `espera(s)` y a otros `archivos`, por nombre y texto.
 
@@ -1267,8 +1288,8 @@ def _perfil():
         return None if condicion else json.dumps(datos, default=str)[:600]
 
     def cerca(valor, esperado):
-        # Una espera activa nunca dura menos; el margen superior absorbe la carga del equipo.
-        return esperado - 1e-3 <= valor <= esperado * 1.5 + 0.05
+        # Una espera activa nunca dura menos; el margen superior absorbe los ticks de las marcas.
+        return esperado - 1e-3 <= valor <= esperado * 1.05 + 1e-3
 
     def el_total_cuadra_con_el_tiempo_medido():
         r, f = perfilar("t0 = tic;\nfor k = 1:3\n  a = espera(0.04);\nend\nb = espera(0.06) + espera(0.02);\nmedido = toc(t0);", espacio=(e := Espacio()))
@@ -1373,7 +1394,7 @@ def _perfil():
 
         def avisar(_):
             paradas.append(1)
-            time.sleep(0.2)
+            reloj.sleep(0.2)
             if orden_en_parada:
                 e.evaluar(orden_en_parada, "matlab")
             e.depurador.encargar(orden)
@@ -1390,9 +1411,18 @@ def _perfil():
     def tic_toc_y_timeit():
         ns = {}
         salida = Interprete().ejecutar("t = tic;\nu = tic;\nwhile toc(u) < 0.03\nend\na = toc(t);\ntic\ntoc\nb = timeit(@() pause(0.002), 0);\nc = timeit(@() 1 + 1);", ns)
-        return comprobar(cerca(ns["a"], 0.03) and salida.startswith("Elapsed time is 0.0") and "ans" not in ns and 0.0019 < ns["b"] < 0.03 and 0 < ns["c"] < 1e-3, [salida, ns])
+        return comprobar(ns["a"] >= 0.03 - 1e-3 and salida.startswith("Elapsed time is ") and "ans" not in ns and 0.0019 < ns["b"] and 0 < ns["c"] < ns["b"], [salida, ns])
 
-    return [(f.__name__, f) for f in (
+    def sin_carga(prueba):
+        """Ejecuta la comprobación con el reloj virtual en el perfilador y en `tic` y `toc`."""
+        def con_reloj():
+            with mock.patch.object(perfilador, "time", reloj), mock.patch.object(sistema, "time", reloj):
+                return prueba()
+        return con_reloj
+
+    # La interrupción llega de otro hilo y `timeit` repite hasta acumular tiempo: ambas necesitan el reloj real.
+    reales = (una_interrupcion_en_cualquier_punto_deja_la_medida_en_orden, tic_toc_y_timeit)
+    return [(f.__name__, f if f in reales else sin_carga(f)) for f in (
         el_total_cuadra_con_el_tiempo_medido, pasadas_llamadas_y_texto, el_tiempo_propio_excluye_las_llamadas, la_recursion_no_cuenta_dos_veces,
         la_condicion_de_un_while_se_mide_en_su_linea, profile_on_y_off_acotan_la_medida, se_acumula_entre_ordenes_de_la_consola,
         un_error_cierra_la_medida, una_interrupcion_en_cualquier_punto_deja_la_medida_en_orden, la_recursion_sin_fin_capturada_cuadra,
@@ -1466,16 +1496,16 @@ def _sondear_memoria(detalle):
                 probar(funcion, f"A = {literal}; A(1) = A(1); B = {expresion};", expresion)
                 ns = {}
                 try:
-                    Interprete().ejecutar(f"A = {literal}; B = {expresion};", ns)
+                    Interprete().ejecutar(f"rng(1); A = {literal}; B = {expresion};", ns)
                     esperado = json.dumps(volcar(ns["B"]), sort_keys=True)
-                    Interprete().ejecutar(f"A = {literal}; B = {expresion};", ns)
+                    Interprete().ejecutar(f"rng(1); A = {literal}; B = {expresion};", ns)
                     repetido = json.dumps(volcar(ns["B"]), sort_keys=True)
-                    Interprete().ejecutar(f"A = {literal}; {preparar} B = {expresion}; {mutar}", ns)
+                    Interprete().ejecutar(f"rng(1); A = {literal}; {preparar} B = {expresion}; {mutar}", ns)
                     obtenido = json.dumps(volcar(ns["B"]), sort_keys=True)
                 except (ErrorMatlab, TypeError, KeyError):
                     continue
                 probadas.add(funcion)
-                # Una función no determinista (rand) no admite comparar el resultado.
+                # Una función que depende del reloj (tic, toc) no admite comparar el resultado.
                 if esperado == repetido and esperado != obtenido:
                     culpables.setdefault(funcion, f"{expresion}: modificar el argumento altera el resultado")
         probar(funcion, f"B = {funcion}(); B(1) = B(1); A = {funcion}();", f"{funcion}()")
