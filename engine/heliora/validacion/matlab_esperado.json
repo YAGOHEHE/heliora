@@ -3541,6 +3541,65 @@
    }
   }
  },
+ "cellfun como instruccion deja ans": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "ans": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     9
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1,
+     4,
+     9
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "cellfun y arrayfun sin salidas": {
+  "error": "",
+  "id": "",
+  "salida": "1\ndos\n1 2 3 ",
+  "variables": {
+   "n": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
  "cellstr de una celda": {
   "error": "",
   "id": "",

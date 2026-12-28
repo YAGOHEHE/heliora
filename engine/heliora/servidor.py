@@ -675,17 +675,21 @@ def _interrumpir(motor, ident):
     motor.espacio.depurador.encargar("detener")
 
 
-def _cancelar(motor, ultima):
-    """Pide el fin de la petición en curso; una parada del depurador se abandona.
+def _cancelar(motor, peticion=None):
+    """Pide el fin de una petición; una parada del depurador se abandona.
 
-    `ultima` es el identificador de la última petición encolada, que el hilo de trabajo puede no haber recogido aún.
+    `peticion` es su identificador; sin él, la que esté en curso. El hilo de trabajo puede no haberla recogido aún, o
+    haberla terminado y estar ya con la siguiente, que no se toca.
     """
-    CANCELAR.set()
-    motor.espacio.depurador.encargar("detener")
     with CANDADO_CURSO:
-        ident = ultima if EN_CURSO["id"] is None else EN_CURSO["id"]
-    if ident is not None:
-        t = threading.Timer(ESPERA_INTERRUPCION, _interrumpir, args=(motor, ident))
+        en_curso = EN_CURSO["id"]
+    if peticion is None:
+        peticion = en_curso
+    if en_curso in (None, peticion):
+        CANCELAR.set()
+        motor.espacio.depurador.encargar("detener")
+    if peticion is not None:
+        t = threading.Timer(ESPERA_INTERRUPCION, _interrumpir, args=(motor, peticion))
         t.daemon = True
         t.start()
 
@@ -762,7 +766,6 @@ def principal():
     hilo = threading.Thread(target=_trabajador, args=(motor, cola), daemon=True)
     hilo.start()
     enviar({"evento": "listo", "version": _version()})
-    ultima = None
     for linea in sys.stdin:
         linea = linea.strip()
         if not linea:
@@ -773,7 +776,7 @@ def principal():
             continue
         metodo = pet.get("metodo")
         if metodo == "cancelar":
-            _cancelar(motor, ultima)
+            _cancelar(motor, (pet.get("params") or {}).get("peticion"))
             enviar({"id": pet.get("id"), "ok": True, "resultado": True})
             continue
         if metodo not in SOLO_LECTURA and motor.espacio.depurador.detenido:
@@ -793,7 +796,6 @@ def principal():
             except Exception as e:
                 enviar({"id": pet.get("id"), "ok": False, "error": f"No se pudo leer mientras el motor trabaja: {e}"})
         else:
-            ultima = pet.get("id")
             cola.put(pet)
 
 

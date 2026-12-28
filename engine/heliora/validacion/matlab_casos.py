@@ -239,6 +239,8 @@ CASOS = [
     Caso("manejador como argumento", "funciones", "r = aplica(@max, [3 9 2]);\nq = aplica(@(v) sum(v.^2), [1 2 3]);\nfunction y = aplica(f, v)\n  y = f(v);\nend"),
     Caso("feval y manejador de funcion local", "funciones", "h = @doble;\na = h(4);\nb = feval(h, 5);\nc = feval(@doble, 6);\nd = feval('sqrt', 16);\nfunction y = doble(x)\n  y = 2 * x;\nend"),
     Caso("arrayfun", "funciones", "v = arrayfun(@(x) x^2, [1 2 3]);\nc = arrayfun(@(x) x * [1 1], 1:2, 'UniformOutput', false);\nw = c{2};"),
+    Caso("cellfun y arrayfun sin salidas", "funciones", "cellfun(@(x) disp(x), {1, 'dos'});\narrayfun(@(k) fprintf('%d ', k), 1:3);\nn = 1;", salida="1 dos 1 2 3"),
+    Caso("cellfun como instruccion deja ans", "funciones", "cellfun(@numel, {1, [1 2]});\na = ans;\narrayfun(@(k) k^2, 1:3);\nb = ans;"),
     Caso("salidas ignoradas", "funciones", "[~, i] = max([4 9 2]);\n[m, ~] = min([4 9 2]);\n[f, c] = size(ones(2, 5));\n[q, r] = deal(7, 8);"),
     Caso("primera salida en una expresion", "funciones", "x = primero([5 6 7]) + 1;\nfunction [a, b] = primero(v)\n  a = v(1);\n  b = v(end);\nend"),
     Caso("fibonacci recursivo", "funciones", "f = fib(10);\nfunction r = fib(n)\n  if n < 2\n    r = n;\n  else\n    r = fib(n - 1) + fib(n - 2);\n  end\nend"),

@@ -430,7 +430,9 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
 
 **Marcas.** Con puntos de interrupción puestos, el traductor inserta `_m_marca(línea)` delante de la primera sentencia
 que empieza en cada línea (`depurador.py`). Una sentencia escrita tras un `end` de varias líneas, o en la línea de un `for`
-que sigue en otras, lleva otra marca con `sigue`, que no hace nada si esa línea es ya la última atendida. Sin puntos no se inserta nada: el código es el mismo y no hay coste. Con
+que sigue en otras, lleva otra marca con `sigue`, que no hace nada si esa línea es ya la que está en curso en la misma
+llamada. Los puntos y las líneas con sentencia van por código cargado (`Fuente`), no por nombre de archivo: ejecutar una
+sección de un archivo no altera los del archivo entero. Sin puntos no se inserta nada: el código es el mismo y no hay coste. Con
 ellos, un bucle tarda unas 1,3 veces más (medido). Se descartó `sys.settrace`: costaba 3,5 veces y su información de
 líneas señala ramas que no se ejecutan. El código de un archivo con marcas y sin ellas se guarda por separado.
 
@@ -450,7 +452,8 @@ ventana no deja abrir ni crear un proyecto, tampoco con una ejecución en marcha
 
 **Protocolo.** `ejecutar_script` y `evaluar` admiten `puntos`, lista de `[ruta, líneas]` con ruta nula para un script sin
 guardar. Cada parada es un mensaje `{"id", "parada": {"pila", "salida", "figuras", "variables", ...}}` de la petición, que
-sigue en curso. `depurar(orden, puntos)` la reanuda; `cancelar` la termina y conserva las variables.
+sigue en curso. `depurar(orden, puntos)` la reanuda; `cancelar` la termina y conserva las variables. `cancelar` lleva en
+`peticion` el identificador de la que se quiere detener y no alcanza a las que esperan detrás.
 
 **Ventana.** Clic en el margen o F12 pone y quita un punto; F5 continúa, F10, F11 y Mayús+F11 avanzan. Los puntos siguen a
 sus líneas al editar; si se edita el script durante una parada, se numeran como en el texto que se ejecuta. Los de otro archivo solo cuentan si está guardado, porque el motor ejecuta el del disco. Si se
@@ -463,7 +466,8 @@ el código sin marcas y no se detiene.
 
 ### 12.5 Perfilador (`perfilador.py`)
 
-**Uso.** El botón «Perfilar» ejecuta el script activo, sin puntos de interrupción, y muestra el resultado. Desde el
+**Uso.** El botón «Perfilar» ejecuta el script activo, sin puntos de interrupción, y muestra lo medido hasta el final; si
+el script lo borra después de `profile viewer`, muestra lo que había en ese momento. Desde el
 código, `profile on` empieza de cero, `off` para, `resume` sigue, `clear` para y borra, y `viewer` para y muestra lo medido
 hasta ahí. Los datos se acumulan entre órdenes de la consola, y cada orden distinta figura con su texto. No hay `profile('info')`, `status` ni memoria.
 

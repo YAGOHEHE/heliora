@@ -144,7 +144,10 @@ def _separar_opciones(args):
 
 
 def _aplicar(f, colecciones, elemento, nargout, opciones):
-    """Núcleo de `cellfun` y `arrayfun`: aplica `f` a cada posición y reúne las salidas."""
+    """Núcleo de `cellfun` y `arrayfun`: aplica `f` a cada posición y reúne las salidas.
+
+    Sin salidas pedidas admite funciones que no devuelven nada; en ese caso devuelve None.
+    """
     f = _funcion(f)
     tam = colecciones[0].shape
     if any(c.shape != tam for c in colecciones):
@@ -155,11 +158,15 @@ def _aplicar(f, colecciones, elemento, nargout, opciones):
     resultados = [[] for _ in range(salidas)]
     for k in range(colecciones[0].size):
         args = [elemento(c, k) for c in colecciones]
-        r = funciones.llamar(f, args, salidas if nargout else 1)
+        r = funciones.llamar(f, args, nargout)
+        if not nargout and not r:
+            continue
         if len(r) < salidas:
             raise ErrorMatlab("demasiadas_salidas", "Function returned fewer outputs than requested.")
         for i in range(salidas):
             resultados[i].append(r[i])
+    if len(resultados[0]) < colecciones[0].size:
+        return None
     finales = [_reunir(valores, tam, uniforme) for valores in resultados]
     return tuple(finales) if salidas > 1 else finales[0]
 

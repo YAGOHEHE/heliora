@@ -103,6 +103,18 @@ class Funcion:
     linea: int
 
 
+@dataclasses.dataclass(eq=False, slots=True)
+class Fuente:
+    """Origen de un código con marcas. Cada traducción tiene la suya, aunque sea del mismo archivo."""
+
+    ruta: str | None
+    texto: str
+    # Líneas donde empieza una sentencia.
+    lineas: frozenset
+    # Fecha de modificación del archivo leído; None si el texto no viene del disco.
+    fecha: int | None = None
+
+
 @dataclasses.dataclass
 class Unidad:
     """Resultado de traducir un texto MATLAB."""
@@ -113,8 +125,8 @@ class Unidad:
     asignados: frozenset
     es_funcion: bool
     marcas: frozenset
-    # (ruta, texto) del código con marcas, para el perfilador.
-    fuente: tuple | None = None
+    # Solo en el código con marcas, para el depurador y el perfilador.
+    fuente: Fuente | None = None
 
 
 def _recorrer(nodo):
@@ -792,14 +804,15 @@ class _Traductor:
         cabecera = self.linea
         condicion = self._condicion(_hijos(n)[0])
         cuerpo = self._bloque(next((c for c in n.children if c.type == "block"), None), cabecera)
+        # Los bloques se traducen en el orden del texto, del que dependen las marcas, y después se encadenan.
+        ramas = []
+        for clausula in (c for c in n.children if c.type in ("elseif_clause", "else_clause")):
+            self.linea = clausula.start_point[0] + 1
+            alternativa = self._condicion(_hijos(clausula)[0]) if clausula.type == "elseif_clause" else None
+            ramas.append((alternativa, self._bloque(next((c for c in clausula.children if c.type == "block"), None), cabecera)))
         resto = []
-        for clausula in reversed([c for c in n.children if c.type in ("elseif_clause", "else_clause")]):
-            bloque = next((c for c in clausula.children if c.type == "block"), None)
-            if clausula.type == "else_clause":
-                resto = self._bloque(bloque, cabecera)
-            else:
-                self.linea = clausula.start_point[0] + 1
-                resto = [self._n(ast.If, self._condicion(_hijos(clausula)[0]), self._bloque(bloque, cabecera), resto)]
+        for alternativa, bloque in reversed(ramas):
+            resto = bloque if alternativa is None else [self._n(ast.If, alternativa, bloque, resto)]
         return [self._n(ast.If, condicion, cuerpo, resto)]
 
     def _mientras(self, n, mostrar):
@@ -835,10 +848,10 @@ class _Traductor:
         otro = next((c for c in n.children if c.type == "otherwise_clause"), None)
         etiquetas = self._tupla([self.expresion(_hijos(c)[0]) for c in casos])
         empuja = self._sentencia_expr(self._ayuda("conmutar", valor, etiquetas))
+        bloques = [self._bloque(next((b for b in c.children if b.type == "block"), None), cabecera) for c in casos]
         resto = [] if otro is None else self._bloque(next((c for c in otro.children if c.type == "block"), None), cabecera)
-        for i in reversed(range(len(casos))):
-            bloque = next((c for c in casos[i].children if c.type == "block"), None)
-            resto = [self._n(ast.If, self._ayuda("es_caso", self._const(i)), self._bloque(bloque, cabecera), resto)]
+        for i, bloque in reversed(list(enumerate(bloques))):
+            resto = [self._n(ast.If, self._ayuda("es_caso", self._const(i)), bloque, resto)]
         desempila = [self._sentencia_expr(self._ayuda("fin_conmutar"))]
         return [empuja, self._n(ast.Try, resto or [self._n(ast.Pass)], [], [], desempila)]
 

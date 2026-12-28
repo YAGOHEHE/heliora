@@ -44,13 +44,12 @@ class Depurador:
         self.parar = parar
         self.activo = self.detenido = False
         self._pedidos = {}
-        # Nombre con que se compiló cada archivo -> (ruta, líneas donde empieza una sentencia).
-        self._archivos = {}
+        # Líneas con punto de cada `Fuente`.
         self._puntos = {}
         # Marcos en los que el avance se detiene; None, en cualquiera.
         self._avance = ()
-        # Marco y línea de la última marca atendida.
-        self._ultima = None
+        # Línea en curso de cada marco.
+        self._lineas = {}
         self._peticiones = collections.deque()
         # Despierta al hilo detenido, que después mira `_peticiones`; puede haber avisos de más.
         self._avisos = queue.SimpleQueue()
@@ -63,23 +62,15 @@ class Depurador:
         nuevos están numerados como en un texto que no es el que se ejecuta.
         """
         self._pedidos = {_clave(ruta): lineas for ruta, lineas in puntos}
-        for nombre, (ruta, _, fecha) in self._archivos.items():
-            if fecha is None or fecha == _fecha(ruta):
-                self._situar(nombre)
+        for fuente in self._puntos:
+            if fuente.fecha is None or fuente.fecha == _fecha(fuente.ruta):
+                self.situar(fuente)
 
-    def registrar(self, nombre, ruta, lineas, fecha=None):
-        """Anota las líneas con sentencia de un archivo recién cargado, compilado con `nombre`.
-
-        `fecha` es la de modificación del archivo leído; None si el texto no viene del disco.
-        """
-        self._archivos[nombre] = (ruta, lineas, fecha)
-        self._situar(nombre)
-
-    def _situar(self, nombre):
-        """Lleva cada punto de un archivo a la primera línea con sentencia desde la suya."""
-        ruta, lineas, _ = self._archivos[nombre]
-        siguientes = (min((x for x in lineas if x >= p), default=None) for p in self._pedidos.get(_clave(ruta), ()))
-        self._puntos[nombre] = frozenset(siguientes) - {None}
+    def situar(self, fuente):
+        """Lleva cada punto de un código con marcas a la primera línea con sentencia desde la suya."""
+        siguientes = (min((x for x in fuente.lineas if x >= p), default=None) for p in self._pedidos.get(_clave(fuente.ruta), ()))
+        self._puntos[fuente] = frozenset(siguientes) - {None}
+        return self._puntos[fuente]
 
     def iniciar(self, puntos):
         """Prepara una ejecución con marcas."""
@@ -88,33 +79,44 @@ class Depurador:
 
     def terminar(self):
         """Cierra la ejecución con marcas y suelta los marcos retenidos."""
-        self.activo, self._avance, self._ultima = False, (), None
+        self.activo, self._avance, self._puntos, self._lineas = False, (), {}, {}
 
     def marca(self, marco, linea, sigue=False):
         """Detiene la ejecución si la sentencia de `marco` en `linea` tiene un punto o es la siguiente del avance.
 
-        Con `sigue`, no se detiene otra vez si la marca anterior es de esa misma línea.
+        Con `sigue`, no se detiene otra vez si esa línea es ya la que está en curso en el marco.
 
         Raises:
             KeyboardInterrupt: si durante la parada se pide detener la ejecución.
         """
-        repetida = sigue and self._ultima == (marco, linea)
-        self._ultima = marco, linea
-        if repetida:
+        anterior, self._lineas[marco] = self._lineas.get(marco), linea
+        if sigue and anterior == linea:
             return
-        if self._avance is not None and marco not in self._avance and linea not in self._puntos[marco.f_code.co_filename]:
-            return
+        if self._avance is not None and marco not in self._avance:
+            fuente = marco.f_globals["_m_fuente"]
+            puntos = self._puntos.get(fuente)
+            # Un manejador puede guardar código cargado en una ejecución anterior.
+            if linea not in (self.situar(fuente) if puntos is None else puntos):
+                return
         marcos = []
         m = marco
         while m is not None:
-            if m.f_code.co_filename in self._archivos:
+            if m.f_globals.get("_m_fuente") is not None:
                 marcos.append(m)
             m = m.f_back
-        pila = [{"funcion": m.f_code.co_name, "ruta": self._archivos[m.f_code.co_filename][0], "linea": m.f_lineno} for m in marcos]
+        pila = [{"funcion": m.f_code.co_name, "ruta": m.f_globals["_m_fuente"].ruta, "linea": m.f_lineno} for m in marcos]
         orden = self.parar(pila, marco.f_locals, marco.f_globals)
         if orden == "detener":
             raise KeyboardInterrupt
         self._avance = {"continuar": (), "paso": marcos, "entrar": None, "salir": marcos[1:]}[orden]
+
+    def pasada(self, marco, linea):
+        """Anota que se vuelve a evaluar la condición de un `while`, sin detenerse."""
+        self._lineas[marco] = linea
+
+    def salida(self, marco):
+        """Olvida un marco cuyo código termina."""
+        self._lineas.pop(marco, None)
 
     def encargar(self, peticion):
         """Entrega una petición al hilo detenido. Devuelve False si no hay ninguna parada."""

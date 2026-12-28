@@ -12,7 +12,7 @@ from heliora.matlab.biblioteca import REGISTRO
 from heliora.matlab.biblioteca.graficas import Figuras
 from heliora.matlab.contexto import ctx
 from heliora.matlab.perfilador import Perfilador
-from heliora.matlab.traductor import traducir
+from heliora.matlab.traductor import Fuente, traducir
 from heliora.matlab.valores import ErrorMatlab
 
 __all__ = ["ErrorMatlab", "Interprete"]
@@ -119,14 +119,19 @@ class Interprete:
 
     def _pasada(self, linea):
         """Atiende la evaluación de la condición de un `while`; devuelve siempre verdadero."""
-        if self.perfilador.activo and not self._detenido:
-            self.perfilador.pasada(sys._getframe(1), linea)
+        if not self._detenido:
+            if self.perfilador.activo:
+                self.perfilador.pasada(sys._getframe(1), linea)
+            if self._depurando:
+                self.depurador.pasada(sys._getframe(1), linea)
         return True
 
     def _salida(self):
         """Atiende el final de una función o script."""
         if self.perfilador.activo:
             self.perfilador.salida(sys._getframe(1))
+        if self._depurando:
+            self.depurador.salida(sys._getframe(1))
 
     def perfilar(self):
         """Empieza a medir; los archivos que se llamen desde ahora se cargan con marcas."""
@@ -137,9 +142,9 @@ class Interprete:
         """Traduce un texto y, si lleva marcas, lo prepara para el depurador y el perfilador."""
         unidad = traducir(texto, nombre, marcar)
         if marcar:
-            unidad.fuente = ruta, texto
-            if self.depurador is not None:
-                self.depurador.registrar(nombre, ruta, unidad.marcas, fecha)
+            unidad.fuente = Fuente(ruta, texto, unidad.marcas, fecha)
+            if self._depurando:
+                self.depurador.situar(unidad.fuente)
         return unidad
 
     def ejecutar(self, codigo, ns, archivo=None, visibles=None):

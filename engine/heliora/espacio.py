@@ -480,8 +480,10 @@ class Espacio:
                 self.depurador.terminar()
             if perfilar:
                 self.matlab.perfilador.terminar()
-                if self.matlab.perfil is None:
-                    self.matlab.perfil = self.matlab.perfilador.informe()
+                informe = self.matlab.perfilador.informe()
+                # Tras `profile viewer` y `profile clear` el informe final está vacío: vale el que se pidió.
+                if informe["funciones"] or self.matlab.perfil is None:
+                    self.matlab.perfil = informe
             for k, v in ocultas.items():
                 self.ns.setdefault(k, v)
             self.carpeta_matlab = self.matlab.carpeta

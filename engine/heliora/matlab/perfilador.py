@@ -78,8 +78,9 @@ class Perfilador:
         pila = self._pila
         llamada = pila[-1] if pila and pila[-1].marco is marco else None
         if llamada is None:
-            # La fuente incluye el texto: distingue las órdenes de la consola y las versiones de un archivo editado.
-            clave = marco.f_globals["_m_fuente"], marco.f_code.co_name
+            # El texto distingue las órdenes de la consola y las versiones de un archivo editado.
+            fuente = marco.f_globals["_m_fuente"]
+            clave = (fuente.ruta, fuente.texto), marco.f_code.co_name
             funcion = self._cuenta(self._funciones, clave)
             cuenta = self._cuenta(self._lineas, (clave, linea))
             nueva = _Llamada(marco, clave, funcion, cuenta, linea, ahora)

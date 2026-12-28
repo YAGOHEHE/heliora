@@ -32,6 +32,7 @@ from unittest import mock
 
 import numpy as np
 import pandas as pd
+from heliora import servidor
 from heliora.espacio import Espacio
 from heliora.matlab import perfilador
 from heliora.matlab.biblioteca import sistema
@@ -770,7 +771,6 @@ def _escritorio():
         return comprobar(r["error"] is None and "error_ruta" not in r and "error_linea" not in r, r)
 
     def servidor_despacha_las_ordenes():
-        from heliora import servidor
         motor = servidor.Motor()
         motor.evaluar("m = [1 2];", "matlab")
         r = [motor.completar("m", "matlab"), motor.carpeta(), motor.asignar_elemento("m", 1, 2, "7")]
@@ -1113,7 +1113,29 @@ def _depuracion():
     def una_linea_compartida_con_un_end_detiene_una_vez():
         codigo = "a = {};\nif a\n  x = 1; end, y = 2;\nfor k = 1:2, x = k;\n  y = k; end"
         r = [lineas(codigo.format(a), [3]) for a in (0, 1)] + [lineas(codigo.format(1), [2], ["paso", "paso"]), lineas(codigo.format(1), [4])]
-        return comprobar(r == [[3], [3], [2, 3, 4], [4, 4]], r)
+        # Entre las dos sentencias de la línea se llama a una función propia, se repite un `while` o empieza otra rama.
+        casos = [("a = 1;\nif a\n  y = f(1); end, z = 2;\nw = 3;\nfunction r = f(x)\n  r = x;\nend", [3], ["paso"]),
+                 ("k = 0;\nwhile k < 3, if k == 1\n    a = 1; end, k = k + 1;\nend", [3], []),
+                 ("a = 2;\nif a == 1\n  x = 1;\nelseif a == 2\n  for i = 1:3\n    y = i; end, else, w = 1; end", [6], []),
+                 ("switch 1\n  case 1\n    for i = 1:3\n      y = i; end, otherwise, y = 0; end", [4], [])]
+        r += [lineas(*c) for c in casos]
+        return comprobar(r == [[3], [3], [2, 3, 4], [4, 4], [3, 4], [3, 3, 3], [6, 6, 6], [4, 4, 4]], r)
+
+    def ejecutar_un_fragmento_de_un_archivo_no_quita_sus_puntos():
+        aux = "function y = resta(x)\n  y = x;\n  a = 1;\n  y = y + a;\nend\n"
+        e, vistas = Espacio(), []
+
+        def avisar(parada):
+            vistas.append(parada["pila"][0]["linea"])
+            e.depurador.encargar("continuar")
+
+        e.avisar_parada = avisar
+        with tempfile.TemporaryDirectory() as carpeta:
+            guion, ruta = os.path.join(carpeta, "guion.m"), os.path.join(carpeta, "resta.m")
+            pathlib.Path(ruta).write_text(aux, encoding="utf-8")
+            for codigo, archivo, puntos in (("r = resta(1);", guion, [2, 4]), ("\n\na = 1;", ruta, [3]), ("r = resta(1);", guion, [2, 4])):
+                e.ejecutar_script(codigo, archivo, None, [[ruta, puntos]])
+        return comprobar(vistas == [2, 4, 3, 2, 4], vistas)
 
     def paso_entrar_y_salir():
         codigo = "a = 1;\nb = doble(a);\nc = doble(b) + local(b);\nd = 4;\nfunction z = local(w)\n  z = w;\nend"
@@ -1274,7 +1296,7 @@ def _depuracion():
 
     def cancelar_alcanza_a_una_peticion_que_aun_no_se_ha_recogido():
         # Las dos líneas llegan juntas: `cancelar` se lee antes de que el hilo de trabajo recoja la primera.
-        peticiones = [{"id": 1, "metodo": "ejecutar_script", "params": {"codigo": "while true, q = 1; end", "lenguaje": "matlab"}}, {"id": 2, "metodo": "cancelar"}]
+        peticiones = [{"id": 1, "metodo": "ejecutar_script", "params": {"codigo": "while true, q = 1; end", "lenguaje": "matlab"}}, {"id": 2, "metodo": "cancelar", "params": {"peticion": 1}}]
         with subprocess.Popen([sys.executable, "-u", "-m", "heliora.servidor"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                               cwd=os.path.dirname(os.path.abspath(__file__)), text=True, encoding="utf-8") as p:
             limite = threading.Timer(60, p.kill)
@@ -1286,13 +1308,27 @@ def _depuracion():
             p.kill()
         return comprobar(r is not None and "Detenido por el usuario" in json.dumps(r, ensure_ascii=False), r)
 
+    def cancelar_no_alcanza_a_la_peticion_siguiente():
+        ordenes, motor = [], mock.Mock()
+        motor.espacio.depurador.encargar = ordenes.append
+        interrumpida = False
+        servidor.CANCELAR.clear()
+        with mock.patch.dict(servidor.EN_CURSO, id=2, hilo=threading.get_ident()), mock.patch.object(servidor, "ESPERA_INTERRUPCION", 0):
+            try:
+                servidor._cancelar(motor, 1)
+                time.sleep(0.1)
+            except KeyboardInterrupt:
+                interrumpida = True
+        return comprobar(not interrumpida and not ordenes and not servidor.CANCELAR.is_set(), [interrumpida, ordenes])
+
     def una_segunda_ejecucion_vuelve_a_detenerse():
         pilas = depurar("x = doble(1);", {"doble": [3]}, repetir=2)[0]
         return comprobar(len(pilas) == 2, pilas)
 
     return [(f.__name__, f) for f in (
         el_corpus_da_lo_mismo_con_marcas, la_rama_que_no_se_ejecuta_no_detiene, un_punto_sin_sentencia_pasa_a_la_siguiente,
-        los_bucles_detienen_una_vez_en_la_cabecera, una_linea_compartida_con_un_end_detiene_una_vez, paso_entrar_y_salir, un_punto_en_otro_archivo_tambien_por_manejador,
+        los_bucles_detienen_una_vez_en_la_cabecera, una_linea_compartida_con_un_end_detiene_una_vez,
+        ejecutar_un_fragmento_de_un_archivo_no_quita_sus_puntos, paso_entrar_y_salir, un_punto_en_otro_archivo_tambien_por_manejador,
         el_paso_en_una_funcion_recursiva_no_baja_de_nivel, se_ven_y_se_cambian_las_variables_del_marco,
         la_consola_llama_a_las_funciones_locales, la_salida_y_las_figuras_llegan_en_la_parada,
         detener_conserva_las_variables_y_no_lo_captura_try, un_error_tras_la_parada_conserva_su_linea,
@@ -1300,7 +1336,8 @@ def _depuracion():
         una_interrupcion_al_preparar_la_parada_devuelve_el_espacio, lo_que_llega_tras_la_orden_se_contesta_dentro_de_la_parada,
         borrar_una_local_no_toca_los_archivos_del_proyecto, una_funcion_de_otro_script_conserva_su_archivo,
         guardar_un_archivo_en_la_parada_no_descoloca_sus_puntos,
-        cancelar_alcanza_a_una_peticion_que_aun_no_se_ha_recogido, una_segunda_ejecucion_vuelve_a_detenerse)]
+        cancelar_alcanza_a_una_peticion_que_aun_no_se_ha_recogido,
+        cancelar_no_alcanza_a_la_peticion_siguiente, una_segunda_ejecucion_vuelve_a_detenerse)]
 
 
 def evaluar_depuracion(detalle):
@@ -1460,7 +1497,9 @@ def _perfil():
 
     def viewer_muestra_lo_medido_hasta_ese_momento():
         f = [perfilar("profile on\na = espera(0);\nprofile viewer\nprofile clear", perfilar=con_boton)[1] for con_boton in (False, True)]
-        return comprobar(all("espera" in x for x in f), f)
+        # Con el botón cuenta también lo que se mida después.
+        g = perfilar("a = 1;\nprofile viewer\nprofile resume\nb = espera(0);")[1]
+        return comprobar(all("espera" in x for x in (*f, g)), [f, g])
 
     def cada_version_de_un_archivo_conserva_su_texto():
         e = Espacio()

@@ -263,12 +263,13 @@ impl Motor {
     }
 
     /// Envía una petición; devuelve su número, para reconocer la respuesta.
-    pub fn llamar(&mut self, metodo: &str, params: Value) -> u64 {
+    pub fn llamar(&mut self, metodo: &str, mut params: Value) -> u64 {
         let id = self.siguiente;
         self.siguiente += 1;
         if metodo == "cancelar" {
             // Se vigila la petición más antigua que no es de solo lectura: la que está corriendo
             if let Some((&objetivo, _)) = self.en_vuelo.iter().find(|(_, (m, _))| !SOLO_LECTURA.contains(&m.as_str())) {
+                params = json!({"peticion": objetivo});
                 if self.cancelacion.is_none() {
                     self.cancelacion = Some((objetivo, Instant::now()));
                 }
