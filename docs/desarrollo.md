@@ -63,9 +63,12 @@ Para montar localmente el motor autocontenido de los instaladores:
 | Lectura de CSV, TSV y Parquet | `engine/heliora/lectura.py` |
 | Guardado del espacio de trabajo | `engine/heliora/almacen.py` |
 | Pruebas por fases | `engine/heliora/validacion/` |
+| Lenguaje MATLAB (traductor, intérprete, depurador, biblioteca) | `engine/heliora/matlab/` |
+| Casos del lenguaje MATLAB y contraste con Octave | `engine/heliora/validacion/casos_matlab/`, `engine/oraculo/` |
 | Diagramas de ejemplo en JSON | `engine/ejemplos/` |
 | Instaladores (Windows y macOS) | `packaging/`, `.github/workflows/instaladores.yml` |
-| Diseño propuesto del motor DAE (sin construir) | `docs/diseno_motor_dae.md` |
+| Diseño del motor DAE | `docs/diseno_motor_dae.md` |
+| Diseño del lenguaje MATLAB | `docs/diseno_lenguaje_matlab.md` |
 | Origen de cada valor y cuáles son estimados | `MECHANICS.md` |
 
 Cada bloque es una clase corta con sus ecuaciones en su documentación. Desde la aplicación se abre con
@@ -82,6 +85,11 @@ Motor (Python), todas las fases con su resumen (en Windows, `..\.venv\Scripts\py
 
     cd engine
     ../.venv/bin/python validar_todo.py
+
+Lenguaje MATLAB: corpus frente a los valores de Octave guardados en el repositorio (no hace falta tener Octave),
+gráficas, depurador y perfilador. `--detalle` imprime cada discrepancia y `--grupo G` limita el corpus a un grupo:
+
+    ../.venv/bin/python validar_matlab.py --detalle
 
 Una sola fase:
 
@@ -113,7 +121,7 @@ resultado. Para reproducirlo hace falta conservar esos archivos (por ejemplo, en
 ## Proyectos y Git
 
 Un proyecto es una carpeta: `proyecto.json`, `diagramas/*.json`, `datos/*.csv` o `*.parquet`,
-`scripts/*.py` y `mantenimiento.json`. Cada carpeta de proyecto puede ser un repositorio.
+`scripts/*.py`, `scripts/*.m` y `mantenimiento.json`. Cada carpeta de proyecto puede ser un repositorio.
 
 Heliora guarda los diagramas en **JSON canónico**: claves en orden alfabético, bloques ordenados por
 identificador, conexiones por sus extremos y sangría fija de 2 espacios. Guardar dos veces el mismo
@@ -135,7 +143,7 @@ repositorio o usar Git LFS.
 
 | Flujo | Archivo | Qué hace |
 |---|---|---|
-| Comprobación | `.github/workflows/ci.yml` | En Windows y macOS: clippy, `cargo test` y el banco del motor. En Linux, solo el motor (la ventana necesita X11 o Wayland). |
+| Comprobación | `.github/workflows/ci.yml` | En Windows y macOS: clippy, `cargo test`, el banco del motor y la compatibilidad del lenguaje MATLAB. En Linux, solo el motor (la ventana necesita X11 o Wayland). |
 | Instaladores | `.github/workflows/instaladores.yml` | Instalador de Windows (Inno Setup) y `.dmg` de macOS con Python 3.12 incluido. En cada push a `main` quedan como artefactos; con una etiqueta `v*`, en una Release. |
 
 Los instaladores no llevan firma digital. Para quitar los avisos de SmartScreen y Gatekeeper hace
