@@ -410,7 +410,8 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
   polos muy separados. Los estados no son los de MATLAB; la respuesta, sí. Los ceros salen de la reducción de
   Emami-Naeini y Van Dooren, que cuenta bien los infinitos y sirve para sistemas no cuadrados.
 - `step` e `impulse` son exactas en cada muestra (exponencial de matrices). El vector de tiempos automático no es el
-  de MATLAB; en discreto, una respuesta no pasa de 5 millones de muestras. Con varias entradas hay que elegir una, porque no hay matrices de tres dimensiones; por lo mismo, `bode` y
+  de MATLAB; en discreto, una respuesta no pasa de 5 millones de muestras, o de 1,2 si no se asienta. Un polo cuenta como
+  integrador si su distancia al origen no supera su error de redondeo, según el condicionamiento de su grupo. Con varias entradas hay que elegir una, porque no hay matrices de tres dimensiones; por lo mismo, `bode` y
   `nyquist` devuelven columnas: valen `mag(:)` y `squeeze(mag)`, pero **`mag(1, 1, :)` da solo el primer elemento**.
 - `lsim` interpola la entrada de forma lineal, o constante si salta más del 75 % de su recorrido. MATLAB también elige
   según la suavidad, pero no documenta el criterio (supuesto).
@@ -421,6 +422,7 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
   admite `margin(mag, fase, w)`. Un sistema que solo vale 1 en la frecuencia cero no cuenta como cruce; MATLAB da -180° (recordado).
   Con dos o más integradores en un `tf` discreto de muestreo muy rápido, los coeficientes ya no los distinguen de unos polos lentos
   y puede dar un margen de ganancia falso en la frecuencia cero; en `ss` no ocurre.
+- En un `ss` denso, `zero` y `zpk` pueden añadir ceros espurios muy lejanos (los del infinito, por redondeo). `bode`, `nyquist` y `margin` los descartan.
 - `stepinfo` sigue las definiciones de la documentación. Sus cifras difieren de los ejemplos publicados hasta en un 0,5 %
   porque MATLAB muestrea menos fino.
 - `c2d` admite `zoh`, `foh`, `impulse` y `tustin`, sin `matched` ni ajuste de frecuencia. En `tf` y `zpk`

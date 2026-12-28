@@ -24,7 +24,9 @@ from heliora.matlab.valores import ErrorMatlab, Estructura, normalizar
 _MUESTRAS, _MUESTRAS_MAXIMAS = 500, 20000
 # En discreto el paso es el periodo del modelo: el tope solo protege la memoria.
 # shortcut: un asentamiento de más de 5e6 periodos queda cortado; submuestrear por un entero si llega a hacer falta.
-_MUESTRAS_DISCRETAS = 5_000_000
+_MUESTRAS_DISCRETAS, _MUESTRAS_SIN_ASENTAR = 5_000_000, 1_000_000
+# Error relativo de un polo bien condicionado: unas decenas de veces la precisión de la máquina.
+_REDONDEO = 1e-14
 
 
 def _sistema(x, funcion):
@@ -340,9 +342,38 @@ def _responder(s, entrada, tipo, t0, paso, n):
 
 
 def _polos_en_s(s):
-    """Polos en el plano s; los de un sistema discreto en `z = 0` no tienen equivalente y se omiten."""
-    p = sistemas.polos(s)
-    return np.log(p[p != 0]) / abs(s.ts) if s.ts else p
+    """Polos en el plano s de un `ss`, con los integradores en cero y las oscilaciones sin amortiguar sin parte real.
+
+    El redondeo dispersa m integradores en un círculo cuyo radio crece como su raíz m-ésima, pero apenas mueve su media.
+    Un grupo de polos es de integradores si ni su radio ni su media superan el error que corresponde a su
+    condicionamiento. Los polos discretos en `z = 0` no tienen equivalente y se omiten.
+    """
+    ts, n = abs(s.ts), len(s.datos[0])
+    if not n:
+        return np.zeros(0, dtype=complex)
+    t, q = scipy.linalg.schur(scipy.linalg.matrix_balance(s.datos[0] - (np.eye(n) if ts else 0))[0], output="complex")
+    d, norma = np.diag(t).copy(), max(np.linalg.norm(t), 1e-300)
+
+    def error(grupo):
+        """Error relativo de la media de los polos de las posiciones indicadas."""
+        s = scipy.linalg.lapack.ztrsen(np.isin(np.arange(n), grupo), t, q, job="E", lwork=n * n)[4]
+        return _REDONDEO / max(s, 1e-300)
+
+    orden = np.argsort(np.abs(d))
+    radios = np.append(np.abs(d[orden]) / norma, math.inf)
+    for m in range(np.count_nonzero(radios < 1e-2), 0, -1):
+        # Un grupo que no se separa del polo siguiente no tiene un condicionamiento propio.
+        if radios[m] >= 10 * radios[m - 1]:
+            grupo, e = orden[:m], error(orden[:m])
+            if radios[m - 1] <= e ** (1 / m) and abs(d[grupo].mean()) <= e * norma:
+                d[grupo] = 0
+                break
+    with np.errstate(divide="ignore"):
+        p = np.log1p(d) / ts if ts else d
+    for i in np.flatnonzero(np.abs(p.real) < 1e-4 * np.abs(p)):
+        if abs(p[i].real) * (ts or 1.0) <= error([i]) * norma:
+            p[i] = 1j * p[i].imag
+    return p[np.isfinite(p)]
 
 
 def _rejilla(s, fin, muestras):
@@ -361,13 +392,8 @@ def _horizonte(s, tipo, muestras, banda, fraccion=1e-3):
     La respuesta se da por asentada cuando su error baja de `fraccion` del máximo y, si se indica, de `banda`.
     """
     p, ts = _polos_en_s(s), abs(s.ts)
-    estable = _estable(s)
-    # Un sistema continuo estable admite polos muy separados. Un integrador puede parecer estable por redondeo, con un
-    # polo relativo de hasta 1e-12; en discreto, su logaritmo no se distingue de un polo muy lento.
-    nulo = (1e-11 if estable and not ts else 1e-8) * max(np.abs(p).max(initial=0.0), 1e-300)
-    if ts:
-        # A menos de 1e-10 de z = 1, la constante de tiempo supera con mucho el máximo de muestras.
-        nulo = max(nulo, 1e-10 / ts)
+    # En discreto, a menos de 1e-10 de z = 1 la constante de tiempo supera con mucho el máximo de muestras.
+    nulo = 1e-10 / ts if ts else 0.0
     crece, lento = p.real.max(initial=0.0), np.abs(p.real[p.real < -nulo]).min(initial=math.inf)
     lentos = np.abs(p[np.abs(p) > nulo]).min(initial=math.inf)
     # Cada polo discreto en cero o cerca de él puede retrasar la respuesta un periodo.
@@ -379,6 +405,9 @@ def _horizonte(s, tipo, muestras, banda, fraccion=1e-3):
     else:
         # Los polos repetidos retrasan el asentamiento tanto más cuantos más son.
         fin = (20 + 2 * len(s.datos[0])) / lento if lento < math.inf else 0.0 if ts else 1.0
+    if ts and (crece > nulo or (np.abs(p.real) <= nulo).any()):
+        # Unos integradores que los coeficientes de un `tf` ya no conservan parecen polos muy lentos.
+        fin = min(fin, _MUESTRAS_SIN_ASENTAR * ts)
     paso, n = _rejilla(s, fin + minimo, muestras)
     if crece > nulo or lento == math.inf:
         return paso, n
@@ -721,7 +750,10 @@ def _frecuencias(lista, w):
         if s.ts:
             with np.errstate(divide="ignore"):
                 r = np.log(r[r != 0]) / abs(s.ts)
-        propias.append(np.abs(r[np.abs(r) > 1e-8 * np.abs(r).max(initial=0.0)]))
+        r = np.abs(r)
+        # En un `ss` denso, los ceros en el infinito pueden salir finitos y enormes: no cuentan en el barrido.
+        tope = np.linalg.norm(s.datos[0]) or math.inf if s.tipo == "ss" and not s.ts else math.inf
+        propias.append(r[(r > 1e-8 * min(r.max(initial=0.0), tope)) & (r <= 1e8 * tope)])
     propias = np.concatenate(propias)
     nyquist = min((math.pi / abs(s.ts) for s in lista if s.ts), default=math.inf)
     if isinstance(w, np.ndarray) and w.size == 2:
@@ -1021,7 +1053,8 @@ def _discretizar_raices(s, ts, metodo):
         lado = 2 / ts
         if (p == lado).any():
             raise ErrorMatlab("dominio", "c2d: the model has a pole at 2/Ts.")
-        zd, pd = ((lado + r) / (lado - r) for r in (z[z != lado], p))
+        # Escrito así, un integrador va exactamente a z = 1.
+        zd, pd = (1 + 2 * r / (lado - r) for r in (z[z != lado], p))
         # Los ceros en el infinito pasan a z = -1; uno en 2/Ts pasa al infinito.
         zd = np.append(zd, np.full(max(p.size - z.size, 0), -1.0))
         pd = np.append(pd, np.full(max(z.size - p.size, 0), -1.0))

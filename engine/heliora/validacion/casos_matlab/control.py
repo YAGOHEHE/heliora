@@ -215,11 +215,29 @@ CASOS = [
          "T = [-6 -4 -8; 6 -2 0; -5 -5 -9];\n[w, x] = step(ss(T\\(A*T), T\\[0; 0; 1], [1 0 0]*T, 0));\n"
          "ok = abs(t(end) - 69.7) < 0.5 && abs(u(end) - 72) < 0.5 && abs(v(end) - 36) < 0.5 && abs(x(end) - 36) < 0.5;\n"
          "clear y t z u w v x A T", octave=False),
+    Caso("control: step con integradores que el redondeo dispersa", G,
+         "m = 5; n = 0.25; k = 1; c = 0.2;\ns = ss([0 0 1 0; 0 0 0 1; -k/m k/m -c/m c/m; k/n -k/n c/n -c/n], [0; 0; 1/m; 0], [0 1 0 0], 0);\n"
+         "[y, t] = step(s);\n[z, u] = impulse(s);\n[w, v] = step(c2d(tf([1 1], [1 10 0 0]), 0.1));\n[w, x] = step(tf(1, [1 -3 3 -1], 0.1));\n"
+         "ok = abs(t(end) - 57.14) < 0.1 && abs(u(end) - 57.14) < 0.1 && v(end) < 10 && x(end) < 3;\nclear m n k c s y t z u w v x",
+         octave=False),
+    Caso("control: step con polos lentos muy separados del rápido", G,
+         "[y, t] = step(zpk([], [-1e-6 -1e5], 1));\n[z, u] = step(zpk([], [-1 -1 -1 -1e6], 1));\n[w, v] = step(ss([-1 1; 0 -1], [0; 1], [1 0], 0));\n"
+         "ok = abs(y(end) - 10) < 0.01 && u(end) > 5 && u(end) < 30 && v(end) > 5 && v(end) < 30;\nclear y t z u w v", octave=False),
+    Caso("control: step que no se asienta con un muestreo rápido", G,
+         "[y, t] = step(c2d(tf([1 3 2], conv([1 0 0], conv([1 4 13], conv([1 7], [1 9])))), 0.01));\nok = numel(t) < 1.3e6;\nclear y t",
+         octave=False),
+    Caso("control: c2d de Tustin con integrador no avisa", G,
+         "for h = [0.09 0.18 0.19 0.36 0.38 0.72 0.76 0.79]\n  a = c2d(tf(1, [1 1 0]), h, 'tustin');\nend\nclear a h", salida="", octave=False),
     Caso("control: step de un canal desacoplado", G,
          "T = [4 -3; 5 -3];\nH = ss(T\\[-1 0; 0 -1]*T, T\\eye(2), T, 0);\n[y, t] = step(H(:, 1));\nok = t(end) < 30;\nclear T H y t",
          octave=False),
     Caso("control: c2d con polos imaginarios no avisa", G,
          "a = c2d(tf(1, [1 0 1]), 0.1);\nb = c2d(zpk([], [2i -2i], 1), 0.1);\nclear a b", salida="", octave=False),
+    Caso("control: margin de un ss denso con un cero espurio", G,
+         "A = [0 1 0 0; 0 -3 1 0; 0 0 -13 1; 0 0 0 -28]; ok = true;\n"
+         "for c = {[3 -1 2 1; 2 1 -2 1; -1 0 0 -1; 0 0 -2 3], [1 1 2 0; 0 2 1 -2; 3 3 0 0; 1 2 2 2], [2 -1 -1 -3; 2 -3 -3 2; -2 -3 -1 -3; 3 3 3 2]}\n"
+         "  T = c{1};\n  [g, p] = margin(ss(T\\(A*T), T\\[0; 0; 0; 0.14], [1 0 0 0]*T, 0));\n"
+         "  ok = ok && abs(g - 81932.2) < 1 && abs(p - 89.99672) < 1e-4;\nend\nclear A T c g p", octave=False),
     Caso("control: margin integrador discreto en zpk", G,
          "[g, p, wg, wp] = margin(zpk(c2d(tf([1 0.5], [1 1 0]), 0.1, 'tustin')));\na = [g round(1e3*p) round(1e4*wp)];\nclear g p wg wp"),
     Caso("control: margin integrador doble discreto en zpk", G,
