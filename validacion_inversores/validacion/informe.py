@@ -81,7 +81,8 @@ def main():
           "- recuperación del diodo: `Err·(|i_antes|/I_ref)^k_i·(|v_después|/V_ref)`, en la unión del diodo;", "",
           "cada una con el factor térmico `1 + a_E·(Tj − T_ref)` si el puerto «th» está conectado. La prueba",
           "`engine/heliora/validacion/pruebas_igbt.py` lo fija contra el cálculo analítico por evento (rama de medio puente",
-          "desde 1000 V, 500 A, `k_i` = 1 y 2; error ≤ 0.05 %). La columna «P total − P conducción» de la tabla es la",
+          "desde 1000 V, 500 A, `k_i` = 1 y 2; criterio de la prueba: error ≤ 0.2 %; mayor error medido: 0.052 %).",
+          "La columna «P total − P conducción» de la tabla es la",
           "pérdida de conmutación medida en este banco.", "",
           "## [4] Estimador de Tj / ΔTj observable a 5 minutos", "",
           "Red Foster del IGBT (`red_termica_rc`, misma Rth(a) y τ(a) que el banco [3]) alimentada por la pérdida media",
@@ -96,7 +97,8 @@ def main():
     o += ["", f"### B. Perfil de pérdidas que cambia cada 5 min: peor error relativo {est['parte_B']['peor_error_rel']:.2e}", "",
           "### C. cal_model_termico", "",
           "cal_model calibrado (los parámetros de la reproducción validada de OPDENERGY) con la rama del estimador; la cápsula",
-          "sigue a `PE_Temp` y P_igbt = F_PE·P_loss/N_IGBT.", "",
+          "sigue a `PE_Temp` y P_igbt = F_PE·P_loss/N_IGBT. Peor error relativo de Tj a 5 min frente a",
+          f"PE_Temp + P_igbt·ΣRth: {c['peor_error_rel']:.2e}.", "",
           "| Señal | Heliora (1 h) | Simulink | Error |", "|---|---|---|---|"]
     ref = {"Vdc_N01": 1089.0185, "Pac": 2.11202e6, "PE_Temp": 33.8283, "CE_Temp": 33.8664, "PF1_2_3": 0.99}
     o += [f"| {k} | {c['salidas'][k]:.6g} | {r:.6g} | {100 * abs(c['salidas'][k] - r) / r:.4f} % |" for k, r in ref.items()]

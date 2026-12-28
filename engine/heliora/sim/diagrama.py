@@ -513,6 +513,16 @@ class Modelo:
                     cambio = True
         return cambio
 
+    def avisos_entradas(self):
+        """Avisos de los bloques con entradas sin conectar, que valen 0 durante toda la simulación."""
+        sueltas = {}
+        for k, b in enumerate(self.lista):
+            pares = self.red.entradas_lista if b is self.red else [(b, p) for p in b.puertos(b.crudos)["entradas"]]
+            for (inst, p), fuente in zip(pares, self.fuentes[k]):
+                if fuente is None and p not in inst.entradas_opcionales:
+                    sueltas.setdefault(inst.id, []).append(p)
+        return [f"«{self.instancias[i].etiqueta}»: sin conectar, con valor 0: {', '.join(ps)}." for i, ps in sueltas.items()]
+
     def nombres_entradas(self, b):
         """Nombre legible de la señal que llega a cada entrada de un bloque."""
         k = self.lista.index(b)
@@ -588,12 +598,14 @@ def simular(diagrama, espacio=None, cancelar=None, config=None, informe=None):
             trazas = []
             for j in range(n):
                 col = [v[j] for v in b.vs]
-                trazas.append(np.asarray(col, dtype=float) if col else np.zeros(0))
+                traza = np.asarray(col, dtype=float) if col else np.zeros(0)
+                # Una señal matricial (una columna de MATLAB, por ejemplo) se registra como varias señales
+                trazas.append(traza.reshape(len(col), -1) if traza.ndim > 2 else traza)
             if isinstance(b, AEspacio):
                 exportados[str(b.p["variable"])] = {"t": t, "y": trazas[0]}
             res["senales"].append({"bloque": b.id, "etiqueta": b.etiqueta, "t": t, "trazas": trazas,
                                    "exportado": isinstance(b, AEspacio), "nombres": m.nombres_entradas(b)})
-    res["avisos"] = list(m.red.avisos) if m.red else []
+    res["avisos"] = (list(m.red.avisos) if m.red else []) + m.avisos_entradas()
     res["avisos"] += info.get("avisos_dae", [])
     res["avisos"] += m.avisos_muestreo(_num(cfg.get("paso")) if not variable else None)
     res["avisos"] += [f"«{b.etiqueta}»: {a}" for b in m.instancias.values() for a in b.avisos_preparacion]

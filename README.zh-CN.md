@@ -10,7 +10,7 @@
 
 [![Comprobación](https://github.com/YAGOHEHE/heliora/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YAGOHEHE/heliora/actions/workflows/ci.yml)
 [![Instaladores](https://github.com/YAGOHEHE/heliora/actions/workflows/instaladores.yml/badge.svg?branch=main)](https://github.com/YAGOHEHE/heliora/actions/workflows/instaladores.yml)
-![版本](https://img.shields.io/badge/版本-1.0.0-f5a623)
+![版本](https://img.shields.io/badge/版本-1.1.0-f5a623)
 ![平台](https://img.shields.io/badge/平台-Windows%20%7C%20macOS-555)
 ![Rust](https://img.shields.io/badge/Rust-egui-b7410e?logo=rust&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
@@ -33,7 +33,7 @@ Heliora 将光伏电站的工程工作集中在一个窗口中：
 
 | 领域 | 功能 |
 |---|---|
-| **仿真** | 包含 127 个模块（电气、电力电子、光伏、热学、电机、储能、控制）的框图，五种求解器及线性化。 |
+| **仿真** | 包含 128 个模块（电气、电力电子、光伏、热学、电机、储能、控制）的框图，五种求解器及线性化。 |
 | **计算** | 带工作区的 Python 控制台和脚本、数据导入以及二维和三维图表。 |
 | **分析** | 通过表单完成电力电子、光伏组件、统计和机器学习分析，报告可导出。 |
 | **运维** | SCADA 数据、电站 KPI、故障检测、可靠性和维护计划。 |

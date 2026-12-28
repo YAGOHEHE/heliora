@@ -615,45 +615,70 @@ def vida_media_weibull(beta, eta):
     return float(eta * gamma(1 + 1 / beta))
 
 
+# Tolerancia relativa de rul_degradacion para dar una tendencia por plana y un umbral por alcanzado
+TOL_RUL = 1e-9
+
+
 def rul_degradacion(t, y, umbral, modelo="lineal"):
     """Vida remanente por tendencia de una señal de degradación.
 
-    Lineal: y = a + b·t.   Exponencial: ln(y - φ) = ln(θ) + β·t (con φ = 0).
-    El lado de fallo es el opuesto al de la tendencia ajustada en el primer dato: un umbral por
-    encima del inicio es superior (falla al llegar a él subiendo) y uno por debajo, inferior.
+    Lineal: y = a + b·τ.   Exponencial: ln y = a + b·τ.   τ = t - t[0] (el resultado no depende del
+    origen de tiempos). El lado de fallo es el opuesto al de la tendencia en el primer dato: un umbral
+    por encima del inicio es superior (falla al llegar a él subiendo) y uno por debajo, inferior.
+    Una tendencia cuya variación en todo el tramo es despreciable frente a la escala de la señal se
+    toma como plana (b = 0, a = media); una tendencia que en el último dato está en el umbral, dentro
+    de esa misma tolerancia relativa, ya lo ha alcanzado.
 
     Args:
-        t: instantes de las medidas.
-        y: valores de la señal de degradación (positivos en el modelo exponencial).
-        umbral: valor de fallo de la señal.
+        t: instantes de las medidas (finitos, no todos iguales).
+        y: valores de la señal de degradación (finitos; positivos en el modelo exponencial).
+        umbral: valor de fallo de la señal (finito; positivo en el modelo exponencial).
         modelo: «lineal» o «exponencial».
 
     Returns:
         Diccionario con `rul` (tiempo hasta el umbral desde el último dato), `estado`, `cruce`
-        (instante del cruce de la tendencia con el umbral), `pendiente` y `pred` (tendencia en t).
-        Según `estado`:
-            «futuro»: la tendencia va hacia el umbral y aún no lo alcanza; rul > 0.
-            «alcanzado»: la tendencia ya está en el lado de fallo; rul = 0.
+        (instante del cruce de la tendencia con el umbral; inf si es plana), `pendiente` (b) y
+        `pred` (tendencia en t). Según `estado`:
+            «futuro»: la tendencia va hacia el umbral y aún no lo alcanza; rul = cruce - t[-1] > 0.
+            «alcanzado»: la tendencia está en el umbral o en el lado de fallo; rul = 0.
             «no_aplica»: la tendencia es plana o se aleja del umbral; no hay fin de vida previsto,
-            rul = inf (el mismo convenio que una pendiente nula).
+            rul = inf.
+
+    Raises:
+        ValueError: si el modelo no es «lineal» ni «exponencial», si t e y no son vectores de igual
+            longitud con al menos 2 valores finitos, si todos los t son iguales, si el umbral no es
+            finito, o si en el modelo exponencial algún y o el umbral no son positivos.
     """
-    t, y = np.asarray(t, dtype=float), np.asarray(y, dtype=float)
-    if modelo == "lineal":
-        b, a = np.polyfit(t, y, 1)
-        g = umbral
-        pred = a + b * t
+    if modelo not in ("lineal", "exponencial"):
+        raise ValueError(f"Modelo de degradación no soportado: {modelo!r} (usa «lineal» o «exponencial»)")
+    t, y = np.ravel(np.asarray(t, dtype=float)), np.ravel(np.asarray(y, dtype=float))
+    if t.size != y.size or t.size < 2:
+        raise ValueError(f"t e y deben tener la misma longitud y al menos 2 valores (t: {t.size}, y: {y.size})")
+    if not (np.all(np.isfinite(t)) and np.all(np.isfinite(y))):
+        raise ValueError("t e y deben ser finitos (hay NaN o infinitos)")
+    if not np.isfinite(umbral):
+        raise ValueError(f"El umbral debe ser finito (se dio {umbral!r})")
+    if np.ptp(t) == 0:
+        raise ValueError("Los instantes t son todos iguales: no hay tendencia que ajustar")
+    if modelo == "exponencial":
+        if np.any(y <= 0) or umbral <= 0:
+            raise ValueError("El modelo exponencial necesita y > 0 y umbral > 0 (dominio del logaritmo)")
+        s, g = np.log(y), float(np.log(umbral))
     else:
-        b, a = np.polyfit(t, np.log(np.maximum(y, 1e-12)), 1)
-        g = np.log(umbral)
-        pred = np.exp(a + b * t)
+        s, g = y, float(umbral)
+    tc = t - t[0]
+    b, a = np.polyfit(tc, s, 1)
     # Una serie constante da una pendiente de redondeo (~1e-17) cuyo signo no significa nada
-    if abs(b) * np.ptp(t) <= 1e-12 * max(abs(a) + abs(b) * np.max(np.abs(t)), 1.0):
-        b = 0.0
-    cruce = (g - a) / b if b != 0 else np.inf
+    escala = max(float(np.ptp(s)), float(np.max(np.abs(s))))
+    if abs(b) * np.ptp(tc) <= TOL_RUL * escala:
+        b, a = 0.0, float(np.mean(s))
+    tendencia = a + b * tc
+    pred = tendencia if modelo == "lineal" else np.exp(tendencia)
+    cruce = t[0] + (g - a) / b if b != 0 else np.inf
     # Lado del fallo respecto al inicio de la tendencia, y distancia que queda en el último dato
-    lado = np.sign(g - (a + b * t[0]))
-    resto = g - (a + b * t[-1])
-    if lado == 0 or np.sign(resto) != lado:
+    lado = np.sign(g - a)
+    resto = g - tendencia[-1]
+    if abs(resto) <= TOL_RUL * max(abs(g), float(np.ptp(s))) or lado == 0 or np.sign(resto) != lado:
         estado, rul = "alcanzado", 0.0
     elif b * lado > 0:
         estado, rul = "futuro", float(resto / b)

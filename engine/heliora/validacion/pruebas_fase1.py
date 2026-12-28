@@ -123,9 +123,32 @@ def subsistemas(m):
     m.error("Salida del subsistema (2·1.5·t en t=1)", r["senales"][0]["trazas"][0][-1], 3.0, 1e-10)
 
 
+@prueba(1, "Entradas sin conectar", "Valen 0 y la simulación lo avisa")
+def entradas_sueltas(m):
+    """Se avisa de las entradas sueltas, también dentro de un subsistema; no de las opcionales ni de las conectadas."""
+    interior = {"bloques": [bloque("in", "entrada", numero=1), bloque("g", "ganancia", nombre="G", k=2.0)],
+                "conexiones": [hilo("in.y", "g.u")]}
+    d = diagrama("sueltas", [bloque("c", "constante", c=1.0), bloque("s", "suma", nombre="S", signos="+++"),
+                             bloque("n", "subsistema", sistema=interior), bloque("v", "fuente_v_ctrl", nombre="V"),
+                             bloque("r", "resistor"), bloque("t", "tierra"), bloque("i", "inercia"),
+                             bloque("p", "par_carga"), bloque("o", "osciloscopio", n=1)],
+                 [hilo("c.y", "s.u2"), hilo("s.y", "o.u1"), hilo("v.p", "r.p"), hilo("v.n", "t.t"),
+                  hilo("r.n", "t.t"), hilo("i.p", "p.p")], metodo="rk4", t_fin=0.2, paso=0.1)
+    sueltas = sorted(a for a in simular(d)["avisos"] if "sin conectar" in a)
+    m.verdad("Un aviso por bloque, con sus entradas", sueltas == [
+        "«G»: sin conectar, con valor 0: u.", "«S»: sin conectar, con valor 0: u1, u3.", "«V»: sin conectar, con valor 0: v."])
+    # Las entradas que el modo elegido no usa tampoco cuentan
+    for tipo, usa_una, usa_dos in (("logica", {"op": "NOT"}, {"op": "AND"}), ("matematica", {"funcion": "sin"}, {"funcion": "pow"}),
+                                   ("producto_matricial", {"modo": "A·u", "A": 2}, {"modo": "U1·U2"})):
+        n = [sum("sin conectar" in a for a in simular(diagrama("modo", [
+            bloque("c", "constante", c=1.0), bloque("b", tipo, **p)], [hilo("c.y", "b.u1")], metodo="rk4", t_fin=0.2, paso=0.1))["avisos"])
+             for p in (usa_una, usa_dos)]
+        m.verdad(f"{tipo}: solo avisa si el modo usa u2", n == [0, 1])
+
+
 @prueba(1, "Lazos algebraicos", "Se resuelven; si no hay solución, un mensaje claro")
 def lazo(m):
-    """y = 0.5·(1 - y) tiene solución exacta 1/3. y = 1 + y no tiene solución y debe avisar."""
+    """El lazo y = 0.5·(1 - y) tiene solución exacta 1/3. y = 1 + y no tiene solución y debe avisar."""
     d = diagrama("lazo", [bloque("c", "constante", c=1.0), bloque("s", "suma", signos="+-"),
                           bloque("g", "ganancia", k=0.5), bloque("o", "osciloscopio", n=1)],
                  [hilo("c.y", "s.u1"), hilo("g.y", "s.u2"), hilo("s.y", "g.u"), hilo("g.y", "o.u1")],

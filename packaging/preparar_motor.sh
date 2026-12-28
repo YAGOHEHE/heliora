@@ -30,7 +30,7 @@ esac
 
 # Copia del motor sin cachés ni salidas de ejecución
 mkdir -p "$DESTINO/engine"
-( cd "$RAIZ/engine" && tar --exclude='__pycache__' --exclude='*.pyc' -cf - . ) | tar -xf - -C "$DESTINO/engine"
+( cd "$RAIZ/engine" && tar --exclude='__pycache__' --exclude='*.pyc' --exclude='./oraculo' -cf - . ) | tar -xf - -C "$DESTINO/engine"
 "$PY" -m compileall -q "$DESTINO/engine" > /dev/null
 
 # Comprobación: el motor arranca con el Python incluido y todas sus librerías

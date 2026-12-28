@@ -3,7 +3,7 @@ use crate::tema;
 use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use serde_json::Value;
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Debug)]
 pub enum TipoSerie {
     Linea,
     Puntos,
@@ -35,6 +35,42 @@ pub struct Decoracion {
     pub franjas: Vec<Franja>,
 }
 
+/// Patrón de la línea de una serie.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Trazo {
+    Continuo,
+    Guiones,
+    Punteado,
+    GuionPunto,
+    /// Sin línea: la serie solo muestra sus marcadores.
+    Ninguno,
+}
+
+impl Trazo {
+    fn desde_estilo(estilo: &str) -> Trazo {
+        match estilo {
+            "--" => Trazo::Guiones,
+            ":" => Trazo::Punteado,
+            "-." => Trazo::GuionPunto,
+            "" => Trazo::Ninguno,
+            _ => Trazo::Continuo,
+        }
+    }
+
+    /// Longitudes alternas de trazo y de hueco, en puntos; `None` si la línea es continua o no existe.
+    fn patron(self) -> Option<(&'static [f32], &'static [f32])> {
+        match self {
+            Trazo::Guiones => Some((&[5.0], &[3.0])),
+            Trazo::Punteado => Some((&[1.5], &[3.0])),
+            Trazo::GuionPunto => Some((&[5.0, 1.5], &[3.0, 3.0])),
+            Trazo::Continuo | Trazo::Ninguno => None,
+        }
+    }
+}
+
+/// Marcadores de MATLAB admitidos en una serie.
+const MARCADORES: &str = "ox+*sd^v><.ph";
+
 #[derive(Clone)]
 pub struct Serie {
     pub x: Vec<f64>,
@@ -43,6 +79,16 @@ pub struct Serie {
     pub tipo: TipoSerie,
     pub color: Option<Color32>,
     pub visible: bool,
+    pub trazo: Trazo,
+    pub marcador: Option<char>,
+    /// Grosor de la línea en puntos.
+    pub ancho: f32,
+}
+
+impl Default for Serie {
+    fn default() -> Self {
+        Serie { x: vec![], y: vec![], nombre: String::new(), tipo: TipoSerie::Linea, color: None, visible: true, trazo: Trazo::Continuo, marcador: None, ancho: 2.0 }
+    }
 }
 
 #[derive(Clone)]
@@ -57,6 +103,34 @@ pub struct Fig2D {
     pub vista: Option<[f64; 4]>,
     /// Texto sobre el área de la gráfica; explica, por ejemplo, por qué faltan series
     pub nota: String,
+    /// Número de figura de MATLAB; `None` en las figuras que no la llevan.
+    pub id: Option<u32>,
+    /// Límites fijos `[x0, x1, y0, y1]` en unidades de datos; `None` deja el eje automático.
+    pub limites: [Option<f64>; 4],
+    /// Dibuja la rejilla de fondo.
+    pub rejilla: bool,
+    /// `None` aplica la regla por defecto: leyenda con más de una serie o con nombres.
+    pub leyenda: Option<bool>,
+}
+
+impl Default for Fig2D {
+    fn default() -> Self {
+        Fig2D {
+            titulo: String::new(),
+            xlabel: String::new(),
+            ylabel: String::new(),
+            series: vec![],
+            lineas_h: vec![],
+            log_x: false,
+            log_y: false,
+            vista: None,
+            nota: String::new(),
+            id: None,
+            limites: [None; 4],
+            rejilla: true,
+            leyenda: None,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -72,12 +146,35 @@ pub struct Fig3D {
     pub az: f32,
     pub el: f32,
     pub escala: f32,
+    pub id: Option<u32>,
+}
+
+/// Unos ejes colocados en una celda (o varias contiguas) de una rejilla de `subplot`.
+#[derive(Clone)]
+pub struct Ejes {
+    pub fila: usize,
+    pub columna: usize,
+    /// Celdas que ocupa en vertical.
+    pub alto: usize,
+    /// Celdas que ocupa en horizontal.
+    pub ancho: usize,
+    pub figura: Figura,
+}
+
+/// Figura de MATLAB con varios ejes repartidos en una rejilla de `filas` por `columnas` celdas.
+#[derive(Clone)]
+pub struct Rejilla {
+    pub id: Option<u32>,
+    pub filas: usize,
+    pub columnas: usize,
+    pub ejes: Vec<Ejes>,
 }
 
 #[derive(Clone)]
 pub enum Figura {
     D2(Fig2D),
     D3(Fig3D),
+    Rejilla(Rejilla),
 }
 
 /// Lo que pide el usuario desde la barra de una gráfica.
@@ -95,6 +192,23 @@ fn vec_f64(v: &Value) -> Vec<f64> {
 
 fn texto(v: &Value, k: &str) -> String {
     v.get(k).and_then(|t| t.as_str()).unwrap_or("").to_string()
+}
+
+/// Figura de unos ejes de una rejilla; hereda el `id` de la rejilla, que la marca como figura MATLAB.
+fn ejes_de_rejilla(v: &Value, id: Option<u32>) -> Figura {
+    let mut f = Figura::desde_json(v);
+    match &mut f {
+        Figura::D2(g) => g.id = g.id.or(id),
+        Figura::D3(g) => g.id = g.id.or(id),
+        Figura::Rejilla(_) => {}
+    }
+    f
+}
+
+/// Indica si la serie tiene entrada en la leyenda. En una figura MATLAB (con `id`), una serie sin nombre es
+/// parte auxiliar de otro objeto gráfico (los tallos de `stem`) y no la tiene.
+fn en_leyenda(id: Option<u32>, s: &Serie) -> bool {
+    id.is_none() || !s.nombre.is_empty()
 }
 
 fn color_hex(s: &str) -> Option<Color32> {
@@ -143,52 +257,153 @@ fn ampliar(ui: &mut egui::Ui, zona: Rect, titulo: &str, mut dibujar: impl FnMut(
     accion
 }
 
+/// Dibuja un marcador de MATLAB centrado en `c`, de unos 8 puntos de lado.
+fn dibujar_marcador(p: &egui::Painter, m: char, c: Pos2, color: Color32) {
+    let r = 4.0_f32;
+    let trazo = Stroke::new(1.5_f32, color);
+    let poligono = |pts: Vec<Pos2>| p.add(Shape::convex_polygon(pts, Color32::TRANSPARENT, trazo));
+    let en = |dx: f32, dy: f32| Pos2::new(c.x + dx * r, c.y + dy * r);
+    match m {
+        'o' => {
+            p.circle_stroke(c, r, trazo);
+        }
+        '.' => {
+            p.circle_filled(c, 2.0, color);
+        }
+        'x' => {
+            p.line_segment([en(-1.0, -1.0), en(1.0, 1.0)], trazo);
+            p.line_segment([en(-1.0, 1.0), en(1.0, -1.0)], trazo);
+        }
+        '+' => {
+            p.line_segment([en(-1.0, 0.0), en(1.0, 0.0)], trazo);
+            p.line_segment([en(0.0, -1.0), en(0.0, 1.0)], trazo);
+        }
+        '*' => {
+            for (a, b) in [(-1.0, 0.0), (0.0, -1.0), (-0.7, -0.7), (-0.7, 0.7)] {
+                p.line_segment([en(a, b), en(-a, -b)], trazo);
+            }
+        }
+        's' => {
+            p.rect_stroke(Rect::from_center_size(c, Vec2::splat(2.0 * r)), 0.0, trazo, egui::StrokeKind::Middle);
+        }
+        'd' => {
+            poligono(vec![en(0.0, -1.2), en(0.9, 0.0), en(0.0, 1.2), en(-0.9, 0.0)]);
+        }
+        '^' => {
+            poligono(vec![en(0.0, -1.0), en(1.0, 0.9), en(-1.0, 0.9)]);
+        }
+        'v' => {
+            poligono(vec![en(0.0, 1.0), en(1.0, -0.9), en(-1.0, -0.9)]);
+        }
+        '>' => {
+            poligono(vec![en(1.0, 0.0), en(-0.9, 1.0), en(-0.9, -1.0)]);
+        }
+        '<' => {
+            poligono(vec![en(-1.0, 0.0), en(0.9, 1.0), en(0.9, -1.0)]);
+        }
+        'p' | 'h' => {
+            let n = if m == 'p' { 5 } else { 6 };
+            let pts = (0..n)
+                .map(|k| {
+                    let a = std::f32::consts::TAU * k as f32 / n as f32 - std::f32::consts::FRAC_PI_2;
+                    en(a.cos() * 1.1, a.sin() * 1.1)
+                })
+                .collect();
+            poligono(pts);
+        }
+        _ => {}
+    }
+}
+
+/// Interpreta una serie del motor. Con `estilo` o `marcador` la serie es una línea con ese aspecto y
+/// el `tipo` heredado se ignora.
+fn serie_desde_json(a: &Value) -> Serie {
+    let estilo = a.get("estilo").and_then(|t| t.as_str());
+    let marcador = a.get("marcador").and_then(|t| t.as_str());
+    let tipo = if estilo.is_some() || marcador.is_some() {
+        TipoSerie::Linea
+    } else {
+        match a.get("tipo").and_then(|t| t.as_str()) {
+            Some("puntos") => TipoSerie::Puntos,
+            Some("barras") => TipoSerie::Barras,
+            _ => TipoSerie::Linea,
+        }
+    };
+    Serie {
+        x: vec_f64(&a["x"]),
+        y: vec_f64(&a["y"]),
+        nombre: texto(a, "nombre"),
+        tipo,
+        color: a.get("color").and_then(|c| c.as_str()).and_then(color_hex),
+        trazo: estilo.map_or(Trazo::Continuo, Trazo::desde_estilo),
+        marcador: marcador.and_then(|m| m.chars().next()).filter(|m| MARCADORES.contains(*m)),
+        // `ancho` llega en puntos de MATLAB (0,5 por defecto), que se dibujan a 4 píxeles por punto: el valor por
+        // defecto coincide con el trazo de 2 píxeles del resto de gráficas.
+        ancho: a.get("ancho").and_then(|w| w.as_f64()).filter(|w| *w > 0.0).map_or(2.0, |w| (4.0 * w) as f32),
+        ..Serie::default()
+    }
+}
+
 impl Figura {
     /// Construye la figura a partir del JSON del motor.
     pub fn desde_json(v: &Value) -> Figura {
-        if v.get("clase").and_then(|c| c.as_str()) == Some("3d") {
-            let linea = v.get("tipo").and_then(|t| t.as_str()) == Some("linea3d");
-            let matriz = |k: &str| -> Vec<Vec<f64>> {
-                if linea {
-                    vec![vec_f64(&v[k])]
-                } else {
-                    v[k].as_array().map(|f| f.iter().map(vec_f64).collect()).unwrap_or_default()
-                }
-            };
-            return Figura::D3(Fig3D {
-                titulo: texto(v, "titulo"),
-                xlabel: texto(v, "xlabel"),
-                ylabel: texto(v, "ylabel"),
-                zlabel: texto(v, "zlabel"),
-                linea,
-                x: matriz("x"),
-                y: matriz("y"),
-                z: matriz("z"),
-                az: -0.7,
-                el: 0.55,
-                escala: 1.0,
-            });
-        }
-        let series = v["series"]
-            .as_array()
-            .map(|s| {
-                s.iter()
-                    .map(|a| Serie {
-                        x: vec_f64(&a["x"]),
-                        y: vec_f64(&a["y"]),
-                        nombre: texto(a, "nombre"),
-                        tipo: match a.get("tipo").and_then(|t| t.as_str()) {
-                            Some("puntos") => TipoSerie::Puntos,
-                            Some("barras") => TipoSerie::Barras,
-                            _ => TipoSerie::Linea,
-                        },
-                        color: a.get("color").and_then(|c| c.as_str()).and_then(color_hex),
-                        visible: true,
+        let id = v.get("id").and_then(|n| n.as_u64()).map(|n| n as u32);
+        match v.get("clase").and_then(|c| c.as_str()) {
+            Some("rejilla") => {
+                let entero = |e: &Value, k: &str| e.get(k).and_then(|n| n.as_u64()).unwrap_or(0) as usize;
+                let ejes = v["ejes"]
+                    .as_array()
+                    .map(|a| {
+                        a.iter()
+                            .map(|e| Ejes {
+                                fila: entero(e, "fila"),
+                                columna: entero(e, "columna"),
+                                alto: entero(e, "alto").max(1),
+                                ancho: entero(e, "ancho").max(1),
+                                figura: ejes_de_rejilla(&e["figura"], id),
+                            })
+                            .collect()
                     })
-                    .collect()
-            })
-            .unwrap_or_default();
-        Figura::D2(Fig2D {
+                    .unwrap_or_default();
+                Figura::Rejilla(Rejilla { id, filas: entero(v, "filas").max(1), columnas: entero(v, "columnas").max(1), ejes })
+            }
+            Some("3d") => Figura::D3(Self::fig3d_desde_json(v, id)),
+            _ => Figura::D2(Self::fig2d_desde_json(v, id)),
+        }
+    }
+
+    fn fig3d_desde_json(v: &Value, id: Option<u32>) -> Fig3D {
+        let linea = v.get("tipo").and_then(|t| t.as_str()) == Some("linea3d");
+        let matriz = |k: &str| -> Vec<Vec<f64>> {
+            if linea {
+                vec![vec_f64(&v[k])]
+            } else {
+                v[k].as_array().map(|f| f.iter().map(vec_f64).collect()).unwrap_or_default()
+            }
+        };
+        Fig3D {
+            titulo: texto(v, "titulo"),
+            xlabel: texto(v, "xlabel"),
+            ylabel: texto(v, "ylabel"),
+            zlabel: texto(v, "zlabel"),
+            linea,
+            x: matriz("x"),
+            y: matriz("y"),
+            z: matriz("z"),
+            az: -0.7,
+            el: 0.55,
+            escala: 1.0,
+            id,
+        }
+    }
+
+    fn fig2d_desde_json(v: &Value, id: Option<u32>) -> Fig2D {
+        let series = v["series"].as_array().map(|s| s.iter().map(serie_desde_json).collect()).unwrap_or_default();
+        let mut limites = [None; 4];
+        if let Some([a, b, c, d]) = v["limites"].as_array().map(Vec::as_slice) {
+            limites = [a.as_f64(), b.as_f64(), c.as_f64(), d.as_f64()];
+        }
+        Fig2D {
             titulo: texto(v, "titulo"),
             xlabel: texto(v, "xlabel"),
             ylabel: texto(v, "ylabel"),
@@ -198,13 +413,27 @@ impl Figura {
             log_y: v["log_y"].as_bool().unwrap_or(false),
             vista: None,
             nota: texto(v, "nota"),
-        })
+            id,
+            limites,
+            rejilla: v["rejilla"].as_bool().unwrap_or(true),
+            leyenda: v["leyenda"].as_bool(),
+        }
+    }
+
+    /// Número de figura de MATLAB, si la figura lo lleva.
+    pub fn id(&self) -> Option<u32> {
+        match self {
+            Figura::D2(f) => f.id,
+            Figura::D3(f) => f.id,
+            Figura::Rejilla(f) => f.id,
+        }
     }
 
     pub fn titulo(&self) -> &str {
         match self {
             Figura::D2(f) => &f.titulo,
             Figura::D3(f) => &f.titulo,
+            Figura::Rejilla(_) => "",
         }
     }
 
@@ -212,6 +441,7 @@ impl Figura {
         match self {
             Figura::D2(f) => f.a_svg(),
             Figura::D3(f) => f.a_svg(),
+            Figura::Rejilla(f) => f.a_svg(),
         }
     }
 }
@@ -416,7 +646,16 @@ impl Fig2D {
             y1 += d;
         }
         let m = (y1 - y0) * 0.06;
-        [x0, x1, y0 - m, y1 + m]
+        let mut v = [x0, x1, y0 - m, y1 + m];
+        for (i, l) in self.limites.iter().enumerate() {
+            if let Some(l) = l {
+                v[i] = if i < 2 { self.tx(*l) } else { self.ty(*l) };
+            }
+        }
+        if v[1] <= v[0] || v[3] <= v[2] {
+            return [x0, x1, y0 - m, y1 + m];
+        }
+        v
     }
 
     pub fn mostrar(&mut self, ui: &mut egui::Ui, id: egui::Id, alto: f32) -> Option<Accion> {
@@ -451,7 +690,7 @@ impl Fig2D {
         let resp = resp.on_hover_cursor(egui::CursorIcon::Crosshair);
         let pal = tema::p();
         let p = ui.painter_at(rect);
-        let hay_leyenda = leyenda && (self.series.len() > 1 || self.series.iter().any(|s| !s.nombre.is_empty()));
+        let hay_leyenda = leyenda && self.leyenda.unwrap_or(self.series.len() > 1 || self.series.iter().any(|s| !s.nombre.is_empty()));
         let area = Rect::from_min_max(
             Pos2::new(rect.left() + 58.0, rect.top() + 12.0),
             Pos2::new(rect.right() - 14.0, rect.bottom() - if self.xlabel.is_empty() { 26.0 } else { 40.0 }),
@@ -474,13 +713,17 @@ impl Fig2D {
         let (fy, pry) = if self.log_y { (1.0, "") } else { prefijo_si(ty.iter().fold(0.0f64, |m, v| m.max(v.abs()))) };
         for t in tx {
             let x = px(t);
-            p.line_segment([Pos2::new(x, area.top()), Pos2::new(x, area.bottom())], rejilla);
+            if self.rejilla {
+                p.line_segment([Pos2::new(x, area.top()), Pos2::new(x, area.bottom())], rejilla);
+            }
             let e = if self.log_x { 10f64.powf(t) } else { t / fx };
             p.text(Pos2::new(x, area.bottom() + 4.0), Align2::CENTER_TOP, if self.log_x { etiqueta_log(e) } else { numero(e) }, fuente.clone(), pal.texto_3);
         }
         for t in ty {
             let y = py(t);
-            p.line_segment([Pos2::new(area.left(), y), Pos2::new(area.right(), y)], rejilla);
+            if self.rejilla {
+                p.line_segment([Pos2::new(area.left(), y), Pos2::new(area.right(), y)], rejilla);
+            }
             let e = if self.log_y { 10f64.powf(t) } else { t / fy };
             p.text(Pos2::new(area.left() - 5.0, y), Align2::RIGHT_CENTER, if self.log_y { etiqueta_log(e) } else { numero(e) }, fuente.clone(), pal.texto_3);
         }
@@ -520,23 +763,30 @@ impl Fig2D {
             let c = s.color.unwrap_or(tema::p().series[i % tema::p().series.len()]);
             match s.tipo {
                 TipoSerie::Linea | TipoSerie::Discontinua => {
-                    let discontinua = s.tipo == TipoSerie::Discontinua;
+                    let patron = if s.tipo == TipoSerie::Discontinua { Trazo::Guiones } else { s.trazo };
+                    let linea = Stroke::new(s.ancho, c);
                     let trazo = |pts: Vec<Pos2>| -> Vec<Shape> {
-                        if discontinua {
-                            Shape::dashed_line(&pts, Stroke::new(2.0_f32, c), 5.0, 3.0)
-                        } else {
-                            vec![Shape::line(pts, Stroke::new(2.0_f32, c))]
+                        match patron.patron() {
+                            Some((trazos, huecos)) => Shape::dashed_line_with_offset(&pts, linea, trazos, huecos, 0.0),
+                            None => vec![Shape::line(pts, linea)],
                         }
                     };
                     let mut tramo: Vec<Pos2> = Vec::with_capacity(s.x.len());
                     for (&a, &b) in s.x.iter().zip(s.y.iter()) {
                         if a.is_finite() && b.is_finite() {
-                            tramo.push(Pos2::new(px(self.tx(a)), py(self.ty(b))));
+                            let pt = Pos2::new(px(self.tx(a)), py(self.ty(b)));
+                            tramo.push(pt);
+                            if let Some(m) = s.marcador {
+                                dibujar_marcador(&pa, m, pt, c);
+                            }
                         } else if !tramo.is_empty() {
-                            pa.extend(trazo(std::mem::take(&mut tramo)));
+                            let t = std::mem::take(&mut tramo);
+                            if patron != Trazo::Ninguno {
+                                pa.extend(trazo(t));
+                            }
                         }
                     }
-                    if tramo.len() > 1 {
+                    if tramo.len() > 1 && patron != Trazo::Ninguno {
                         pa.extend(trazo(tramo));
                     }
                 }
@@ -582,11 +832,12 @@ impl Fig2D {
         // Leyenda que además oculta y muestra series
         let mut clic_leyenda = None;
         if hay_leyenda {
+            let entradas: Vec<(usize, &Serie)> = self.series.iter().enumerate().filter(|(_, s)| en_leyenda(self.id, s)).take(12).collect();
             let mut y = area.top() + 6.0;
-            let ancho_max = self.series.iter().map(|s| s.nombre.chars().count()).max().unwrap_or(5) as f32 * 6.6 + 22.0;
-            let fondo = Rect::from_min_size(Pos2::new(area.right() - ancho_max - 6.0, y - 2.0), Vec2::new(ancho_max, self.series.len().min(12) as f32 * 15.0 + 4.0));
+            let ancho_max = entradas.iter().map(|(_, s)| s.nombre.chars().count()).max().unwrap_or(5) as f32 * 6.6 + 22.0;
+            let fondo = Rect::from_min_size(Pos2::new(area.right() - ancho_max - 6.0, y - 2.0), Vec2::new(ancho_max, entradas.len() as f32 * 15.0 + 4.0));
             p.rect(fondo, tema::radio() as f32, pal.campo, Stroke::new(1.0_f32, pal.linea), egui::StrokeKind::Inside);
-            for (i, s) in self.series.iter().take(12).enumerate() {
+            for (i, s) in entradas {
                 let c = s.color.unwrap_or(tema::p().series[i % tema::p().series.len()]);
                 let c = if s.visible { c } else { tema::p().linea };
                 let fila = Rect::from_min_size(Pos2::new(fondo.left(), y), Vec2::new(ancho_max, 15.0));
@@ -1194,11 +1445,66 @@ impl MapaCalor {
     }
 }
 
+impl Rejilla {
+    /// Dibuja cada ejes en su celda. No devuelve acciones: la exportación afecta a la figura completa.
+    pub fn mostrar(&mut self, ui: &mut egui::Ui, alto: f32) {
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width().max(100.0), alto), Sense::hover());
+        let (ancho_celda, alto_celda) = (rect.width() / self.columnas as f32, rect.height() / self.filas as f32);
+        for (k, e) in self.ejes.iter_mut().enumerate() {
+            let celda = Rect::from_min_size(
+                Pos2::new(rect.left() + e.columna as f32 * ancho_celda, rect.top() + e.fila as f32 * alto_celda),
+                Vec2::new(e.ancho as f32 * ancho_celda, e.alto as f32 * alto_celda),
+            )
+            .shrink(4.0);
+            let mut hijo = ui.new_child(egui::UiBuilder::new().max_rect(celda).id_salt(("ejes", k)));
+            let titulo = e.figura.titulo().to_string();
+            let mut alto_ejes = celda.height();
+            if !titulo.is_empty() {
+                hijo.label(egui::RichText::new(&titulo).size(12.0).family(tema::semi()).color(tema::p().texto));
+                alto_ejes -= 20.0;
+            }
+            match &mut e.figura {
+                Figura::D2(g) => {
+                    g.mostrar_con(&mut hijo, alto_ejes.max(40.0), false, true);
+                }
+                Figura::D3(g) => {
+                    g.mostrar(&mut hijo, (alto_ejes - 28.0).max(40.0));
+                }
+                Figura::Rejilla(_) => {}
+            }
+        }
+    }
+
+    /// SVG con cada ejes escalado para caber en su celda de 480 x 320 puntos.
+    pub fn a_svg(&self) -> String {
+        let (celda_w, celda_h) = (480.0_f32, 320.0_f32);
+        let mut s = format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\"><rect width=\"100%\" height=\"100%\" fill=\"white\"/>\n",
+            self.columnas as f32 * celda_w,
+            self.filas as f32 * celda_h
+        );
+        for e in &self.ejes {
+            let (w, h) = match e.figura {
+                Figura::D3(_) => (900.0_f32, 640.0_f32),
+                _ => (960.0, 560.0),
+            };
+            let (cw, ch) = (e.ancho as f32 * celda_w, e.alto as f32 * celda_h);
+            let escala = (cw / w).min(ch / h);
+            s += &format!("<g transform=\"translate({} {}) scale({escala})\">{}</g>\n", e.columna as f32 * celda_w, e.fila as f32 * celda_h, e.figura.a_svg());
+        }
+        s + "</svg>\n"
+    }
+}
+
 /// Muestra una figura de cualquier clase.
 pub fn mostrar(ui: &mut egui::Ui, f: &mut Figura, id: egui::Id, alto: f32) -> Option<Accion> {
     match f {
         Figura::D2(g) => g.mostrar(ui, id, alto),
         Figura::D3(g) => g.mostrar(ui, alto),
+        Figura::Rejilla(g) => {
+            g.mostrar(ui, alto);
+            None
+        }
     }
 }
 
@@ -1233,11 +1539,11 @@ mod pruebas {
     use super::*;
 
     fn serie(nombre: &str, x: &[f64], y: &[f64]) -> Serie {
-        Serie { x: x.to_vec(), y: y.to_vec(), nombre: nombre.into(), tipo: TipoSerie::Linea, color: None, visible: true }
+        Serie { x: x.to_vec(), y: y.to_vec(), nombre: nombre.into(), ..Serie::default() }
     }
 
     fn figura(series: Vec<Serie>) -> Fig2D {
-        Fig2D { titulo: String::new(), xlabel: "Tiempo [s]".into(), ylabel: String::new(), series, lineas_h: vec![], log_x: false, log_y: false, vista: None, nota: String::new() }
+        Fig2D { xlabel: "Tiempo [s]".into(), series, ..Fig2D::default() }
     }
 
     #[test]
@@ -1286,7 +1592,7 @@ mod pruebas {
     }
 
     fn superficie(x: Vec<Vec<f64>>, y: Vec<Vec<f64>>, z: Vec<Vec<f64>>) -> Fig3D {
-        Fig3D { titulo: String::new(), xlabel: String::new(), ylabel: String::new(), zlabel: String::new(), linea: false, x, y, z, az: 0.0, el: 0.0, escala: 1.0 }
+        Fig3D { titulo: String::new(), xlabel: String::new(), ylabel: String::new(), zlabel: String::new(), linea: false, x, y, z, az: 0.0, el: 0.0, escala: 1.0, id: None }
     }
 
     #[test]
@@ -1317,6 +1623,7 @@ mod pruebas {
             az: 0.0,
             el: 0.0,
             escala: 1.0,
+            id: None,
         };
         let m = MapaCalor::desde_malla(&malla).unwrap();
         assert_eq!(m.filas, ["300", "200", "100"]);
@@ -1345,5 +1652,96 @@ mod pruebas {
         let lineas = partir_texto(&f.nota, 80);
         assert!(lineas.len() > 1 && lineas.iter().all(|l| l.chars().count() <= 80));
         assert_eq!(lineas.join(" "), f.nota);
+    }
+
+    fn d2(v: Value) -> Fig2D {
+        match Figura::desde_json(&v) {
+            Figura::D2(f) => f,
+            _ => panic!("se esperaba una figura 2D"),
+        }
+    }
+
+    #[test]
+    fn un_json_2d_sin_campos_nuevos_conserva_los_valores_de_siempre() {
+        let f = d2(serde_json::json!({"titulo": "T", "series": [{"x": [0, 1], "y": [2, 3], "nombre": "a", "tipo": "barras", "color": "#ff0000"}], "log_x": true}));
+        assert_eq!((f.id, f.limites, f.rejilla, f.leyenda), (None, [None; 4], true, None));
+        assert!(f.log_x && !f.log_y);
+        let s = &f.series[0];
+        assert_eq!((s.tipo.clone(), s.trazo, s.marcador, s.ancho), (TipoSerie::Barras, Trazo::Continuo, None, 2.0));
+        assert_eq!(s.color, Some(Color32::from_rgb(255, 0, 0)));
+    }
+
+    #[test]
+    fn estilo_marcador_ancho_limites_rejilla_y_leyenda_se_leen() {
+        let f = d2(serde_json::json!({
+            "id": 3, "limites": [0, null, -1.5, 2], "rejilla": false, "leyenda": true,
+            "series": [
+                {"x": [0], "y": [0], "tipo": "puntos", "estilo": "--", "marcador": "o", "ancho": 3.5},
+                {"x": [0], "y": [0], "estilo": ""},
+                {"x": [0], "y": [0], "estilo": "-.", "marcador": "z"},
+                {"x": [0], "y": [0], "estilo": ":"}
+            ]
+        }));
+        assert_eq!(f.id, Some(3));
+        assert_eq!(f.limites, [Some(0.0), None, Some(-1.5), Some(2.0)]);
+        assert!(!f.rejilla);
+        assert_eq!(f.leyenda, Some(true));
+        let s = &f.series;
+        assert_eq!((s[0].trazo, s[0].marcador, s[0].ancho, s[0].tipo.clone()), (Trazo::Guiones, Some('o'), 14.0, TipoSerie::Linea));
+        assert_eq!(s[1].trazo, Trazo::Ninguno);
+        assert_eq!((s[2].trazo, s[2].marcador), (Trazo::GuionPunto, None));
+        assert_eq!(s[3].trazo, Trazo::Punteado);
+    }
+
+    #[test]
+    fn los_limites_fijos_sustituyen_al_encuadre_automatico() {
+        let mut f = d2(serde_json::json!({"series": [{"x": [0, 10], "y": [0, 10]}], "limites": [-1, null, null, 20]}));
+        let [x0, x1, y0, y1] = f.encuadre();
+        assert_eq!((x0, x1, y1), (-1.0, 10.0, 20.0));
+        assert!(y0 < 0.0);
+        f.limites = [Some(5.0), Some(1.0), None, None];
+        assert_eq!(f.encuadre()[..2], [0.0, 10.0]);
+    }
+
+    #[test]
+    fn las_series_sin_nombre_de_una_figura_matlab_no_entran_en_la_leyenda() {
+        let v = serde_json::json!({"clase": "rejilla", "id": 1, "filas": 1, "columnas": 1, "ejes": [
+            {"fila": 0, "columna": 0, "alto": 1, "ancho": 1, "figura": {"clase": "2d", "series": [
+                {"x": [1], "y": [1], "nombre": "a"}, {"x": [1], "y": [1], "nombre": ""}]}}]});
+        let Figura::Rejilla(r) = Figura::desde_json(&v) else { panic!("se esperaba una rejilla") };
+        let Figura::D2(g) = &r.ejes[0].figura else { panic!("se esperaban ejes 2D") };
+        assert_eq!(g.series.iter().filter(|s| en_leyenda(g.id, s)).count(), 1);
+        let suelta = Serie { nombre: String::new(), ..Serie::default() };
+        assert!(en_leyenda(None, &suelta));
+    }
+
+    #[test]
+    fn una_rejilla_se_lee_con_sus_ejes() {
+        let v = serde_json::json!({"clase": "rejilla", "id": 2, "filas": 2, "columnas": 3, "ejes": [
+            {"fila": 0, "columna": 1, "alto": 1, "ancho": 2, "figura": {"clase": "2d", "titulo": "A", "series": []}},
+            {"fila": 1, "columna": 0, "alto": 1, "ancho": 1, "figura": {"clase": "3d", "tipo": "linea3d", "x": [0], "y": [0], "z": [0]}}
+        ]});
+        let Figura::Rejilla(r) = Figura::desde_json(&v) else { panic!("se esperaba una rejilla") };
+        assert_eq!((r.id, r.filas, r.columnas, r.ejes.len()), (Some(2), 2, 3, 2));
+        assert_eq!((r.ejes[0].fila, r.ejes[0].columna, r.ejes[0].alto, r.ejes[0].ancho), (0, 1, 1, 2));
+        assert!(matches!(&r.ejes[0].figura, Figura::D2(f) if f.titulo == "A"));
+        assert!(matches!(r.ejes[1].figura, Figura::D3(_)));
+        assert!(Figura::Rejilla(r).a_svg().matches("<svg").count() >= 3);
+    }
+
+    #[test]
+    fn la_rejilla_se_dibuja_sin_errores() {
+        let ctx = egui::Context::default();
+        tema::aplicar(&ctx, tema::Modo::Claro);
+        crate::iconos::registrar(&ctx);
+        let mut f = Figura::desde_json(&serde_json::json!({"clase": "rejilla", "filas": 1, "columnas": 2, "ejes": [
+            {"fila": 0, "columna": 0, "alto": 1, "ancho": 1, "figura": {"titulo": "A", "series": [{"x": [0, 1, 2], "y": [0, 1, 0], "estilo": "-.", "marcador": "p"}]}},
+            {"fila": 0, "columna": 1, "alto": 1, "ancho": 1, "figura": {"series": [{"x": [0, 1], "y": [1, 0], "marcador": "h", "estilo": ""}]}}
+        ]}));
+        let _ = ctx.run(egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 700.0))), ..Default::default() }, |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                mostrar(ui, &mut f, egui::Id::new("r"), 400.0);
+            });
+        });
     }
 }

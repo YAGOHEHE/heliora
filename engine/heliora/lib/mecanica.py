@@ -177,6 +177,7 @@ class ParCarga(_ElementoMecanico):
     y u la entrada de señal. Salida: par T [N·m].
     """
     tipo = "par_carga"; nombre = "Par de carga"
+    entradas_opcionales = ("u",)
     parametros = [P("T0", "Par constante", 1.0, "N·m"), P("k", "Coeficiente cuadrático", 0.0, "N·m·s²")]
     puertos_e = ["p", "n"]
     entradas = ["u"]

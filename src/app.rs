@@ -1,6 +1,7 @@
 //! La ventana principal: barra de módulos, proyecto y reparto de mensajes del motor.
 use crate::bloques::{self, Editor};
 use crate::calculo::Calculo;
+use crate::carpeta::{AccionCarpeta, PanelCarpeta};
 use crate::comandos;
 use crate::grafica::{self, Figura};
 use crate::iconos::Icono;
@@ -29,6 +30,9 @@ pub struct Variable {
 pub struct Compartido {
     pub variables: Vec<Variable>,
     pub id_vars: Option<u64>,
+    pub id_borrar: Option<u64>,
+    /// El espacio de trabajo ha cambiado y el editor de variables aún no ha caducado sus pestañas
+    pub valores_cambiados: bool,
     pub abrir_codigo: Option<(String, usize)>,
     pub png: Option<(Rect, PathBuf)>,
     /// Columnas de los archivos de datos que consultan los bloques de tabla, por ruta
@@ -40,7 +44,14 @@ pub struct Compartido {
 }
 
 impl Compartido {
+    /// Sustituye la lista tras una petición que puede haber cambiado valores.
     pub fn fijar_variables(&mut self, v: &Value) {
+        self.valores_cambiados |= v.is_array();
+        self.refrescar_variables(v);
+    }
+
+    /// Sustituye la lista sin dar por cambiados los valores de las pestañas abiertas.
+    pub fn refrescar_variables(&mut self, v: &Value) {
         let Some(a) = v.as_array() else { return };
         self.variables = a
             .iter()
@@ -154,7 +165,7 @@ fn validar_proyecto(c: &Path) -> Result<(), String> {
 }
 
 /// Atributos de Git para la carpeta de un proyecto (los mismos que el `.gitattributes` de la app).
-const GITATTRIBUTES_PROYECTO: &str = "# Proyecto de Heliora\n*.json text eol=lf diff\n*.py text eol=lf diff=python\n*.csv text eol=lf\n*.md text eol=lf\n*.parquet binary\n*.png binary\n*.pdf binary\n";
+const GITATTRIBUTES_PROYECTO: &str = "# Proyecto de Heliora\n*.json text eol=lf diff\n*.py text eol=lf diff=python\n*.m text eol=lf\n*.csv text eol=lf\n*.md text eol=lf\n*.parquet binary\n*.png binary\n*.pdf binary\n";
 
 pub struct Opciones {
     pub captura: Option<PathBuf>,
@@ -211,8 +222,9 @@ pub struct App {
     paleta: comandos::Paleta,
     /// Esquema del proyecto plegado (None: según el ancho de la ventana).
     esquema_plegado: Option<bool>,
-    /// Pestaña del panel izquierdo: 0 esquema, 1 opciones.
+    /// Pestaña del panel izquierdo: índice en `PESTANAS_ESQUEMA`.
     pestana_esquema: usize,
+    panel_carpeta: PanelCarpeta,
     filtro_esquema: String,
     /// Nodos del esquema que la persona ha cerrado.
     esquema_cerrados: std::collections::HashSet<String>,
@@ -268,6 +280,10 @@ impl App {
             Some("referencia") => Modulo::Referencia,
             _ => Modulo::Inicio,
         };
+        let mut calculo = Calculo::nuevo();
+        if let Some(s) = cc.storage {
+            calculo.fijar_historiales(&s.get_string("historial_matlab").unwrap_or_default(), &s.get_string("historial_python").unwrap_or_default());
+        }
         let mut editor = Editor::nuevo();
         if let Some(r) = cc.storage.and_then(|s| s.get_string("recientes")) {
             editor.recientes = r.split(',').filter(|t| !t.is_empty()).map(String::from).collect();
@@ -281,7 +297,7 @@ impl App {
             modulo,
             compartido: Compartido::default(),
             editor,
-            calculo: Calculo::nuevo(),
+            calculo,
             potencia: Pagina::nueva("potencia", "Electrónica de potencia", "Cálculos de apoyo para el diseño. Los modelos dinámicos están en la librería del editor de Bloques."),
             fotovoltaica: Pagina::nueva("fv", "Fotovoltaica", "Modelo de un diodo, sombreado y recurso solar con pvlib."),
             estadistica: Pagina::nueva("estadistica", "Estadística", "Descripción, distribuciones, pruebas, regresión, ANOVA, series temporales y control de procesos."),
@@ -315,6 +331,7 @@ impl App {
             paleta: comandos::Paleta::default(),
             esquema_plegado: None,
             pestana_esquema: 0,
+            panel_carpeta: PanelCarpeta::nuevo(),
             filtro_esquema: String::new(),
             esquema_cerrados: Default::default(),
             filtro_inicio: "30".into(),
@@ -329,6 +346,7 @@ impl App {
         self.id_catalogo = Some(self.motor.llamar("catalogo", json!({})));
         self.id_herr = Some(self.motor.llamar("herramientas", json!({})));
         self.id_ejemplos = Some(self.motor.llamar("ejemplos", json!({})));
+        self.calculo.pedir_carpeta(&mut self.motor);
         self.validacion.pedir_catalogo(&mut self.motor);
         // Tras un reinicio del motor no se pisa lo que la persona tenía abierto
         if self.mantenimiento.estado.is_null() {
@@ -349,6 +367,7 @@ impl App {
                         self.validacion.avance(id, fraccion, &texto);
                     }
                 }
+                Mensaje::Parada { id, valor } => self.calculo.recibir_parada(id, &valor, &mut self.compartido),
                 Mensaje::Terminado(_) => {
                     self.iniciado = false;
                 }
@@ -359,6 +378,8 @@ impl App {
                 }
                 Mensaje::Respuesta { id, ok, valor, error } => self.despachar(id, ok, &valor, &error),
             }
+            // Antes de atender nada más: otro módulo puede ejecutar código sin que se dibuje la página Cálculo
+            self.calculo.caducar_cambiadas(&mut self.compartido);
         }
     }
 
@@ -427,12 +448,15 @@ impl App {
             }
             return;
         }
-        if self.compartido.id_vars == Some(id) {
-            self.compartido.id_vars = None;
-            if ok {
-                self.compartido.fijar_variables(v);
-            } else {
+        let borrado = self.compartido.id_borrar.take_if(|i| *i == id).is_some();
+        if self.compartido.id_vars.take_if(|i| *i == id).is_some() || borrado {
+            if !ok {
                 self.aviso = err.to_string();
+            } else if borrado {
+                // Borrar no altera las variables que quedan
+                self.compartido.refrescar_variables(v);
+            } else {
+                self.compartido.fijar_variables(v);
             }
             return;
         }
@@ -537,10 +561,10 @@ impl App {
         let espacio = ui.spacing().item_spacing.x;
         ui.spacing_mut().item_spacing.x = 0.0;
         let mut ocupado = Rect::NOTHING;
-        if self.editor.id_sim.is_some() {
+        if let Some(id) = self.editor.id_sim {
             let d = ui::boton(ui, ui::EstiloBoton::Principal, Some(Icono::Detener), "Detener", "", true);
             if d.clicked() {
-                self.motor.llamar("cancelar", json!({}));
+                self.motor.cancelar(id);
             }
             ocupado = ocupado.union(d.rect);
             ui.add_space(8.0);
@@ -670,6 +694,12 @@ impl App {
 
     /// Entradas de la paleta: comandos, bloques del catálogo, ejemplos y variables.
     fn entradas_paleta(&self) -> Vec<comandos::Entrada> {
+        // Tras un doble clic en el lienzo solo se elige el bloque que va en ese punto
+        if self.editor.punto_insercion.is_some() {
+            let mut v = self.editor.entradas_paleta();
+            v.retain(|e| matches!(e.accion, comandos::Accion::Bloque(_)));
+            return v;
+        }
         let mut v = comandos::comandos_fijos();
         v.extend(self.editor.entradas_paleta());
         for x in &self.compartido.variables {
@@ -726,7 +756,21 @@ impl App {
         }
     }
 
+    /// Avisa y devuelve `true` si hay una ejecución en curso o detenida: el motor rechazaría cambiar de espacio de trabajo
+    /// y las variables de un proyecto acabarían guardadas en otro. En curso también cuenta porque puede detenerse
+    /// en un punto de interrupción mientras el diálogo de carpeta está abierto.
+    fn cambio_impedido(&mut self) -> bool {
+        let impedido = self.calculo.ejecutando();
+        if impedido {
+            self.aviso = "Hay una ejecución en curso o detenida en un punto de interrupción: espera a que termine o detenla antes de cambiar de proyecto.".into();
+        }
+        impedido
+    }
+
     fn abrir_proyecto(&mut self) {
+        if self.cambio_impedido() {
+            return;
+        }
         let Some(c) = rfd::FileDialog::new().set_title("Carpeta del proyecto").pick_folder() else { return };
         if let Err(e) = validar_proyecto(&c) {
             self.aviso = format!("No se abrió el proyecto: {e}");
@@ -965,7 +1009,19 @@ impl App {
             });
     }
 
-    /// Panel izquierdo de 280 px «Esquema del proyecto | Opciones» con el árbol del proyecto; se
+    /// Traslada al motor o al editor lo que pide el panel Carpeta; las órdenes se evalúan siempre como MATLAB.
+    fn atender_carpeta(&mut self, accion: AccionCarpeta) {
+        match accion {
+            AccionCarpeta::AbrirScript(ruta) => {
+                self.calculo.abrir_ruta(&ruta, None);
+                self.modulo = Modulo::Calculo;
+            }
+            AccionCarpeta::CargarMat(ruta) => self.calculo.evaluar_matlab(&mut self.motor, &orden_load(&ruta)),
+            AccionCarpeta::Cambiar(ruta) => self.calculo.evaluar_matlab(&mut self.motor, &orden_cd(&ruta)),
+        }
+    }
+
+    /// Panel izquierdo de 330 px «Esquema del proyecto | Carpeta | Opciones» con el árbol del proyecto; se
     /// pliega con «« y, por debajo de 1100 px de ancho, empieza plegado.
     fn esquema(&mut self, ctx: &egui::Context) {
         let pal = tema::p();
@@ -980,10 +1036,10 @@ impl App {
             });
             return;
         }
-        egui::SidePanel::left("esquema").default_width(280.0).width_range(200.0..=520.0).resizable(true).frame(egui::Frame::new().fill(pal.panel).stroke(egui::Stroke::new(1.0_f32, pal.linea))).show(ctx, |ui| {
+        egui::SidePanel::left("esquema").default_width(330.0).width_range(310.0..=520.0).resizable(true).frame(egui::Frame::new().fill(pal.panel).stroke(egui::Stroke::new(1.0_f32, pal.linea))).show(ctx, |ui| {
             egui::Frame::new().inner_margin(egui::Margin { left: 10, right: 6, top: 6, bottom: 0 }).show(ui, |ui| {
                 let mut pestana = self.pestana_esquema;
-                ui::barra_pestanas(ui, &["Esquema del proyecto", "Opciones"], &mut pestana, |ui| {
+                ui::barra_pestanas(ui, &PESTANAS_ESQUEMA, &mut pestana, |ui| {
                     if ui::boton_icono(ui, Icono::Plegar, 14.0, "Plegar el esquema").clicked() {
                         self.esquema_plegado = Some(true);
                     }
@@ -991,7 +1047,13 @@ impl App {
                 self.pestana_esquema = pestana;
             });
             tema::separador(ui);
-            if self.pestana_esquema == 1 {
+            if self.pestana_esquema == PESTANA_CARPETA {
+                if let Some(a) = self.panel_carpeta.ui(ui) {
+                    self.atender_carpeta(a);
+                }
+                return;
+            }
+            if self.pestana_esquema == PESTANA_OPCIONES {
                 egui::Frame::new().inner_margin(16).show(ui, |ui| {
                     self.control_zoom(ui);
                     ui.separator();
@@ -1301,6 +1363,9 @@ impl App {
     /// Proyecto vacío sin carpeta: diagrama, espacio de trabajo, scripts, plan de mantenimiento e
     /// informes nuevos, para que un guardado posterior no lleve nada del proyecto anterior.
     fn nuevo_proyecto(&mut self) {
+        if self.cambio_impedido() {
+            return;
+        }
         self.motor.llamar("limpiar_espacio", json!({}));
         self.compartido.variables.clear();
         self.editor.nuevo_diagrama();
@@ -2052,6 +2117,26 @@ fn guardar_png(img: &egui::ColorImage, ruta: &std::path::Path) {
     }
 }
 
+/// Pestañas del panel izquierdo, en el orden en que se dibujan.
+const PESTANAS_ESQUEMA: [&str; 3] = ["Esquema del proyecto", "Carpeta", "Opciones"];
+const PESTANA_CARPETA: usize = 1;
+const PESTANA_OPCIONES: usize = 2;
+
+/// Indica si F5 simula en el módulo: en Cálculo lo consume el módulo para ejecutar el script.
+fn f5_simula(modulo: Modulo) -> bool {
+    modulo != Modulo::Calculo
+}
+
+/// Orden MATLAB que cambia la carpeta actual; las comillas simples se duplican como exige MATLAB.
+fn orden_cd(ruta: &Path) -> String {
+    format!("cd('{}')", ruta.display().to_string().replace('\'', "''"))
+}
+
+/// Orden MATLAB que carga un archivo `.mat`.
+fn orden_load(ruta: &Path) -> String {
+    format!("load('{}')", ruta.display().to_string().replace('\'', "''"))
+}
+
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.atender_motor();
@@ -2079,8 +2164,12 @@ impl eframe::App for App {
             self.calculo.abrir_codigo(&mut self.motor, ruta, linea);
             self.modulo = Modulo::Calculo;
         }
-        // Atajos globales: F5 simula y Ctrl K abre la paleta de comandos
-        let (f5, ctrl_k) = ctx.input_mut(|i| (i.consume_key(egui::Modifiers::NONE, egui::Key::F5), i.consume_key(egui::Modifiers::COMMAND, egui::Key::K)));
+        if let Some(c) = self.calculo.carpeta_nueva.take() {
+            self.panel_carpeta.fijar_ruta(PathBuf::from(c));
+        }
+        // Atajos globales: F5 simula (en Cálculo ejecuta el script) y Ctrl K abre la paleta de comandos
+        let simula_f5 = f5_simula(self.modulo);
+        let (f5, ctrl_k) = ctx.input_mut(|i| (simula_f5 && i.consume_key(egui::Modifiers::NONE, egui::Key::F5), i.consume_key(egui::Modifiers::COMMAND, egui::Key::K)));
         // Con un campo de texto activo, F5 no saca a la persona de lo que está escribiendo
         if f5 && !ctx.wants_keyboard_input() && !self.paleta.abierta {
             self.simular();
@@ -2121,10 +2210,16 @@ impl eframe::App for App {
                 Modulo::Referencia => self.pagina_referencia(ui),
             }
         });
+        if self.editor.punto_insercion.is_some() && !self.paleta.abierta {
+            self.paleta.abrir();
+        }
         if self.paleta.abierta {
             let entradas = self.entradas_paleta();
             if let Some(a) = self.paleta.mostrar(ctx, &entradas) {
                 self.ejecutar_comando(ctx, a);
+            }
+            if !self.paleta.abierta {
+                self.editor.punto_insercion = None;
             }
         }
     }
@@ -2138,6 +2233,9 @@ impl eframe::App for App {
         storage.set_string("modo", self.modo.clave().to_string());
         storage.set_string("zoom", format!("{:.2}", self.zoom));
         storage.set_string("recientes", self.editor.recientes.join(","));
+        let (matlab, python) = self.calculo.historiales();
+        storage.set_string("historial_matlab", matlab);
+        storage.set_string("historial_python", python);
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
@@ -2195,6 +2293,140 @@ mod pruebas {
         assert_eq!(sumar_dias("2028-02-28", 1).as_deref(), Some("2028-02-29"));
         assert_eq!(sumar_dias("2027-02-28", 1).as_deref(), Some("2027-03-01"));
         assert_eq!(sumar_dias("fecha", 1), None);
+    }
+
+    /// Aplicación completa con su motor, dibujada sin ventana.
+    struct Banco {
+        ctx: egui::Context,
+        app: App,
+        marco: eframe::Frame,
+    }
+
+    impl Banco {
+        fn nuevo() -> Banco {
+            let ctx = egui::Context::default();
+            let opciones = Opciones {
+                captura: None,
+                modulo: None,
+                ejemplo: Some("lazo".into()),
+                simular: false,
+                guion: false,
+                herramientas: vec![],
+                valores: vec![],
+                pestana: None,
+                modo: None,
+                linealizar: false,
+            };
+            let app = App::nueva(&eframe::CreationContext::_new_kittest(ctx.clone()), opciones);
+            let mut b = Banco { ctx, app, marco: eframe::Frame::_new_kittest() };
+            b.hasta(|a| a.motor.listo && !a.editor.diagrama.sistema.bloques.is_empty());
+            b
+        }
+
+        /// Dibuja un cuadro con los eventos indicados y devuelve los textos a la vista con su centro.
+        fn cuadro(&mut self, events: Vec<egui::Event>) -> Vec<(String, Pos2)> {
+            let screen_rect = Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1440.0, 900.0)));
+            let (app, marco) = (&mut self.app, &mut self.marco);
+            let salida = self.ctx.run(egui::RawInput { screen_rect, events, ..Default::default() }, |ctx| eframe::App::update(app, ctx, marco));
+            let textos = salida.shapes.into_iter().filter_map(|f| match f.shape {
+                egui::Shape::Text(t) => Some((t.galley.text().to_string(), t.pos + t.galley.size() / 2.0)),
+                _ => None,
+            });
+            textos.collect()
+        }
+
+        fn hasta(&mut self, listo: impl Fn(&App) -> bool) {
+            let limite = std::time::Instant::now() + std::time::Duration::from_secs(60);
+            while !listo(&self.app) {
+                assert!(std::time::Instant::now() < limite, "el motor no responde");
+                self.cuadro(vec![]);
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        }
+
+        fn se_ve(&mut self, texto: &str) -> bool {
+            (0..3).any(|_| self.cuadro(vec![]).iter().any(|(t, _)| t.starts_with(texto)))
+        }
+
+        fn clic(&mut self, busca: impl Fn(&str) -> bool) {
+            // Las ventanas tardan unos cuadros en asentar su posición
+            (0..30).for_each(|_| drop(self.cuadro(vec![])));
+            let textos = self.cuadro(vec![]);
+            let hallados: Vec<Pos2> = textos.iter().filter(|(t, _)| busca(t)).map(|t| t.1).collect();
+            // El del medio: los de los extremos de una rejilla pueden quedar recortados
+            let pos = *hallados.get(hallados.len() / 2).expect("el texto que se pulsa");
+            let boton = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+            for e in [vec![egui::Event::PointerMoved(pos)], vec![boton(true)], vec![boton(false)], vec![]] {
+                self.cuadro(e);
+            }
+        }
+
+        fn simular(&mut self, t_fin: f64) {
+            self.app.editor.diagrama.solver.insert("t_fin".into(), json!(t_fin));
+            self.app.simular();
+            assert!(self.app.editor.id_sim.is_some());
+            self.hasta(|a| a.editor.id_sim.is_none());
+        }
+
+        fn forma(&self) -> String {
+            self.app.compartido.variables.iter().find(|v| v.nombre == "salida_lazo").map(|v| v.forma.clone()).unwrap_or_default()
+        }
+
+        /// Simula, abre la variable exportada y deja una de sus celdas a medio escribir; devuelve su forma.
+        fn con_celda_pendiente() -> (Banco, String) {
+            let mut b = Banco::nuevo();
+            b.simular(12.0);
+            b.app.modulo = Modulo::Calculo;
+            b.clic(|t| t == "salida_lazo");
+            let limite = std::time::Instant::now() + std::time::Duration::from_secs(60);
+            while !b.se_ve("double ") {
+                assert!(std::time::Instant::now() < limite, "la pestaña no se abre");
+            }
+            b.clic(|t| t.contains('.') && t.parse::<f64>().is_ok());
+            b.cuadro(vec![egui::Event::Text("9".into())]);
+            let forma = b.forma();
+            (b, forma)
+        }
+    }
+
+    #[test]
+    fn simular_caduca_la_variable_abierta_aunque_se_ejecute_algo_desde_otro_modulo() {
+        let (mut b, antes) = Banco::con_celda_pendiente();
+        b.app.modulo = Modulo::Bloques;
+        b.simular(2.0);
+        assert_ne!(b.forma(), antes, "la simulación cambia la variable");
+        b.app.modulo = Modulo::Estadistica;
+        b.app.atender_carpeta(AccionCarpeta::Cambiar(std::env::temp_dir()));
+        b.app.modulo = Modulo::Calculo;
+        assert!(b.se_ve("Valores anteriores"));
+        assert!(b.se_ve("La celda que se estaba escribiendo no se ha enviado"));
+    }
+
+    #[test]
+    fn borrar_una_variable_no_caduca_las_demas() {
+        let (mut b, _) = Banco::con_celda_pendiente();
+        b.app.compartido.id_borrar = Some(b.app.motor.llamar("borrar_variable", json!({"nombre": "ultima_simulacion"})));
+        b.hasta(|a| a.compartido.id_borrar.is_none());
+        assert!(!b.se_ve("Valores anteriores"));
+    }
+
+    #[test]
+    fn f5_solo_simula_fuera_de_calculo() {
+        assert!(!f5_simula(Modulo::Calculo));
+        assert!(f5_simula(Modulo::Bloques));
+    }
+
+    #[test]
+    fn las_pestanas_del_esquema_conservan_su_orden() {
+        assert_eq!(PESTANAS_ESQUEMA[0], "Esquema del proyecto");
+        assert_eq!(PESTANAS_ESQUEMA[PESTANA_CARPETA], "Carpeta");
+        assert_eq!(PESTANAS_ESQUEMA[PESTANA_OPCIONES], "Opciones");
+    }
+
+    #[test]
+    fn las_ordenes_de_carpeta_duplican_las_comillas_simples() {
+        assert_eq!(orden_cd(Path::new("C:/datos/it's")), "cd('C:/datos/it''s')");
+        assert_eq!(orden_load(Path::new("a.mat")), "load('a.mat')");
     }
 
     #[test]

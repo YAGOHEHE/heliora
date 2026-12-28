@@ -11,7 +11,7 @@ en una sola aplicación de escritorio, sin conexión a internet.
 
 [![Comprobación](https://github.com/YAGOHEHE/heliora/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YAGOHEHE/heliora/actions/workflows/ci.yml)
 [![Instaladores](https://github.com/YAGOHEHE/heliora/actions/workflows/instaladores.yml/badge.svg?branch=main)](https://github.com/YAGOHEHE/heliora/actions/workflows/instaladores.yml)
-![Versión](https://img.shields.io/badge/versión-1.0.0-f5a623)
+![Versión](https://img.shields.io/badge/versión-1.1.0-f5a623)
 ![Plataformas](https://img.shields.io/badge/plataformas-Windows%20%7C%20macOS-555)
 ![Rust](https://img.shields.io/badge/Rust-egui-b7410e?logo=rust&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
@@ -32,8 +32,8 @@ Heliora reúne en una ventana el trabajo de ingeniería de una planta fotovoltai
 
 | Área | Qué permite |
 |---|---|
-| **Simulación** | Diagramas de bloques con 127 bloques (eléctrica, potencia, fotovoltaica, térmica, máquinas, almacenamiento, control), cinco solvers y linealización. |
-| **Cálculo** | Consola y scripts de Python con espacio de trabajo, importación de datos y gráficas 2D y 3D. |
+| **Simulación** | Diagramas de bloques con 128 bloques (eléctrica, potencia, fotovoltaica, térmica, máquinas, almacenamiento, control), cinco solvers y linealización. |
+| **Cálculo** | Consola y scripts de Python o con sintaxis MATLAB, con espacio de trabajo, importación de datos y gráficas 2D y 3D. |
 | **Análisis** | Electrónica de potencia, módulos FV, estadística y aprendizaje automático mediante formularios con informes exportables. |
 | **Operación** | Datos SCADA, KPIs de planta, detección de fallas, fiabilidad y planificación del mantenimiento. |
 | **Validación** | Banco de pruebas por fases contra soluciones analíticas y hojas de datos, con el error de cada medida. |
@@ -88,11 +88,18 @@ la última simulación con su huella sha256. «Linealizar aquí» deja además e
 
 ### Entorno de cálculo
 
-Consola y scripts de Python, espacio de trabajo con vista y exportación de variables, importación de
+Consola y scripts de Python o con sintaxis MATLAB, espacio de trabajo con vista y exportación de variables, importación de
 CSV (también los de Excel en español: separador «;», coma decimal y Windows-1252), TSV y Parquet, y
 gráficas exportables a PNG y SVG.
 
 ![Entorno de cálculo con un script, variables y una superficie 3D](docs/capturas/calculo.png)
+
+El lenguaje MATLAB es un intérprete propio que no necesita MATLAB y comparte las variables con Python, los
+formularios y los bloques. Cubre un subconjunto del lenguaje, con cerca de 400 funciones (matrices, texto,
+gráficas, ecuaciones diferenciales, optimización, señal y control), `sim` para simular diagramas, puntos de
+interrupción y perfilador. No admite `classdef`, tablas, `string`, enteros ni matrices de más de dos dimensiones.
+La compatibilidad se comprueba frente a GNU Octave, no frente a MATLAB; el alcance está en
+[docs/diseno_lenguaje_matlab.md](docs/diseno_lenguaje_matlab.md).
 
 ### Electrónica de potencia
 
@@ -166,7 +173,7 @@ flowchart LR
 |---|---|
 | Ventana | Rust, [egui/eframe](https://github.com/emilk/egui) 0.33; iconos SVG con `egui_extras`; Roboto y Roboto Mono (OFL) |
 | Motor de cálculo | Python 3.12 con NumPy, SciPy, pandas, scikit-learn, statsmodels y pvlib |
-| Formato de proyecto | Carpeta con JSON canónico, CSV o Parquet y scripts `.py`, pensada para Git |
+| Formato de proyecto | Carpeta con JSON canónico, CSV o Parquet y scripts `.py` y `.m`, pensada para Git |
 | Instaladores | python-build-standalone, Inno Setup (Windows), `.app`/`.dmg` (macOS) |
 | Integración continua | GitHub Actions: comprobación en Windows, macOS y Linux; instaladores |
 
@@ -184,6 +191,7 @@ Pruebas:
 
     cargo clippy -- -D warnings && cargo test
     cd engine && ../.venv/bin/python validar_todo.py      # Windows: ..\.venv\Scripts\python
+    ../.venv/bin/python validar_matlab.py                 # lenguaje MATLAB, desde engine/
 
 ```
 heliora/
@@ -191,7 +199,8 @@ heliora/
 ├── engine/
 │   ├── heliora/         motor: servidor, simulación (sim/), librerías (lib/), herramientas, validación
 │   ├── ejemplos/        diagramas de ejemplo en JSON
-│   └── validar_todo.py  banco de pruebas completo
+│   ├── validar_todo.py  banco de pruebas por fases
+│   └── validar_matlab.py  compatibilidad del lenguaje MATLAB
 ├── packaging/           instaladores de Windows y macOS
 ├── docs/                documentación técnica y capturas
 └── MECHANICS.md         origen de cada valor del modelo
@@ -203,7 +212,8 @@ heliora/
 |---|---|
 | [docs/desarrollo.md](docs/desarrollo.md) | Entorno local, mapa de archivos, pruebas, procedencia de resultados, proyectos y Git, CI |
 | [MECHANICS.md](MECHANICS.md) | De dónde sale cada valor del modelo y cuáles son estimados |
-| [docs/diseno_motor_dae.md](docs/diseno_motor_dae.md) | Diseño del motor DAE. El motor está construido y en revisión: los arreglos B1-B4 esperan en el PR #2 y el diseño, la revisión humana |
+| [docs/diseno_motor_dae.md](docs/diseno_motor_dae.md) | Diseño del motor DAE, construido como solver opcional. El diseño está pendiente de revisión humana |
+| [docs/diseno_lenguaje_matlab.md](docs/diseno_lenguaje_matlab.md) | Alcance y diseño del lenguaje MATLAB, sus gráficas, el depurador y el perfilador |
 
 ## Licencia
 

@@ -130,20 +130,33 @@ pub fn comandos_fijos() -> Vec<Entrada> {
     v
 }
 
-/// Entradas que contienen todas las palabras de la consulta, sin distinguir mayúsculas.
+/// Texto en minúsculas y sin tildes ni diéresis, para comparar.
+fn plano(t: &str) -> String {
+    let sin_tilde = |c| match c {
+        'á' => 'a',
+        'é' => 'e',
+        'í' => 'i',
+        'ó' => 'o',
+        'ú' | 'ü' => 'u',
+        c => c,
+    };
+    t.to_lowercase().chars().map(sin_tilde).collect()
+}
+
+/// Entradas que contienen todas las palabras de la consulta, sin distinguir mayúsculas ni tildes.
 /// Primero las que empiezan por la consulta; después, en el orden de origen.
 pub fn filtrar<'a>(entradas: &'a [Entrada], consulta: &str, max: usize) -> Vec<&'a Entrada> {
-    let q = consulta.trim().to_lowercase();
+    let q = plano(consulta.trim());
     let palabras: Vec<&str> = q.split_whitespace().collect();
     let mut v: Vec<(bool, usize, &Entrada)> = entradas
         .iter()
         .enumerate()
         .filter_map(|(i, e)| {
-            let pajar = format!("{} {} {}", e.texto, e.detalle, e.clase).to_lowercase();
+            let pajar = plano(&format!("{} {} {}", e.texto, e.detalle, e.clase));
             palabras
                 .iter()
                 .all(|p| pajar.contains(p))
-                .then(|| (!e.texto.to_lowercase().starts_with(&q), i, e))
+                .then(|| (!plano(&e.texto).starts_with(&q), i, e))
         })
         .collect();
     v.sort_by_key(|(no_prefijo, i, _)| (*no_prefijo, *i));
@@ -310,6 +323,7 @@ mod pruebas {
         assert_eq!(r.len(), 1);
         assert_eq!(r[0].accion, Accion::Bloque("boost".into()));
         assert!(filtrar(&e, "boost fotovoltaica", 10).is_empty());
+        assert_eq!(filtrar(&e, "bóost", 10).len(), 1);
     }
 
     #[test]

@@ -41,6 +41,8 @@ ESCALA_MINIMA = 1.0                    # propia: el original toma un umbral que 
 # Heliora solo tiene perturbación completa, así que por encima de ese tamaño se niega con un aviso.
 MAX_ENTRADAS_JACOBIANO = 26843545
 FUENTES = ("escalon", "constante", "senoidal", "rampa", "entrada", "tren_pulsos")
+# Su salida depende de muestras anteriores: con el instante fijo no responde a la entrada y su ganancia saldría nula.
+CON_HISTORIAL = ("derivador", "memoria", "retardo")
 
 
 def _entradas_por_defecto(diagrama):
@@ -108,8 +110,8 @@ def linealizar(diagrama, espacio=None, entradas=None, salidas=None, punto=None, 
         modelo compilado (para la procedencia).
 
     Raises:
-        ErrorDiagrama: si el diagrama tiene bloques de tiempo discreto, si faltan entradas o
-            salidas, o si el modelo sería demasiado grande.
+        ErrorDiagrama: si el diagrama tiene bloques de tiempo discreto o que dependen de muestras
+            anteriores, si faltan entradas o salidas, o si el modelo sería demasiado grande.
     """
     entradas = list(entradas or _entradas_por_defecto(diagrama))
     salidas = list(salidas or _salidas_por_defecto(diagrama, entradas))
@@ -122,6 +124,13 @@ def linealizar(diagrama, espacio=None, entradas=None, salidas=None, punto=None, 
             f"No se puede linealizar un diagrama con tiempo discreto: {bloques}. Su estado muestreado no entra "
             "en el modelo continuo (A, B, C, D), que describiría otro sistema. Sustituye esos bloques por sus "
             "equivalentes continuos para linealizar.")
+    historial = [b.etiqueta for b in m.lista if b.tipo in CON_HISTORIAL]
+    if historial:
+        raise ErrorDiagrama(
+            f"No se puede linealizar un diagrama con {', '.join(f'«{e}»' for e in historial[:6])}: su salida depende de "
+            "muestras anteriores, que no entran en el modelo continuo (A, B, C, D), y ese camino saldría con ganancia "
+            "nula. Sustituye esos bloques por una función de transferencia (por ejemplo, una aproximación de Padé del "
+            "retardo) para linealizar.")
     cfg = dict(diagrama.get("solver", {}))
     punto = dict(punto or {})
     # 1. Punto de operación
@@ -177,6 +186,9 @@ def linealizar(diagrama, espacio=None, entradas=None, salidas=None, punto=None, 
                 metodo_punto += ", refinado con Newton (f = 0)"
         except (SinSolucion, np.linalg.LinAlgError):
             metodo_punto += " (Newton no convergió: estado simulado)"
+    fijos = [b.etiqueta for b in m.lista if b.tipo == "mppt"]
+    if fijos:
+        metodo_punto += f"; ciclo de trabajo fijo en {', '.join(f'«{e}»' for e in fijos)}"
     # 2. Jacobianos
     n, p_, q = x.size, len(u0), len(dirs_y)
     if (n + q) * (n + p_) > MAX_ENTRADAS_JACOBIANO:

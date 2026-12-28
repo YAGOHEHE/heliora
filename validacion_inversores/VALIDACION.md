@@ -85,7 +85,8 @@ regla que el inversor conmutado aplica con la tensión de bus:
 
 cada una con el factor térmico `1 + a_E·(Tj − T_ref)` si el puerto «th» está conectado. La prueba
 `engine/heliora/validacion/pruebas_igbt.py` lo fija contra el cálculo analítico por evento (rama de medio puente
-desde 1000 V, 500 A, `k_i` = 1 y 2; error ≤ 0.05 %). La columna «P total − P conducción» de la tabla es la
+desde 1000 V, 500 A, `k_i` = 1 y 2; criterio de la prueba: error ≤ 0.2 %; mayor error medido: 0.052 %).
+La columna «P total − P conducción» de la tabla es la
 pérdida de conmutación medida en este banco.
 
 ## [4] Estimador de Tj / ΔTj observable a 5 minutos
@@ -103,12 +104,13 @@ retenida 5 min (`retenedor_zoh`, Ts = 300 s) y muestreada cada 300 s (`muestreo`
 | 0.75 | 2554.8 | 132.8209 | 132.8209 | 0.0000 % | 132.5627 | 0.1947 % | 87.821 |
 | 1 | 2713.5 | 146.7548 | 146.7548 | 0.0000 % | 146.5955 | 0.1087 % | 101.755 |
 
-### B. Perfil de pérdidas que cambia cada 5 min: peor error relativo 5.04e-14
+### B. Perfil de pérdidas que cambia cada 5 min: peor error relativo 5.57e-14
 
 ### C. cal_model_termico
 
 cal_model calibrado (los parámetros de la reproducción validada de OPDENERGY) con la rama del estimador; la cápsula
-sigue a `PE_Temp` y P_igbt = F_PE·P_loss/N_IGBT.
+sigue a `PE_Temp` y P_igbt = F_PE·P_loss/N_IGBT. Peor error relativo de Tj a 5 min frente a
+PE_Temp + P_igbt·ΣRth: 5.04e-14.
 
 | Señal | Heliora (1 h) | Simulink | Error |
 |---|---|---|---|

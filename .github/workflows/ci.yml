@@ -29,6 +29,9 @@ jobs:
       - name: Validación por fases
         working-directory: engine
         run: ../$PY -W ignore validar_todo.py
+      - name: Compatibilidad del lenguaje MATLAB
+        working-directory: engine
+        run: ../$PY -W ignore validar_matlab.py --detalle
       # La ventana se distribuye para Windows y macOS; en Linux solo se valida el motor
       - uses: dtolnay/rust-toolchain@stable
         if: matrix.os != 'ubuntu-latest'

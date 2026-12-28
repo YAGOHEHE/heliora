@@ -1,0 +1,2122 @@
+{
+ "texto: bin2dec": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     255
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     NaN
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "texto: bin2dec celda": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     1,
+     2,
+     3
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   }
+  }
+ },
+ "texto: blanks": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "   "
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "[  ]"
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "texto: blanks negativo": {
+  "error": "blanks: N must be a non-negative integer",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "texto: contains argumento no texto": {
+  "error": "'contains' undefined near line 4, column 5\n\nThe âcontainsâ function is not yet implemented in Octave.\n\nPlease read <https://www.octave.org/missing.html> to learn how you can\ncontribute missing functionality.",
+  "id": "Octave:undefined-function",
+  "salida": "",
+  "variables": {}
+ },
+ "texto: deblank": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     2
+    ],
+    "texto": "ab"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     0,
+     0
+    ],
+    "texto": ""
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "  ab"
+   },
+   "d": {
+    "clase": "char",
+    "tam": [
+     0,
+     0
+    ],
+    "texto": ""
+   },
+   "e": {
+    "clase": "char",
+    "tam": [
+     1,
+     2
+    ],
+    "texto": "ab"
+   }
+  }
+ },
+ "texto: deblank celda": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       2
+      ],
+      "texto": " b"
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "texto: dec2bin": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "101"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "0"
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     8
+    ],
+    "texto": "00000101"
+   },
+   "d": {
+    "clase": "char",
+    "tam": [
+     1,
+     8
+    ],
+    "texto": "11111111"
+   },
+   "e": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "1"
+   }
+  }
+ },
+ "texto: dec2bin negativo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     8
+    ],
+    "texto": "11111111"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     8
+    ],
+    "texto": "11111101"
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     16
+    ],
+    "texto": "1111111101111111"
+   }
+  }
+ },
+ "texto: dec2bin no entero": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "1"
+   }
+  }
+ },
+ "texto: dec2hex": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     2
+    ],
+    "texto": "FF"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "0"
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "00FF"
+   },
+   "d": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "1000"
+   }
+  }
+ },
+ "texto: endsWith": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "logical",
+    "real": [
+     0,
+     1,
+     0
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "d": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "texto: endsWith IgnoreCase y vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "texto: endsWith argumento no texto": {
+  "error": "endsWith: PATTERN must be a string or cell array of strings",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "texto: fliplr de texto": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "cba"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     0,
+     0
+    ],
+    "texto": ""
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "a"
+   }
+  }
+ },
+ "texto: hex2dec": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     255
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     255
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "double",
+    "real": [
+     NaN
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     10,
+     16
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   }
+  }
+ },
+ "texto: num2str basico": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     7
+    ],
+    "texto": "1234567"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "-0.5"
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "1"
+   },
+   "d": {
+    "clase": "char",
+    "tam": [
+     1,
+     7
+    ],
+    "texto": "1  2  3"
+   },
+   "e": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "3.1416"
+   },
+   "f": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "g": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "texto: num2str con formato": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     7
+    ],
+    "texto": "3.14159"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     2
+    ],
+    "texto": "42"
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "123"
+   },
+   "d": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "1,2,3,"
+   },
+   "e": {
+    "clase": "char",
+    "tam": [
+     1,
+     5
+    ],
+    "texto": "003.0"
+   }
+  }
+ },
+ "texto: num2str con precision": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     9
+    ],
+    "texto": "3.1415927"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     8
+    ],
+    "texto": "1.23e+03"
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "0.5"
+   }
+  }
+ },
+ "texto: num2str de matriz": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "x": {
+    "clase": "char",
+    "tam": [
+     2,
+     4
+    ],
+    "texto": [
+     "1  2",
+     "3  4"
+    ]
+   }
+  }
+ },
+ "texto: regexp argumento no texto": {
+  "error": "",
+  "id": "",
+  "salida": "warning: implicit conversion from scalar to sq_string\nwarning: called from\n    ~\\AppData\\Local\\Temp\\tmpixqqu0dc\\caso_0020.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "variables": {
+   "x": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     1,
+     0
+    ]
+   }
+  }
+ },
+ "texto: regexp celda de textos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "cell",
+      "elementos": [
+       {
+        "clase": "char",
+        "tam": [
+         1,
+         1
+        ],
+        "texto": "1"
+       }
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "cell",
+      "elementos": [
+       {
+        "clase": "char",
+        "tam": [
+         1,
+         2
+        ],
+        "texto": "22"
+       }
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "cell",
+      "elementos": [],
+      "tam": [
+       1,
+       0
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "s": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       2
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       2,
+       3
+      ],
+      "tam": [
+       1,
+       2
+      ]
+     }
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   }
+  }
+ },
+ "texto: regexp faltan argumentos": {
+  "error": "Invalid call to regexp.  Correct usage is:\n\n -- [S, E, TE, M, T, NM, SP] = regexp (STR, PAT)\n -- [...] = regexp (STR, PAT, \"OPT1\", ...)",
+  "id": "Octave:invalid-fun-call",
+  "salida": "",
+  "variables": {}
+ },
+ "texto: regexp ignorecase": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "A"
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "n": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "texto: regexp inicio por defecto": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "i": {
+    "clase": "double",
+    "real": [
+     2,
+     10
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "j": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     1,
+     0
+    ]
+   }
+  }
+ },
+ "texto: regexp limites de palabra": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "t"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "c"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "s"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "n": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "e"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "t"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "t"
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "texto: regexp lineanchors": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "c"
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "n": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "texto: regexp match y tokens": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       2
+      ],
+      "texto": "12"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       3
+      ],
+      "texto": "345"
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "t": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "cell",
+      "elementos": [
+       {
+        "clase": "char",
+        "tam": [
+         1,
+         1
+        ],
+        "texto": "k"
+       },
+       {
+        "clase": "char",
+        "tam": [
+         1,
+         1
+        ],
+        "texto": "v"
+       }
+      ],
+      "tam": [
+       1,
+       2
+      ]
+     },
+     {
+      "clase": "cell",
+      "elementos": [
+       {
+        "clase": "char",
+        "tam": [
+         1,
+         1
+        ],
+        "texto": "a"
+       },
+       {
+        "clase": "char",
+        "tam": [
+         1,
+         1
+        ],
+        "texto": "b"
+       }
+      ],
+      "tam": [
+       1,
+       2
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "texto: regexp names": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "n": {
+    "campos": [
+     "anio",
+     "mes"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "anio": {
+       "clase": "char",
+       "tam": [
+        1,
+        4
+       ],
+       "texto": "2024"
+      },
+      "mes": {
+       "clase": "char",
+       "tam": [
+        1,
+        2
+       ],
+       "texto": "05"
+      }
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "texto: regexp names varias coincidencias": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "n": {
+    "campos": [
+     "l",
+     "d"
+    ],
+    "clase": "struct",
+    "elementos": [
+     {
+      "d": {
+       "clase": "char",
+       "tam": [
+        1,
+        1
+       ],
+       "texto": "1"
+      },
+      "l": {
+       "clase": "char",
+       "tam": [
+        1,
+        1
+       ],
+       "texto": "a"
+      }
+     },
+     {
+      "d": {
+       "clase": "char",
+       "tam": [
+        1,
+        2
+       ],
+       "texto": "22"
+      },
+      "l": {
+       "clase": "char",
+       "tam": [
+        1,
+        1
+       ],
+       "texto": "b"
+      }
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "texto: regexp once": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "char",
+    "tam": [
+     1,
+     2
+    ],
+    "texto": "12"
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "texto: regexp once sin coincidencia": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "char",
+    "tam": [
+     0,
+     0
+    ],
+    "texto": ""
+   },
+   "s": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     0,
+     0
+    ]
+   },
+   "t": {
+    "clase": "cell",
+    "elementos": [],
+    "tam": [
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "texto: regexp opcion desconocida": {
+  "error": "regexp: unrecognized option",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "texto: regexp orden pedido y resto": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "e2": {
+    "clase": "double",
+    "real": [
+     2,
+     4
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "m": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       2
+      ],
+      "texto": "a1"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       2
+      ],
+      "texto": "b2"
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "m2": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "1"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "2"
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "s2": {
+    "clase": "double",
+    "real": [
+     2,
+     4
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "t": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "cell",
+      "elementos": [
+       {
+        "clase": "char",
+        "tam": [
+         1,
+         1
+        ],
+        "texto": "a"
+       }
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "cell",
+      "elementos": [
+       {
+        "clase": "char",
+        "tam": [
+         1,
+         1
+        ],
+        "texto": "b"
+       }
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "texto: regexp orden por defecto de salidas": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "e": {
+    "clase": "double",
+    "real": [
+     4,
+     9
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "m": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       2
+      ],
+      "texto": "12"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       3
+      ],
+      "texto": "345"
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "nm": {
+    "campos": [],
+    "clase": "struct",
+    "elementos": [
+     {},
+     {}
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     3,
+     7
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "sp": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       2
+      ],
+      "texto": "ab"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       2
+      ],
+      "texto": "cd"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       0,
+       0
+      ],
+      "texto": ""
+     }
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "t": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "cell",
+      "elementos": [
+       {
+        "clase": "char",
+        "tam": [
+         1,
+         1
+        ],
+        "texto": "1"
+       },
+       {
+        "clase": "char",
+        "tam": [
+         1,
+         1
+        ],
+        "texto": "2"
+       }
+      ],
+      "tam": [
+       1,
+       2
+      ]
+     },
+     {
+      "clase": "cell",
+      "elementos": [
+       {
+        "clase": "char",
+        "tam": [
+         1,
+         1
+        ],
+        "texto": "3"
+       },
+       {
+        "clase": "char",
+        "tam": [
+         1,
+         2
+        ],
+        "texto": "45"
+       }
+      ],
+      "tam": [
+       1,
+       2
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "te": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       3,
+       4,
+       3,
+       4
+      ],
+      "tam": [
+       2,
+       2
+      ]
+     },
+     {
+      "clase": "double",
+      "real": [
+       7,
+       8,
+       7,
+       9
+      ],
+      "tam": [
+       2,
+       2
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "texto: regexp patron invalido": {
+  "error": "regexp: missing closing parenthesis at position 1 of expression",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "texto: regexp split": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "b"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       0,
+       0
+      ],
+      "texto": ""
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "c"
+     }
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   },
+   "q": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       3
+      ],
+      "texto": "abc"
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "texto: regexp split de vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "cell",
+    "elementos": [],
+    "tam": [
+     1,
+     0
+    ]
+   },
+   "p": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       0,
+       0
+      ],
+      "texto": ""
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "texto: regexp start end": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "e": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     5
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     1,
+     3,
+     5
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "texto: regexp texto vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "cell",
+    "elementos": [],
+    "tam": [
+     1,
+     0
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [],
+    "tam": [
+     1,
+     0
+    ]
+   }
+  }
+ },
+ "texto: regexp tokenExtents": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "te": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "double",
+      "real": [
+       2,
+       3,
+       2,
+       3
+      ],
+      "tam": [
+       2,
+       2
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "texto: regexpi": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "m": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "a"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       1
+      ],
+      "texto": "A"
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "s": {
+    "clase": "double",
+    "real": [
+     3
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "texto: regexprep argumento no texto": {
+  "error": "",
+  "id": "",
+  "salida": "warning: implicit conversion from scalar to sq_string\nwarning: called from\n    ~\\AppData\\Local\\Temp\\tmpixqqu0dc\\caso_0029.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "variables": {
+   "x": {
+    "clase": "char",
+    "tam": [
+     1,
+     1
+    ],
+    "texto": "\u0001"
+   }
+  }
+ },
+ "texto: regexprep celda de patrones": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "12c"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "zzc"
+   }
+  }
+ },
+ "texto: regexprep celda de textos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       2
+      ],
+      "texto": "aX"
+     },
+     {
+      "clase": "char",
+      "tam": [
+       1,
+       2
+      ],
+      "texto": "cX"
+     }
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "texto: regexprep cero y dolar literal": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     5
+    ],
+    "texto": "a[b]c"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "a$c"
+   }
+  }
+ },
+ "texto: regexprep escape en reemplazo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     97,
+     10,
+     98
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "texto: regexprep grupos": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "r": {
+    "clase": "char",
+    "tam": [
+     1,
+     11
+    ],
+    "texto": "world hello"
+   }
+  }
+ },
+ "texto: regexprep ignorecase y once": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "xxxx"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "xaaa"
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     4
+    ],
+    "texto": "xAxA"
+   }
+  }
+ },
+ "texto: regexprep sin coincidencia y vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     3
+    ],
+    "texto": "abc"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     0,
+     0
+    ],
+    "texto": ""
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     2
+    ],
+    "texto": "ac"
+   }
+  }
+ },
+ "texto: sprintf con celda": {
+  "error": "sprintf: wrong type argument 'cell'",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
+ "texto: sprintf con vectores": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "1,2,3,"
+   },
+   "b": {
+    "clase": "char",
+    "tam": [
+     1,
+     8
+    ],
+    "texto": "1-3;2-4;"
+   },
+   "c": {
+    "clase": "char",
+    "tam": [
+     1,
+     5
+    ],
+    "texto": "ab=5 "
+   },
+   "d": {
+    "clase": "char",
+    "tam": [
+     1,
+     0
+    ],
+    "texto": ""
+   },
+   "e": {
+    "clase": "char",
+    "tam": [
+     1,
+     6
+    ],
+    "texto": "1 and "
+   }
+  }
+ },
+ "texto: startsWith": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "logical",
+    "real": [
+     1,
+     0,
+     0
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   },
+   "d": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "texto: startsWith IgnoreCase y vacio": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "c": {
+    "clase": "logical",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "d": {
+    "clase": "logical",
+    "real": [
+     0
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ }
+}

@@ -57,6 +57,7 @@ class Matematica(Bloque):
         if f not in _UNARIAS and f not in _BINARIAS:
             raise ValueError(f"Bloque «{self.etiqueta}»: función desconocida «{f}»")
         self.binaria = f in _BINARIAS
+        self.entradas_opcionales = () if self.binaria else ("u2",)
         self.fn = _BINARIAS.get(f) or _UNARIAS[f]
 
     @override
@@ -144,6 +145,8 @@ class Logica(Bloque):
     def preparar(self):
         if self.p["op"] not in _LOGICAS:
             raise ValueError(f"Bloque «{self.etiqueta}»: operación desconocida «{self.p['op']}»")
+        if self.p["op"] == "NOT":
+            self.entradas_opcionales = tuple(self.puertos(self.crudos)["entradas"][1:])
 
     @override
     def salida(self, t, x, u):
@@ -236,6 +239,7 @@ class ProductoMatricial(Bloque):
     @override
     def preparar(self):
         self.A = np.atleast_2d(np.asarray(self.p["A"], dtype=float))
+        self.entradas_opcionales = () if self.p["modo"] == "U1·U2" else ("u2",)
 
     @override
     def salida(self, t, x, u):
