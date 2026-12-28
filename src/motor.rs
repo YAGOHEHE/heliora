@@ -663,6 +663,8 @@ mod pruebas {
             if !m.listo {
                 listo(&mut m);
             }
+            // Un arranque lento no debe sacar de la ventana de un minuto las caídas anteriores
+            m.reinicios.iter_mut().for_each(|r| *r = Instant::now());
             m.matar_para_prueba();
             esperar(&mut m, Duration::from_secs(5), |x| matches!(x, Mensaje::Reiniciado(_) | Mensaje::Terminado(_)).then_some(()));
         }
