@@ -802,5 +802,46 @@
     ]
    }
   }
+ },
+ "estadistica: prctile y quantile de un escalar": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     5,
+     5,
+     5
+    ],
+    "tam": [
+     3,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     5,
+     5
+    ],
+    "tam": [
+     2,
+     1
+    ]
+   },
+   "c": {
+    "clase": "double",
+    "real": [
+     5,
+     5
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
  }
 }

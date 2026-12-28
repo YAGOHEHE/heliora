@@ -386,7 +386,7 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
 - `periodogram`, `pwelch` y `spectrogram` comparten la escala: densidad en rad/muestra o en Hz si se da la
   frecuencia de muestreo, con media banda para señales reales. No restan la media. No admiten un vector de
   frecuencias, `'reassigned'` ni intervalos de confianza. `spectrogram` se dibuja como superficie 3D.
-- `findpeaks`: `MinPeakDistance` elimina también los picos situados justo a esa distancia; una meseta cuenta por
+- `findpeaks`: toda muestra `Inf` es un pico, también en los extremos; `MinPeakDistance` elimina también los picos situados justo a esa distancia; una meseta cuenta por
   su primera muestra. No admite `WidthReference`. Supuestos sin comprobar en MATLAB: un pico de igual
   altura no detiene la búsqueda de la prominencia ni del ancho, y las posiciones y los anchos siguen la
   orientación de `x`.

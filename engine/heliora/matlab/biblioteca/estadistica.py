@@ -157,7 +157,7 @@ def prctile(x, p, dim=None):
         return np.interp(q / 100 * v.size + 0.5, np.arange(1, v.size + 1), v)
 
     r = _por_rodajas(a, _eje(a, dim), q.size, percentiles)
-    if dim is None and a.size > 1 and 1 in a.shape and 1 in numerico(p).shape:
+    if dim is None and 1 in a.shape and 1 in numerico(p).shape:
         r = r.reshape(numerico(p).shape)
     return normalizar(r)
 

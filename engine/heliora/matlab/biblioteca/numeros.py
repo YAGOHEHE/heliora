@@ -30,12 +30,26 @@ def _enteros(x, nombre):
     """Matriz `int64` de un argumento cuyos valores deben ser enteros finitos.
 
     Raises:
-        ErrorMatlab: `dominio` si algún valor no es un entero finito.
+        ErrorMatlab: `dominio` si algún valor no es un entero finito o no cabe en `int64`.
     """
     m = _real(x)
     if not (np.isfinite(m) & (m == np.floor(m))).all():
         raise ErrorMatlab("dominio", f"{nombre}: all values must be integers.")
+    if (np.abs(m) >= 2.0 ** 63).any():
+        raise ErrorMatlab("dominio", f"{nombre}: values must be smaller than 2^63.")
     return m.astype(np.int64)
+
+
+def _enteros_positivos(x, nombre):
+    """Matriz `int64` de un argumento cuyos valores deben ser enteros positivos.
+
+    Raises:
+        ErrorMatlab: `dominio` si algún valor no lo es.
+    """
+    m = _enteros(x, nombre)
+    if (m < 1).any():
+        raise ErrorMatlab("dominio", f"{nombre}: input arguments must contain positive integers.")
+    return m
 
 
 def _natural(x, nombre):
@@ -66,8 +80,8 @@ def _binario(nombre, funcion, comprobar):
 
 
 _binario("gcd", np.gcd, _enteros)
-# El signo sale del producto de los signos y no de `x * y`, que desborda en int64.
-_binario("lcm", lambda x, y: np.lcm(x, y) * np.sign(x) * np.sign(y), _enteros)
+# El último producto se hace en coma flotante porque el resultado puede no caber en int64.
+_binario("lcm", lambda x, y: (x // np.gcd(x, y)).astype(np.float64) * y, _enteros_positivos)
 _binario("beta", lambda x, y: special.beta(x, y), lambda v, _: _real(v))
 
 

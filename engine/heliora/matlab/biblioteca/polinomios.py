@@ -55,8 +55,9 @@ def _separar_opciones(args):
 def polyfit(x, y, n, nargout=1):
     """Ajuste polinómico por mínimos cuadrados.
 
-    Con dos salidas devuelve también la estructura `S` (`R`, `df`, `normr`); con tres, `mu` = [media, desviación]
-    y el ajuste se hace sobre los datos centrados y escalados.
+    Con dos salidas devuelve también la estructura `S` (`R`, `df`, `normr`); con tres, `mu` = [media; desviación]
+    y el ajuste se hace sobre los datos centrados y escalados. Si hay menos puntos que coeficientes, avisa y da la
+    solución de norma mínima.
 
     Raises:
         ErrorMatlab: `dimensiones` si `x` e `y` no tienen los mismos elementos.
@@ -67,12 +68,16 @@ def polyfit(x, y, n, nargout=1):
         raise ErrorMatlab("dimensiones", "X and Y vectors must be the same size.")
     if grado < 0:
         raise ErrorMatlab("dominio", "The degree must be a non-negative integer.")
-    mu = np.array([[xs.mean(), xs.std(ddof=1) if xs.size > 1 else math.nan]])
+    mu = np.array([[xs.mean()], [xs.std(ddof=1) if xs.size > 1 else math.nan]])
     if nargout > 2:
-        xs = (xs - mu[0, 0]) / mu[0, 1]
+        xs = (xs - mu[0, 0]) / mu[1, 0]
     v = np.vander(xs, grado + 1)
     q, r = np.linalg.qr(v)
-    p = scipy.linalg.solve_triangular(r, q.conj().T @ ys)
+    if grado >= xs.size:
+        _avisar("MATLAB:polyfit:PolyNotUnique", "Polynomial is not unique; degree >= number of data points.")
+        p = np.linalg.lstsq(v, ys, rcond=None)[0]
+    else:
+        p = scipy.linalg.solve_triangular(r, q.conj().T @ ys)
     s = Estructura(R=normalizar(r), df=float(max(0, xs.size - (grado + 1))), normr=normalizar(np.linalg.norm(ys - v @ p)))
     return _salidas((p.reshape(1, -1), s, mu), nargout)
 

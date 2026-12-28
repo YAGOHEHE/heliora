@@ -41,6 +41,7 @@ CASOS = [
          "b = prctile([1; 2; 3; 4; 5], [25 50 75]);\ndisp(size(b))\ndisp(b)\nc = prctile([1; 2; 3; 4; 5], 30);\ndisp(c)",
          salida="1 3 1.7500 3.0000 4.2500 2", octave=False),
     Caso("estadistica: prctile bordes", G, "a = prctile([4 2], 50);\nb = prctile([3], [10 90]);\nc = prctile([1 NaN 3], 50);"),
+    Caso("estadistica: prctile y quantile de un escalar", G, "a = prctile(5, [25; 50; 75]);\nb = quantile(5, [0.25; 0.5]);\nc = prctile(5, [25 50]);"),
     Caso("estadistica: prctile fuera de rango", G, "a = prctile([1 2 3], 150);", error=("dominio", 1)),
     Caso("estadistica: normalize vector", G, "a = normalize([1 2 3 4]);\nb = normalize([2; 4; 6]);"),
     Caso("estadistica: normalize matriz", G, "a = normalize([1 10; 2 20; 3 60]);\nb = normalize([1 10; 2 20; 3 60], 2);"),

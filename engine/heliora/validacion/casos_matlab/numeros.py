@@ -9,9 +9,10 @@ _EXITOS = [
     ("gcd vacio", "a = gcd([], 5); s = size(a);"),
     ("lcm escalares", "a = lcm(4, 6);"),
     ("lcm expansion escalar", "a = lcm([2 3 4], 6); b = lcm(6, [2 3 4]);"),
-    ("lcm ceros y negativos", "a = lcm(0, 5); b = lcm(-4, 6); c = lcm(-4, -6); d = lcm(1, 1);"),
+    ("lcm unidad", "d = lcm(1, 1);"),
     ("lcm matrices", "a = lcm([2 3; 4 5], [6 7; 8 9]);"),
     ("lcm sin desbordar el signo", "a = lcm(3037000500, 3037000500);"),
+    ("lcm mayor que int64", "a = lcm(2^40, 3^25); b = lcm(4294967296, 4294967295);"),
     ("primes basico", "a = primes(30);"),
     ("primes bordes", "a = primes(2); b = primes(3); c = primes(100); n = numel(c);"),
     ("primes sin primos", "a = primes(1); b = primes(0); c = primes(-3); sa = size(a); sb = size(b); sc = size(c);"),
@@ -104,6 +105,9 @@ _EXITOS = [
 ]
 
 _ERRORES = [
+    ("gcd fuera de int64", "a = gcd(1e19, 10);", "dominio", 1),
+    ("lcm con un cero", "a = lcm([2 0], 5);", "dominio", 1),
+    ("lcm con un negativo", "a = lcm(-4, 6);", "dominio", 1),
     ("gcd tamanos distintos", "a = gcd([1 2 3], [1 2]);", "dimensiones", 1),
     ("gcd no entero", "a = gcd(2.5, 5);", "dominio", 1),
     ("lcm tamanos distintos", "a = lcm([1 2 3], [1 2]);", "dimensiones", 1),

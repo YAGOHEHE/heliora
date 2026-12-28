@@ -14,7 +14,10 @@ CASOS = [
          "[p, S] = polyfit([1 2 3 4 5], [2.1 3.9 6.2 7.8 10.1], 1);\ndf = S.df;\nnr = S.normr;\n"
          "t = size(S.R);\nn = norm(S.R'*S.R - [5 15; 15 55]) < 1e-9;\nclear S"),
     Caso("polinomios: polyfit centrado", G,
-         "[p, S, mu] = polyfit([1 2 3 4 5], [2.1 3.9 6.2 7.8 10.1], 1);\nclear S"),
+         "[p, S, mu] = polyfit([1 2 3 4 5], [2.1 3.9 6.2 7.8 10.1], 1);\nmu = mu(:);\nclear S"),
+    Caso("polinomios: polyfit orientacion de mu", G, "[p, S, mu] = polyfit(1:5, (1:5).^2, 1);\nok = isequal(size(mu), [2 1]);\nclear S", octave=False),
+    Caso("polinomios: polyfit con menos puntos que coeficientes", G,
+         "p = polyfit([1 2 3], [2 8 1], 5);\n[m, id] = lastwarn;\nok = max(abs(polyval(p, [1 2 3]) - [2 8 1])) < 1e-10 && strcmp(id, 'MATLAB:polyfit:PolyNotUnique');", octave=False),
     Caso("polinomios: polyfit tamanos distintos", G, "p = polyfit([1 2 3], [1 2], 1);", error=("dimensiones", 1)),
     Caso("polinomios: polyval escalar", G, "y = polyval([1 2 3], 2);"),
     Caso("polinomios: polyval vector", G, "y = polyval([1 0 -1], [0 1 2 3]);"),

@@ -1126,6 +1126,23 @@
    }
   }
  },
+ "numeros: gcd fuera de int64": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     10
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
  "numeros: gcd matrices": {
   "error": "",
   "id": "",
@@ -1333,7 +1350,7 @@
    }
   }
  },
- "numeros: lcm ceros y negativos": {
+ "numeros: lcm con un cero": {
   "error": "",
   "id": "",
   "salida": "",
@@ -1341,37 +1358,25 @@
    "a": {
     "clase": "double",
     "real": [
+     10,
      0
     ],
     "tam": [
      1,
-     1
+     2
     ]
-   },
-   "b": {
+   }
+  }
+ },
+ "numeros: lcm con un negativo": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
     "clase": "double",
     "real": [
      -12
-    ],
-    "tam": [
-     1,
-     1
-    ]
-   },
-   "c": {
-    "clase": "double",
-    "real": [
-     12
-    ],
-    "tam": [
-     1,
-     1
-    ]
-   },
-   "d": {
-    "clase": "double",
-    "real": [
-     1
     ],
     "tam": [
      1,
@@ -1448,6 +1453,33 @@
    }
   }
  },
+ "numeros: lcm mayor que int64": {
+  "error": "",
+  "id": "",
+  "salida": "warning: lcm: possible loss of precision\nwarning: called from\n    lcm at line 80 column 5\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpracopobh\\caso_0010.m at line 4 column 1\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\nwarning: lcm: possible loss of precision\nwarning: called from\n    lcm at line 80 column 5\n    C:\\Users\\jiahe.qiu\\AppData\\Local\\Temp\\tmpracopobh\\caso_0010.m at line 4 column 22\n    correr>uno at line 16 column 5\n    correr at line 7 column 5\n\n",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     9.316036781647365e+23
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     1.8446744069414584e+19
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
  "numeros: lcm no entero": {
   "error": "gcd: all values must be integers",
   "id": "",
@@ -1476,6 +1508,23 @@
   "id": "",
   "salida": "",
   "variables": {}
+ },
+ "numeros: lcm unidad": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "d": {
+    "clase": "double",
+    "real": [
+     1
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
  },
  "numeros: log1p bordes": {
   "error": "",

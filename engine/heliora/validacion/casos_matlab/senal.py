@@ -15,6 +15,9 @@ CASOS = [
     Caso("senal: ifft simetrica", G, "a = ifft([4 1+2i 0 5], 'symmetric');\nb = ifft([0 4 0 0], 'symmetric');\nc = ifft([1 2i 7], 'symmetric');\n"
          "ok = isreal(a) && max(abs(a - ifft([4 1+2i 0 1-2i]))) < 1e-15 && max(abs(b - [2 0 -2 0])) < 1e-15 && max(abs(c - ifft([1 2i -2i]))) < 1e-15;", octave=False),
     Caso("senal: fft compleja y vacia", G, "a = fft([1+2i, 3-1i, 2]);\nb = fft([]);\nn = size(fft(zeros(0, 3)));"),
+    Caso("senal: ifft de fft real", G,
+         "ok = true;\nfor n = [1 2 6 7 100 128 1000]\n  x = sin((1:n).^2);\n  y = ifft(fft(x));\n"
+         "  ok = ok && isreal(y) && max(abs(y - x)) < 1e-14 && isreal(ifft(fft(x).*fft(x)));\nend", octave=False),
     Caso("senal: fftshift", G, "a = fftshift(1:5);\nb = fftshift(1:4);\nc = ifftshift(1:5);\nd = fftshift([1 2 3; 4 5 6; 7 8 9]);\ne = fftshift([1 2 3; 4 5 6], 2);\nf = ifftshift(fftshift((1:7)'));"),
     Caso("senal: nextpow2", G, "a = nextpow2([1 2 3 4 5 1000 1024 0.3 0 -9]);\nb = nextpow2(1025);"),
     Caso("senal: espectro de amplitud", G,
@@ -45,10 +48,15 @@ CASOS = [
          "x = sin((1:40)/3) + (1:40)/10;\n[b, a] = butter(2, 0.3);\ny = filtfilt(b, a, x);\nz = filtfilt([1 1 1]/3, 1, x');\nw = filtfilt(b, a, [x' 2*x']);\nclear x a b"),
     Caso("senal: filtfilt corta", G, "y = filtfilt([1 1 1], 1, 1:6);", error=("dimensiones", 1), octave=False),
     Caso("senal: butter", G,
-         "[b, a] = butter(3, 0.2);\n[c, d] = butter(2, 0.6, 'high');\n[e, f] = butter(2, [0.2 0.5]);\n[g, h] = butter(1, [0.2 0.5], 'stop');\n[k, l] = butter(2, 10, 's');\nm = butter(2, 0.3);"),
+         "[b, a] = butter(3, 0.2);\n[c, d] = butter(2, 0.6, 'high');\n[e, f] = butter(2, [0.2 0.5]);\n[g, h] = butter(1, [0.2 0.5], 'stop');\nm = butter(2, 0.3);"),
+    Caso("senal: filtros analogicos", G,
+         "[b, a] = butter(3, 1, 's');\nok = isequal(size(b), [1 4]) && isequal(b(1:3), [0 0 0]) && abs(b(4) - 1) < 1e-12;\n"
+         "[b, a] = butter(2, [1 4], 's');\nok = ok && isequal(size([b; a]), [2 5]) && abs(b(3) - 9) < 1e-12 && isequal(b([1 2 4 5]), [0 0 0 0]);\n"
+         "[b, a] = cheby1(3, 1, 2, 's');\nok = ok && isequal(size(b), size(a)) && abs(polyval(b, 0)/polyval(a, 0) - 1) < 1e-12;\n"
+         "[b, a] = butter(2, 10, 's');\nok = ok && abs(abs(polyval(b, 10i)/polyval(a, 10i)) - 1/sqrt(2)) < 1e-12;", octave=False),
     Caso("senal: butter ceros y polos", G,
          "[z, p, k] = butter(3, 0.25);\nz = sort(real(z));\nr = sort(abs(p));\nn = [size(z) size(p)];\nz = round(z*1e4)/1e4;\nclear p"),
-    Caso("senal: cheby1", G, "[b, a] = cheby1(4, 0.5, 0.3);\n[c, d] = cheby1(3, 1, 0.4, 'high');\n[e, f] = cheby1(2, 1, [0.3 0.6]);\n[g, h] = cheby1(2, 3, 5, 's');"),
+    Caso("senal: cheby1", G, "[b, a] = cheby1(4, 0.5, 0.3);\n[c, d] = cheby1(3, 1, 0.4, 'high');\n[e, f] = cheby1(2, 1, [0.3 0.6]);"),
     Caso("senal: butter frecuencia", G, "[b, a] = butter(2, 1.5);", error=("dominio", 1), octave=False),
     Caso("senal: butter tipo", G, "[b, a] = butter(2, 0.5, 'stop');", error=("dimensiones", 1), octave=False),
     Caso("senal: fir1", G,
@@ -71,6 +79,7 @@ CASOS = [
          "x = [0 0 1 2 1 0 0 0];\ny = [0 0 0 0 1 2 1 0];\n[r, l] = xcorr(y, x);\n[m, k] = max(r);\nok = l(k) == 2 && isequal(size(l), [1 15]);\ns = xcorr(x, 20);\nok = ok && numel(s) == 41 && s(1) == 0;", octave=False),
     Caso("senal: xcorr escala", G, "r = xcorr([1 2 3], [1 2], 'coeff');", error=("dimensiones", 1), octave=False),
     Caso("senal: detrend", G, "x = [1 3 2 5 4 8];\na = detrend(x);\nb = detrend(x', 0);\nc = detrend(x, 'constant');\nd = detrend(x, 2);\ne = detrend([x' 2*x'], 'linear');"),
+    Caso("senal: detrend con opcion de NaN", G, "a = detrend((1:200).^2, 1, 'omitnan');", error=("no_admitido", 1), octave=False),
     Caso("senal: detrend con cortes", G,
          "t = (1:20)';\nx = 2*t - 3*max(t - 8, 0) + 5;\ny = detrend(x, 1, 8);\nok = max(abs(y)) < 1e-12 && max(abs(detrend(x))) > 1 && isequal(y, detrend(x, 1, t == 8));\nclear y", octave=False),
     # Espectros
@@ -95,7 +104,7 @@ CASOS = [
          "x = cos(0.3*(1:100));\nw = hamming(20);\n[s, f, t, p] = spectrogram(x, w, 10, 32, 50);\n"
          "ok = isequal(size(s), [17 9]) && isequal(size(p), [17 9]) && max(abs(t - (10:10:90)/50)) < 1e-14 && abs(f(end) - 25) < 1e-12;\n"
          "X = fft(x(31:50)'.*w, 32);\nok = ok && max(abs(s(:, 4) - X(1:17))) < 1e-13;\nd = abs(s(:, 4)).^2/(50*sum(w.^2));\nd(2:16) = 2*d(2:16);\nok = ok && max(abs(p(:, 4) - d)) < 1e-14;\n"
-         "[s, f, t] = spectrogram(x, 20);\nok = ok && t(1) == 10 && abs(f(end) - pi) < 1e-14;", octave=False),
+         "[s, f, t] = spectrogram(x, 20);\nok = ok && abs(t(1) - 10/(2*pi)) < 1e-14 && abs(f(end) - pi) < 1e-14;", octave=False),
     # Picos
     Caso("senal: findpeaks", G,
          "y = [0 2 1 3 0 5 4 5 0];\n[p, k] = findpeaks(y);\nok = isequal(p, [2 3 5 5]) && isequal(k, [2 4 6 8]);\n[q, m] = findpeaks(y');\nok = ok && isequal(q, p') && isequal(m, k');\n"
@@ -110,6 +119,9 @@ CASOS = [
     Caso("senal: findpeaks orientacion de x", G, "[p, k, w, r] = findpeaks([0; 2; 0; 3; 0], 0:4);\nok = isequal(size(p), [2 1]) && isequal(k, [1 3]) && isequal(size(w), [1 2]) && isequal(size(r), [2 1]);", octave=False),
     Caso("senal: findpeaks numero de picos", G, "p = findpeaks([0 1 0 2 0], 'NPeaks', -1);", error=("dominio", 1), octave=False),
     Caso("senal: findpeaks con NaN", G, "[p, k] = findpeaks([0 2 0 NaN 5 4 0 3 0]);\nok = isequal(k, [2 8]);", octave=False),
+    Caso("senal: findpeaks con infinitos", G,
+         "[p, k, w, r] = findpeaks([Inf 1 3 1 Inf]);\nok = isequal(p, [Inf 3 Inf]) && isequal(k, [1 3 5]) && isequal(r, [Inf 2 Inf]);\n"
+         "[p, k] = findpeaks([0 Inf Inf 0 1 0]);\nok = ok && isequal(k, [2 3 5]);", octave=False),
     Caso("senal: findpeaks corto", G, "p = findpeaks([1 2]);", error=("dimensiones", 1), octave=False),
     # Remuestreo
     Caso("senal: resample", G,

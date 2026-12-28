@@ -81,7 +81,15 @@ def _transformar(funcion, x, n, dim):
 @matlab("fft")
 def fft(x, n=None, dim=None):
     """Transformada discreta de Fourier; `n` recorta los datos o los completa con ceros."""
-    y, traspuesta = _transformar(np.fft.fft, x, n, dim)
+
+    def directa(a, n, axis):
+        """Transformada directa; la de datos reales es simétrica conjugada sin error de redondeo."""
+        if np.iscomplexobj(a):
+            return np.fft.fft(a, n, axis=axis)
+        mitad = np.fft.rfft(a, n, axis=axis)
+        return np.concatenate([mitad, np.conj(mitad[1:(n + 1) // 2][::-1])])
+
+    y, traspuesta = _transformar(directa, x, n, dim)
     return normalizar(y.T.copy() if traspuesta else y)
 
 
@@ -257,7 +265,9 @@ def _disenar(nombre, disenador, n, wn, opciones, nargout):
     salida = "ba" if nargout < 3 else "zpk"
     r = disenador(n, wn if wn.size > 1 else wn[0], _BANDAS[banda], analogico, salida)
     if salida == "ba":
-        return _salidas([np.atleast_1d(v).reshape(1, -1) for v in r], nargout)
+        b, a = (np.atleast_1d(v) for v in r)
+        # SciPy recorta los ceros iniciales de `b` en los filtros analógicos; MATLAB la devuelve tan larga como `a`.
+        return _salidas((np.concatenate([np.zeros(a.size - b.size), b]).reshape(1, -1), a.reshape(1, -1)), nargout)
     return _salidas((r[0].reshape(-1, 1), r[1].reshape(-1, 1), float(r[2])), nargout)
 
 
@@ -538,8 +548,8 @@ def spectrogram(x, *args, nargout=1):
 
     `[s, f, t, ps] = spectrogram(x, ventana, solape, nfft, fs, rango, 'yaxis')`.
 
-    `s` es la transformada de cada segmento, uno por columna; `t`, el centro de cada uno; y `ps`, su densidad
-    espectral. Sin salidas dibuja `ps` en dB como superficie.
+    `s` es la transformada de cada segmento, uno por columna; `t`, el centro de cada uno, en segundos o, sin
+    `fs`, en muestras/(2π); y `ps`, su densidad espectral. Sin salidas dibuja `ps` en dB como superficie.
     """
     x = _vector(_senal(x, "spectrogram"), "spectrogram")
     numeros, textos = _separar(args)
@@ -555,12 +565,14 @@ def spectrogram(x, *args, nargout=1):
     inicios = np.arange((x.size - solape) // (w.size - solape)) * (w.size - solape)
     s, k = _recortar(_transformar_segmentos(x[inicios + np.arange(w.size)[:, None]], w, n), rango)
     f = (k * ciclo / n).reshape(-1, 1)
-    t = (inicios + w.size / 2).reshape(1, -1) / (1.0 if fs is None else ciclo)
+    t = (inicios + w.size / 2).reshape(1, -1) / ciclo
     ps = _densidad(np.abs(s) ** 2, k, n, w, ciclo, rango, tipo)
     if nargout:
         return _salidas((s, f, t, ps), nargout)
     f, eje = _eje_de_frecuencias(f, fs)
-    z, tiempo = 10 * np.log10(np.maximum(ps, np.finfo(float).tiny)), "Time (s)" if fs is not None else "Samples"
+    z, tiempo = 10 * np.log10(np.maximum(ps, np.finfo(float).tiny)), "Time (s)"
+    if fs is None:
+        t, tiempo = t * ciclo, "Samples"
     REGISTRO["surf"](*((t, f, z) if vertical else (f.T, t.T, z.T)))
     REGISTRO["xlabel"](tiempo if vertical else eje)
     REGISTRO["ylabel"](eje if vertical else tiempo)
@@ -579,8 +591,9 @@ def findpeaks(y, *args, nargout=1):
 
     `[picos, posiciones, anchos, prominencias] = findpeaks(y, x, 'Nombre', valor, ...)`.
 
-    `x` son las posiciones de las muestras o la frecuencia de muestreo. Los extremos no son picos y una meseta
-    cuenta por su primera muestra. El ancho se mide a media prominencia. Opciones: `MinPeakHeight`,
+    `x` son las posiciones de las muestras o la frecuencia de muestreo. Los extremos finitos no son picos y una
+    meseta cuenta por su primera muestra; toda muestra Inf es un pico, con prominencia Inf. El ancho se mide a
+    media prominencia. Opciones: `MinPeakHeight`,
     `MinPeakDistance`, `MinPeakProminence`, `MinPeakWidth`, `MaxPeakWidth`, `Threshold`, `NPeaks` y `SortStr`
     ('none', 'ascend' o 'descend'). Sin salidas dibuja la señal y sus picos.
 
@@ -617,12 +630,13 @@ def findpeaks(y, *args, nargout=1):
     i = distintos[1:-1][(v[1:-1] > v[:-2]) & (v[1:-1] > v[2:])]
     i = i[y[i] > op.get("MinPeakHeight", -math.inf)]
     i = i[y[i] - np.maximum(y[i - 1], y[i + 1]) >= op.get("Threshold", 0)]
+    i = np.union1d(i, np.flatnonzero(y == math.inf))
     datos = scipy.signal.peak_prominences(y, i)
     with warnings.catch_warnings():
         # Un pico infinito no tiene ancho, y SciPy avisa de ello en la consola del motor.
         warnings.simplefilter("ignore")
         _, _, izquierda, derecha = scipy.signal.peak_widths(y, i, 0.5, datos)
-    prominencias, muestras = datos[0], np.arange(y.size)
+    prominencias, muestras = np.where(y[i] == math.inf, math.inf, datos[0]), np.arange(y.size)
     anchos = np.interp(derecha, muestras, x) - np.interp(izquierda, muestras, x)
     bien = ((prominencias >= op.get("MinPeakProminence", 0)) & (anchos >= op.get("MinPeakWidth", 0))
             & (anchos <= op.get("MaxPeakWidth", math.inf)))
@@ -697,9 +711,12 @@ def detrend(x, n=1.0, cortes=None):
     lógico que las señala.
 
     Raises:
-        ErrorMatlab: `no_admitido` si hay cortes y la tendencia no es lineal; `dominio` si `n` es negativo.
+        ErrorMatlab: `no_admitido` si hay cortes y la tendencia no es lineal, o una opción de texto que no se
+            admite; `dominio` si `n` es negativo.
     """
     datos, traspuesta = _por_columnas(x)
+    if type(cortes) is str:
+        raise ErrorMatlab("no_admitido", f"detrend: option '{cortes}' is not supported.")
     if type(n) is str:
         if n not in ("constant", "linear"):
             raise ErrorMatlab("no_admitido", f"detrend: option '{n}' is not supported.")
