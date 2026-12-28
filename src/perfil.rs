@@ -155,6 +155,33 @@ mod pruebas {
     }
 
     #[test]
+    fn un_clic_elige_la_funcion_y_otro_pide_abrir_su_linea() {
+        let ctx = egui::Context::default();
+        tema::aplicar(&ctx, tema::Modo::Claro);
+        let funcion = |nombre: &str, linea: usize| json!({"nombre": nombre, "ruta": format!("/t/{nombre}.m"), "llamadas": 1, "total": 0.5, "propio": 0.5, "lineas": [{"linea": linea, "pasadas": 1, "tiempo": 0.5, "texto": format!("{nombre} = 1;")}]});
+        let mut p = Perfil::default();
+        p.abrir(&json!({"total": 1.0, "funciones": [funcion("una", 3), funcion("dos", 7)]}));
+        // Dibuja un cuadro; devuelve lo que se pide abrir y la posición del texto `buscado`.
+        let mut cuadro = |events: Vec<egui::Event>, buscado: &str| {
+            let mut pedido = None;
+            let entrada = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 700.0))), events, ..Default::default() };
+            let r = ctx.run(entrada, |ctx| pedido = p.ui(ctx));
+            let pos = r.shapes.iter().find_map(|f| match &f.shape {
+                egui::Shape::Text(t) if t.galley.text() == buscado => Some(t.pos + Vec2::new(4.0, 6.0)),
+                _ => None,
+            });
+            (pedido, pos)
+        };
+        let mut pulsar = |buscado: &str| {
+            let pos = (0..3).filter_map(|_| cuadro(vec![], buscado).1).last().unwrap_or_else(|| panic!("no se dibuja «{buscado}»"));
+            let boton = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+            [vec![egui::Event::PointerMoved(pos)], vec![boton(true)], vec![boton(false)]].into_iter().find_map(|e| cuadro(e, "").0)
+        };
+        assert_eq!(pulsar("dos"), None);
+        assert_eq!(pulsar("dos = 1;"), Some(("/t/dos.m".to_string(), 7)));
+    }
+
+    #[test]
     fn el_informe_del_motor_se_abre_con_la_primera_funcion() {
         let mut p = Perfil { elegida: 3, ..Default::default() };
         p.abrir(&json!({"total": 0.5, "funciones": [{"nombre": "f", "ruta": "/t/f.m", "llamadas": 2, "total": 0.5, "propio": 0.4, "lineas": [{"linea": 3, "pasadas": 2, "tiempo": 0.4, "texto": "x = 1;"}]}]}));

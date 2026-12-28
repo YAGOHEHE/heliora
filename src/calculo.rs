@@ -1865,6 +1865,7 @@ fn en_celda(ui: &mut egui::Ui, r: Rect, id: &str, contenido: impl FnOnce(&mut eg
 #[cfg(test)]
 mod pruebas {
     use super::*;
+    use crate::motor::Mensaje;
 
     fn lista(v: &[&str]) -> Vec<String> {
         v.iter().map(|s| s.to_string()).collect()
@@ -1925,6 +1926,100 @@ mod pruebas {
         assert_eq!(c.indicador(true), "K>>");
         assert!(c.recibir(7, true, &json!({"error": "Detenido por el usuario."}), "", &mut compartido));
         assert!(c.parada.is_none() && c.id_eval.is_none());
+    }
+
+    /// Dibuja la página una vez por grupo de eventos y devuelve el texto dibujado que empieza por `buscado`.
+    fn cuadros(c: &mut Calculo, m: &mut Motor, ctx: &egui::Context, grupos: Vec<Vec<egui::Event>>, buscado: &str) -> Option<egui::epaint::TextShape> {
+        let mut hallado = None;
+        for events in grupos {
+            let entrada = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1440.0, 900.0))), events, ..Default::default() };
+            let r = ctx.run(entrada, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| c.ui(ui, m, &mut Compartido::default()));
+            });
+            hallado = r.shapes.into_iter().find_map(|f| match f.shape {
+                egui::Shape::Text(t) if t.galley.text().starts_with(buscado) => Some(t),
+                _ => None,
+            });
+        }
+        hallado
+    }
+
+    fn tecla(key: Key, modifiers: Modifiers) -> Vec<Vec<egui::Event>> {
+        vec![vec![egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers }], vec![]]
+    }
+
+    /// Clic en la fila `linea` de un texto dibujado, tras los cuadros necesarios para que no cuente como doble.
+    fn clic(t: &egui::epaint::TextShape, linea: usize) -> Vec<Vec<egui::Event>> {
+        let alto = t.galley.size().y / t.galley.text().split('\n').count() as f32;
+        let pos = t.pos + Vec2::new(4.0, (linea as f32 - 0.5) * alto);
+        let boton = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+        let mut grupos = vec![vec![]; 60];
+        grupos.extend([vec![egui::Event::PointerMoved(pos)], vec![boton(true)], vec![boton(false)], vec![]]);
+        grupos
+    }
+
+    /// Atiende al motor hasta la próxima parada o hasta que termine lo que se ejecuta; devuelve la línea detenida.
+    fn atender(c: &mut Calculo, m: &mut Motor) -> Option<usize> {
+        let fin = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        while std::time::Instant::now() < fin {
+            for msg in m.recibir() {
+                match msg {
+                    Mensaje::Parada { id, valor } => {
+                        c.recibir_parada(id, &valor, &mut Compartido::default());
+                        return c.parada.as_ref().map(|p| p.linea);
+                    }
+                    Mensaje::Respuesta { id, ok, valor, error } => {
+                        assert!(ok && valor["error"].is_null(), "{valor} {error}");
+                        if c.recibir(id, ok, &valor, &error, &mut Compartido::default()) && c.id_eval.is_none() {
+                            return None;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        panic!("el motor no respondió");
+    }
+
+    #[test]
+    fn el_editor_atiende_el_margen_y_las_teclas_del_depurador() {
+        const NINGUNO: Modifiers = Modifiers::NONE;
+        const CONTROL: Modifiers = Modifiers { ctrl: true, command: true, ..Modifiers::NONE };
+        let texto = "a = 1;\nb = doble(a);\nc = b;\nd = c;\n% e = d;\nfunction y = doble(x)\n  y = 2 * x;\nend";
+        let ctx = egui::Context::default();
+        tema::aplicar(&ctx, tema::Modo::Claro);
+        let (mut c, mut m) = (Calculo::nuevo(), Motor::iniciar());
+        c.guiones.push(Guion::nuevo("x.m".into(), None, texto.into(), false));
+        c.activo = 1;
+        let puntos = |c: &Calculo| c.guiones[1].puntos.iter().copied().collect::<Vec<_>>();
+        let margen = cuadros(&mut c, &mut m, &ctx, vec![vec![]; 3], "      1\n").expect("margen con los números");
+        let codigo = cuadros(&mut c, &mut m, &ctx, vec![vec![]], "a = 1;").expect("texto del script");
+
+        cuadros(&mut c, &mut m, &ctx, clic(&margen, 2), "");
+        assert_eq!(puntos(&c), [2], "clic en el margen");
+        cuadros(&mut c, &mut m, &ctx, clic(&codigo, 4), "");
+        cuadros(&mut c, &mut m, &ctx, tecla(Key::F12, NINGUNO), "");
+        assert_eq!(puntos(&c), [2, 4], "F12 pone un punto en la línea del cursor");
+        cuadros(&mut c, &mut m, &ctx, tecla(Key::F12, NINGUNO), "");
+        assert_eq!(puntos(&c), [2], "F12 lo quita");
+        cuadros(&mut c, &mut m, &ctx, clic(&codigo, 5), "");
+        cuadros(&mut c, &mut m, &ctx, tecla(Key::T, CONTROL), "");
+        assert_eq!(c.guiones[1].texto, texto.replace("% e", "e"), "Ctrl+T solo quita el comentario");
+
+        cuadros(&mut c, &mut m, &ctx, tecla(Key::F5, NINGUNO), "");
+        assert_eq!(atender(&mut c, &mut m), Some(2), "F5 se detiene en el punto");
+        for (tecla_, modificador, linea) in [(Key::F11, NINGUNO, 7), (Key::F11, Modifiers::SHIFT, 3), (Key::F10, NINGUNO, 4)] {
+            cuadros(&mut c, &mut m, &ctx, tecla(tecla_, modificador), "");
+            assert_eq!(atender(&mut c, &mut m), Some(linea), "{tecla_:?} {modificador:?}");
+        }
+        cuadros(&mut c, &mut m, &ctx, tecla(Key::F5, NINGUNO), "");
+        assert_eq!(atender(&mut c, &mut m), None, "F5 continúa hasta el final");
+
+        cuadros(&mut c, &mut m, &ctx, clic(&codigo, 1), "");
+        cuadros(&mut c, &mut m, &ctx, tecla(Key::F9, NINGUNO), "");
+        assert!(c.historia.iter().any(|l| matches!(l, Linea::Nota(t) if t == "» ejecutando la línea 1")));
+        assert_eq!(atender(&mut c, &mut m), None, "F9 ejecuta solo esa línea");
     }
 
     #[test]
