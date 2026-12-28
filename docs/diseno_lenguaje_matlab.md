@@ -410,21 +410,25 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
   polos muy separados. Los estados no son los de MATLAB; la respuesta, sí. Los ceros salen de la reducción de
   Emami-Naeini y Van Dooren, que cuenta bien los infinitos y sirve para sistemas no cuadrados.
 - `step` e `impulse` son exactas en cada muestra (exponencial de matrices). El vector de tiempos automático no es el
-  de MATLAB. Con varias entradas hay que elegir una, porque no hay matrices de tres dimensiones; por lo mismo, `bode` y
+  de MATLAB; en discreto, una respuesta no pasa de 5 millones de muestras. Con varias entradas hay que elegir una, porque no hay matrices de tres dimensiones; por lo mismo, `bode` y
   `nyquist` devuelven columnas: valen `mag(:)` y `squeeze(mag)`, pero **`mag(1, 1, :)` da solo el primer elemento**.
 - `lsim` interpola la entrada de forma lineal, o constante si salta más del 75 % de su recorrido. MATLAB también elige
   según la suavidad, pero no documenta el criterio (supuesto).
 - La fase de `bode` en tiempo continuo es la suma de las fases de los factores; en discreto, con los mismos
   valores límite. En sistemas con polos o ceros inestables, la rama puede diferir de MATLAB en 360° (supuesto).
-- `margin` busca los cruces por cambio de signo en un barrido refinado junto a polos y ceros. Incluye la frecuencia
-  cero, que es la que decide en una planta inestable, y con varios cruces toma el más próximo a 0 dB y a 0°. No
+- `margin` busca los cruces por cambio de signo en un barrido refinado junto a polos y ceros, que en discreto llega a
+  la frecuencia de Nyquist. Incluye la frecuencia cero, que es la que decide en una planta inestable, y con varios cruces toma el más próximo a 0 dB y a 0°. No
   admite `margin(mag, fase, w)`. Un sistema que solo vale 1 en la frecuencia cero no cuenta como cruce; MATLAB da -180° (recordado).
+  Con dos o más integradores en un `tf` discreto de muestreo muy rápido, los coeficientes ya no los distinguen de unos polos lentos
+  y puede dar un margen de ganancia falso en la frecuencia cero; en `ss` no ocurre.
 - `stepinfo` sigue las definiciones de la documentación. Sus cifras difieren de los ejemplos publicados hasta en un 0,5 %
   porque MATLAB muestrea menos fino.
 - `c2d` admite `zoh`, `foh`, `impulse` y `tustin`, sin `matched` ni ajuste de frecuencia. En `tf` y `zpk`
   los polos se transforman uno a uno; si el muestreo es tan rápido que se pierden los ceros (orden 7 u 8 con polos por
-  periodo de 1e-3), da un error y pide pasar a `ss`. `lqr` rechaza una `R` que no sea
-  definida positiva. `place` usa el método de SciPy: con varias entradas la ganancia no es única.
+  periodo de 1e-3), da un error y pide pasar a `ss`. En `tf`, además, los coeficientes pierden antes la precisión
+  (orden 4 con polos por periodo de 1e-4): se devuelve el modelo con un aviso si la respuesta difiere más de un 1 %. `lqr` rechaza una `R` que no sea
+  definida positiva. `place` calcula con una entrada la ganancia única mediante Ackermann en forma de Hessenberg; con
+  varias usa el método de SciPy y la ganancia no es única. Avisa si un polo queda a más de un 10 % del pedido.
 
 ### 12.4 Depurador
 

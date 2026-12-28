@@ -295,6 +295,11 @@ def cancelar(z, p, tolerancia):
             polos_.pop(i)
         else:
             ceros_.append(x)
+    # Si se cancela una sola raíz de un par conjugado, la otra era real salvo redondeo.
+    for r in (ceros_, polos_):
+        for i, x in enumerate(r):
+            if x.imag and r.count(x) > r.count(x.conjugate()):
+                r[i] = x.real
     return np.array(ceros_, dtype=complex), np.array(polos_, dtype=complex)
 
 

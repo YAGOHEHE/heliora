@@ -679,6 +679,171 @@
    }
   }
  },
+ "control: margin discreto hasta Nyquist": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     75.52248781407008,
+     505.3605102841575,
+     -12.629048171842584,
+     445.3290030256853
+    ],
+    "tam": [
+     1,
+     4
+    ]
+   }
+  }
+ },
+ "control: margin ganancia estatica apenas mayor que uno": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "p": {
+    "clase": "double",
+    "real": [
+     174.8838288663363
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "wp": {
+    "clase": "double",
+    "real": [
+     0.08953211714239769
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "control: margin integrador discreto en tf": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     Infinity,
+     111564,
+     2848
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "control: margin integrador discreto en zpk": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     Infinity,
+     109471,
+     7068
+    ],
+    "tam": [
+     1,
+     3
+    ]
+   }
+  }
+ },
+ "control: minreal de cero doble": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "d": {
+    "clase": "double",
+    "real": [
+     1,
+     5
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     1,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
+ "control: minreal de polo doble": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "d": {
+    "clase": "double",
+    "real": [
+     1,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "e": {
+    "clase": "double",
+    "real": [
+     1,
+     3
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "m": {
+    "clase": "double",
+    "real": [
+     0,
+     1
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     0,
+     1
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   }
+  }
+ },
  "control: nyquist": {
   "error": "",
   "id": "",
@@ -1100,6 +1265,43 @@
     ],
     "tam": [
      11,
+     1
+    ]
+   }
+  }
+ },
+ "control: step discreto hasta el final pedido": {
+  "error": "",
+  "id": "",
+  "salida": "",
+  "variables": {
+   "a": {
+    "clase": "double",
+    "real": [
+     5
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "b": {
+    "clase": "double",
+    "real": [
+     0.9932620530015019
+    ],
+    "tam": [
+     1,
+     1
+    ]
+   },
+   "n": {
+    "clase": "double",
+    "real": [
+     50001
+    ],
+    "tam": [
+     1,
      1
     ]
    }

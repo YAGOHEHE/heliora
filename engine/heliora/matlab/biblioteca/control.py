@@ -22,6 +22,9 @@ from heliora.matlab.valores import ErrorMatlab, Estructura, normalizar
 
 # Muestras de una respuesta temporal cuyo vector de tiempos elige la función.
 _MUESTRAS, _MUESTRAS_MAXIMAS = 500, 20000
+# En discreto el paso es el periodo del modelo: el tope solo protege la memoria.
+# shortcut: un asentamiento de más de 5e6 periodos queda cortado; submuestrear por un entero si llega a hacer falta.
+_MUESTRAS_DISCRETAS = 5_000_000
 
 
 def _sistema(x, funcion):
@@ -81,12 +84,13 @@ def _datos(x, funcion):
     return x.ravel()
 
 
-def _fiel(s, original):
-    """Indica si un sistema convertido conserva la respuesta del original en puntos cercanos a sus polos."""
-    p = sistemas.polos(original)
-    puntos = np.exp([0.5j, 1j, 2j]) if original.ts else (np.median(np.abs(p)) if p.size and p.any() else 1.0) * np.array([0.3j, 1.1j, 3j])
+def _fiel(s, original, puntos=None, tolerancia=1e-6):
+    """Indica si un sistema convertido conserva la respuesta del original en `puntos`, o en otros cercanos a sus polos."""
+    if puntos is None:
+        p = sistemas.polos(original)
+        puntos = np.exp([0.5j, 1j, 2j]) if original.ts else (np.median(np.abs(p)) if p.size and p.any() else 1.0) * np.array([0.3j, 1.1j, 3j])
     a, b = (sistemas.evaluar(x, puntos) for x in (s, original))
-    return bool(np.abs(a - b).max() <= 1e-6 * np.abs(b).max())
+    return bool(np.abs(a - b).max() <= tolerancia * np.abs(b).max())
 
 
 def _de_un_argumento(x, args, tipo):
@@ -266,11 +270,13 @@ def minreal(s, tolerancia=None):
 def _alcanzable(a, b, c, tolerancia):
     """Parte del sistema que la entrada puede mover."""
     q, nuevos = np.zeros((len(a), 0)), b / (np.linalg.norm(b) or 1.0)
-    while nuevos.size:
+    while nuevos.size and q.shape[1] < len(a):
         nuevos = nuevos - q @ (q.T @ nuevos)
         u, s, _ = np.linalg.svd(nuevos, full_matrices=False)
-        u = u[:, s > tolerancia]
-        q = np.hstack([q, u])
+        k = q.shape[1]
+        # Normalizar un resto pequeño amplifica su componente a lo largo de q: se ortogonaliza de nuevo.
+        q = np.linalg.qr(np.hstack([q, u[:, s > tolerancia][:, : len(a) - k]]))[0]
+        u = q[:, k:]
         nuevos = a @ u / (np.linalg.norm(a) or 1.0)
     return q.T @ a @ q, q.T @ b, c @ q
 
@@ -343,19 +349,25 @@ def _rejilla(s, fin, muestras):
     """Paso y número de muestras hasta `fin`, con veinte por ciclo de la oscilación más rápida en tiempo continuo."""
     ts = abs(s.ts)
     if ts:
-        return ts, int(min(fin / ts * (1 + 1e-12), _MUESTRAS_MAXIMAS)) + 1
+        return ts, int(min(fin / ts * (1 + 1e-12), _MUESTRAS_DISCRETAS)) + 1
     ciclos = fin * np.abs(sistemas.polos(s).imag).max(initial=0.0) / (2 * math.pi)
     n = int(min(max(muestras, 20 * ciclos), max(muestras, _MUESTRAS_MAXIMAS)))
     return fin / n, n + 1
 
 
-def _horizonte(s, tipo, muestras, banda):
+def _horizonte(s, tipo, muestras, banda, fraccion=1e-3):
     """Paso y número de muestras de una respuesta cuyo vector de tiempos no se indica.
 
-    La respuesta se da por asentada cuando su error baja de la milésima parte del máximo y, si se indica, de `banda`.
+    La respuesta se da por asentada cuando su error baja de `fraccion` del máximo y, si se indica, de `banda`.
     """
     p, ts = _polos_en_s(s), abs(s.ts)
-    nulo = 1e-8 * max(np.abs(p).max(initial=0.0), 1e-300)
+    estable = _estable(s)
+    # Un sistema continuo estable admite polos muy separados. Un integrador puede parecer estable por redondeo, con un
+    # polo relativo de hasta 1e-12; en discreto, su logaritmo no se distingue de un polo muy lento.
+    nulo = (1e-11 if estable and not ts else 1e-8) * max(np.abs(p).max(initial=0.0), 1e-300)
+    if ts:
+        # A menos de 1e-10 de z = 1, la constante de tiempo supera con mucho el máximo de muestras.
+        nulo = max(nulo, 1e-10 / ts)
     crece, lento = p.real.max(initial=0.0), np.abs(p.real[p.real < -nulo]).min(initial=math.inf)
     lentos = np.abs(p[np.abs(p) > nulo]).min(initial=math.inf)
     # Cada polo discreto en cero o cerca de él puede retrasar la respuesta un periodo.
@@ -365,7 +377,8 @@ def _horizonte(s, tipo, muestras, banda):
     elif (np.abs(p.real) <= nulo).any():
         fin = max(20 / lento, 60 / lentos if lentos < math.inf else 10 * (ts or 1.0))
     else:
-        fin = 20 / lento if lento < math.inf else 0.0 if ts else 1.0
+        # Los polos repetidos retrasan el asentamiento tanto más cuantos más son.
+        fin = (20 + 2 * len(s.datos[0])) / lento if lento < math.inf else 0.0 if ts else 1.0
     paso, n = _rejilla(s, fin + minimo, muestras)
     if crece > nulo or lento == math.inf:
         return paso, n
@@ -374,7 +387,7 @@ def _horizonte(s, tipo, muestras, banda):
     for j in range(s.forma[1]):
         y = _responder(s, j, tipo, 0.0, paso, n)[0]
         error = np.abs(y - y[-1])
-        mueve = np.flatnonzero((error > np.minimum(1e-3 * error.max(axis=0), banda)).any(axis=1))
+        mueve = np.flatnonzero((error > np.minimum(fraccion * error.max(axis=0), banda)).any(axis=1))
         ultimo = max(ultimo, mueve[-1] + 1 if mueve.size else 0)
     return _rejilla(s, max(1.2 * ultimo * paso, minimo), muestras) if ultimo else (paso, n)
 
@@ -397,6 +410,8 @@ def _instantes(s, t, tipo):
     if t.size == 1:
         if not 0 < t[0] < math.inf:
             raise ErrorMatlab("dominio", "The final time must be positive.")
+        if ts and t[0] / ts > _MUESTRAS_DISCRETAS:
+            raise ErrorMatlab("dominio", f"The final time needs more than {_MUESTRAS_DISCRETAS} samples.")
         return 0.0, *_rejilla(s, t[0], _MUESTRAS)
     paso = _paso_uniforme(t, ts)
     if t[0] < 0:
@@ -564,8 +579,9 @@ def stepinfo(*args):
         if not _estable(s):
             return _caracteristicas(None)
         final = dcgain(s)
-        paso, n = _horizonte(s, "step", 5000, abs(final) * umbral / 10 or math.inf)
-        y, t = _responder(s, 0, "step", 0.0, paso, n)[0].ravel(), paso * np.arange(n)
+        paso, n = _horizonte(s, "step", 5000, abs(final) * umbral / 10 or math.inf, min(1e-3, umbral / 10))
+        y, x = _responder(s, 0, "step", 0.0, paso, n)
+        y, t = y.ravel(), paso * np.arange(n)
     else:
         y = _vector(datos[0], "The response")
         t = _vector(datos[1], "The time vector") if len(datos) > 1 and not _vacio(datos[1]) else np.arange(1.0, y.size + 1)
@@ -577,7 +593,59 @@ def stepinfo(*args):
     limites = np.array([0.1, 0.9]) if limites is None else _vector(limites, "RiseTimeLimits")
     if limites.size != 2 or not 0 <= limites[0] < limites[1] <= 1:
         raise ErrorMatlab("dominio", "RiseTimeLimits must be two increasing values between 0 and 1.")
+    if isinstance(datos[0], Sistema) and not s.ts and n > 1:
+        y, t = _afinar(s, y, x, t, final, umbral, limites)
     return _caracteristicas((y, t, final, inicial), umbral, limites)
+
+
+def _afinar(s, y, x, t, final, umbral, limites):
+    """Intercala muestras exactas en los pasos donde se miden las características de un sistema continuo.
+
+    Args:
+        s: sistema continuo en espacio de estados, de una entrada y una salida.
+        y: respuesta al escalón en los instantes `t`, equiespaciados.
+        x: estados en esos instantes, una fila por instante.
+        t: instantes.
+        final: valor final.
+        umbral: fracción de la banda de asentamiento.
+        limites: fracciones del valor final entre las que se mide la subida.
+
+    Returns:
+        Respuesta e instantes, con las muestras nuevas en su sitio.
+    """
+    cruces, picos = [], []
+    if final:
+        cruces = [int(np.argmax(y / final >= nivel)) - 1 for nivel in limites]
+    error = np.abs(y - final)
+    for banda in (umbral * error.max(), umbral * abs(final)):
+        cruces += list(np.flatnonzero(error > banda)[-1:])
+    for v in (y, -y):
+        maximos = np.flatnonzero((v[1:-1] >= v[:-2]) & (v[1:-1] > v[2:])) + 1
+        if maximos.size:
+            # El primero y los más altos: el muestreo puede invertir el orden de picos casi iguales.
+            altos = maximos[v[maximos] >= v[maximos].max() - 0.02 * np.ptp(v)]
+            for k in (maximos[0], *altos[np.argsort(-v[altos])][:20]):
+                picos += [k - 1, k]
+    a, b, c, d = s.datos
+    orden = len(a)
+    m = np.block([[a, b[:, :1]], [np.zeros((1, orden + 1))]])
+    instantes, valores = [t], [y]
+    # Un cruce puede caer en un tramo exponencial y exige más resolución que la cima de un pico.
+    for pasos, dobles in ((cruces, 10), (picos, 6)):
+        k = np.unique([i for i in pasos if 0 <= i < t.size - 1]).astype(int)
+        if not k.size:
+            continue
+        h = (t[1] - t[0]) / 2 ** dobles
+        avance = scipy.linalg.expm(m * h)
+        estados = np.vstack([x[k].T, np.ones(k.size)])[None]
+        for _ in range(dobles):
+            estados = np.concatenate([estados, avance @ estados])
+            avance = avance @ avance
+        instantes.append((t[k] + h * np.arange(1, 2 ** dobles)[:, None]).ravel())
+        valores.append((c @ estados[1:, :orden] + d[:, :1]).ravel())
+    instantes, valores = np.concatenate(instantes), np.concatenate(valores)
+    en_orden = np.argsort(instantes, kind="stable")
+    return valores[en_orden], instantes[en_orden]
 
 
 def _caracteristicas(datos, umbral=0.02, limites=(0.1, 0.9)):
@@ -662,7 +730,8 @@ def _frecuencias(lista, w):
             raise ErrorMatlab("dominio", "The frequency limits must be positive and increasing.")
     else:
         menor = 10.0 ** (math.floor(math.log10(propias.min(initial=min(1.0, nyquist) if not propias.size else math.inf))) - 1)
-        mayor = 10.0 ** (math.ceil(math.log10(propias.max(initial=0.0) or 1.0)) + 1)
+        # En discreto el barrido llega siempre a la frecuencia de Nyquist.
+        mayor = 10.0 ** (math.ceil(math.log10(propias.max(initial=0.0) or 1.0)) + 1) if nyquist == math.inf else nyquist
     mayor = min(mayor, nyquist)
     menor = min(menor, mayor / 10)
     # Junto a cada polo o cero la respuesta puede tener un pico más estrecho que el paso del barrido.
@@ -771,14 +840,31 @@ def nyquist(*args, nargout=1):
     return None
 
 
-def _integradores(p, origen):
-    """Número de polos en `origen`, contando que uno de multiplicidad m se dispersa como la raíz m-ésima del redondeo."""
-    distancia = np.sort(np.abs(p - origen)) / max(np.abs(p).max(initial=0.0), 1e-300)
-    return max((m for m in range(1, p.size + 1) if distancia[m - 1] <= 10 * np.finfo(float).eps ** (1 / m)), default=0)
+def _con_integrador(s):
+    """Indica si un sistema de una entrada y una salida tiene un polo en la frecuencia cero.
+
+    El criterio depende de la forma del modelo: las raíces calculadas no separan un integrador que el redondeo ha
+    dispersado de unos polos lentos, ni siempre lo sitúan en su sitio.
+    """
+    origen = 1.0 if s.ts else 0.0
+    if s.tipo == "ss":
+        a, b, c, _ = s.datos
+        v = np.linalg.svd(sistemas.equilibrar(a - origen * np.eye(len(a)), b, c)[0], compute_uv=False)
+        return bool(v.size) and bool(v[-1] <= 20 * len(a) * np.finfo(float).eps * max(v[0], origen))
+    if s.tipo == "tf" and s.ts:
+        den = s.datos[1]
+        return bool(abs(den.sum()) <= 4 * den.size * np.finfo(float).eps * np.abs(den).sum())
+    p = sistemas.polos(s)
+    lejos = (p - origen)[np.argsort(np.abs(p - origen))] / max(np.abs(p).max(initial=0.0), 1e-300)
+    if not s.ts:
+        return bool((np.abs(lejos) <= 10 * np.finfo(float).eps).any())
+    # Al factorizar, m integradores se dispersan alrededor de z = 1 como la raíz m-ésima del redondeo, pero su media
+    # apenas se mueve; la de unos polos lentos, sí.
+    return any(abs(lejos[m - 1]) <= 1e-12 ** (1 / m) and abs(lejos[:m].mean()) <= 1e-12 for m in range(1, p.size + 1))
 
 
 def _hasta_ganancia_uno(s, w):
-    """Amplía un barrido hasta donde el módulo, que fuera de él es una potencia de la frecuencia, pasa por 1."""
+    """Amplía un barrido hasta donde el módulo pasa por 1, sin superar en discreto la frecuencia de Nyquist."""
     z, p, _ = convertir(s, "zpk").datos
     origen, lenta = (1.0, w[0] * abs(s.ts)) if s.ts else (0.0, w[0])
     h = np.abs(sistemas.evaluar(s, _puntos_de(s, w[[0, -1]]))[0, 0])
@@ -789,7 +875,12 @@ def _hasta_ganancia_uno(s, w):
         cruce = w[-i] * h[i] ** (1 / float(exponente))
         if cruce > w[-1] or cruce < w[0]:
             tramos.append(np.geomspace(w[-i], cruce * (10 if i else 0.1), 200))
-    return np.unique(np.concatenate(tramos))
+    # Con la ganancia estática muy próxima a 1 el cruce queda por debajo del barrido, donde no hay pendiente.
+    # Con un integrador, el valor en la frecuencia cero es redondeo.
+    if not _con_integrador(s) and (abs(sistemas.evaluar(s, [origen])[0, 0, 0]) - 1) * (h[0] - 1) < 0:
+        tramos.append(np.geomspace(w[0] * 1e-6, w[0], 200))
+    w = np.unique(np.concatenate(tramos))
+    return w[w <= math.pi / abs(s.ts)] if s.ts else w
 
 
 @matlab("margin", nargout=True)
@@ -818,7 +909,8 @@ def margin(s, nargout=1):
     # En la frecuencia cero y en la de Nyquist la respuesta es real sin que cambie de signo la parte imaginaria.
     # Los cruces de ganancia cuentan también: la respuesta puede ser real en todo un tramo.
     candidatas = [*cruces(np.imag), *(x for _, x in fases), *([math.pi / abs(s.ts)] if s.ts else [])]
-    if not _integradores(sistemas.polos(s), 1.0 if s.ts else 0.0):
+    # Con un integrador, en la frecuencia cero solo queda redondeo.
+    if not _con_integrador(s):
         candidatas.append(0.0)
     ganancias = [(1 / abs(h), x) for x in candidatas if math.isfinite(abs(h := respuesta(x))) and h.real < 0 and abs(h.imag) <= 1e-6 * abs(h)]
     gm, wcg = min(ganancias, key=lambda c: abs(math.log(c[0])), default=(math.inf, math.nan))
@@ -894,7 +986,17 @@ def c2d(s, ts, metodo="zoh"):
         raise ErrorMatlab("no_admitido", "c2d: the supported methods are 'zoh', 'foh', 'impulse' and 'tustin'.")
     metodo = metodo.lower()
     if s.tipo != "ss":
-        return convertir(_discretizar_raices(convertir(s, "zpk"), ts, metodo), s.tipo)
+        d = _discretizar_raices(convertir(s, "zpk"), ts, metodo)
+        r = convertir(d, s.tipo)
+        # Con muestreo rápido los coeficientes pierden la precisión junto a z = 1, a la escala de los polos. Es un
+        # límite del formato: se devuelve el modelo y se avisa.
+        p = d.datos[1]
+        # Un 10 % por encima de cada polo: sobre uno de la circunferencia unidad la respuesta no es finita.
+        puntos = np.exp(1.1j * np.abs(np.log(p[(p != 0) & (p != 1)])))
+        puntos = puntos if (p == 1).any() else np.append(puntos, 1.0)
+        if s.tipo == "tf" and puntos.size and not _fiel(r, d, puntos, 1e-2):
+            _avisar("control:c2d", "The discrete tf model is inaccurate at this sample time. Convert the model to ss or zpk first.")
+        return r
     a, b, c, d = s.datos
     if metodo == "tustin":
         lado = np.eye(len(a)) - a * ts / 2
@@ -987,12 +1089,37 @@ def place(a, b, p):
     if _alcanzable(*sistemas.equilibrar(a, b, np.zeros((1, len(a)))), 1e-12)[0].shape != a.shape:
         raise ErrorMatlab("dominio", "place: the pair (A, B) is not controllable.")
     try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            k = scipy.signal.place_poles(a, b, p).gain_matrix
+        if b.shape[1] == 1:
+            if np.unique(p).size < p.size:
+                raise ValueError
+            k = _asignar(a, b, p)
+        else:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                k = np.real(scipy.signal.place_poles(a, b, p).gain_matrix)
     except ValueError:
         raise ErrorMatlab("dominio", "place: a pole cannot be repeated more times than the rank of B.") from None
-    return normalizar(np.real(k).copy())
+    logrados = list(np.linalg.eigvals(a - b @ k))
+    for x in sorted(p, key=abs, reverse=True):
+        cercano = logrados.pop(int(np.argmin(np.abs(np.array(logrados) - x))))
+        if x and abs(cercano - x) > 0.1 * abs(x):
+            _avisar("control:place", "Some closed-loop poles are more than 10% off from the desired location.")
+            break
+    return normalizar(k.copy())
+
+
+def _asignar(a, b, p):
+    """Ganancia, única con una entrada, que lleva los polos de un par controlable a `p`.
+
+    Aplica la fórmula de Ackermann en la forma de Hessenberg, donde la matriz de controlabilidad es triangular y no
+    hace falta formarla ni invertirla.
+    """
+    q, r = np.linalg.qr(b, mode="complete")
+    h, giro = scipy.linalg.hessenberg(q.T @ a @ q, calc_q=True)
+    fila = np.eye(len(a))[-1].astype(complex)
+    for i, x in zip(range(len(a) - 1, -1, -1), p):
+        fila = (fila @ h - x * fila) / (h[i, i - 1] if i else r[0, 0])
+    return np.real(fila @ (q @ giro).T).reshape(1, -1)
 
 
 @matlab("ctrb")

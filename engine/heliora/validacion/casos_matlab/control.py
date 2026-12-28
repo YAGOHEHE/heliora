@@ -171,4 +171,64 @@ CASOS = [
          'a = c2d(tf(1, poly(-(1:8))), 1e-3);', octave=False, error=('dominio', 1)),
     Caso("control: ctrb y obsv", G,
          "a = ctrb([0 1; 2 -1], [0; 1]);\nb = obsv([0 1; 2 -1], [1 0]);\nc = ctrb(ss([0 1; 2 -1], [0; 1], [1 0], 0));"),
+    Caso("control: minreal y place con polos repartidos", G,
+         "a = ss(zpk([], [-500 -1000 -5000], 1));\nh = minreal(a + 0.5*a);\n"
+         "k = place([-100 0 0; 0.01 -500 0; 0 0.001 -1000], [1; 0; 0], [-0.5 -10 -200]);\n"
+         "ok = max(abs(sort(pole(h))./[-5000; -1000; -500] - 1)) < 1e-9 && abs(evalfr(h, 500i)/evalfr(a, 500i) - 1.5) < 1e-9"
+         " && max(abs(k./[-1389.5 143635500 -79160400000000] - 1)) < 1e-9;\nclear a h", octave=False),
+    Caso("control: margin discreto hasta Nyquist", G,
+         "[g, p, wg, wp] = margin(tf(0.5, [1 -1], 0.001));\n[h, q, vg, vp] = margin(c2d(tf(2e5, [1 1 0]), 1e-3));\n"
+         "a = [p wp q vp];\nclear g p wg wp h q vg vp"),
+    Caso("control: step discreto hasta el final pedido", G,
+         "[y, t] = step(c2d(tf(1, [1 1]), 1e-4), 5);\na = t(end);\nb = y(end);\nn = numel(t);\nclear y t"),
+    Caso("control: stepinfo discreto lento", G,
+         "s = stepinfo(c2d(tf(1, [1 1]), 1e-4));\nok = abs(s.RiseTime - log(9)) < 1e-3 && abs(s.SettlingTime - log(50)) < 1e-3;\nclear s",
+         octave=False),
+    Caso("control: margin integrador discreto en tf", G,
+         "[g, p, wg, wp] = margin(c2d(tf([1 0.5], [1 2 0]), 0.01, 'foh'));\na = [g round(1e3*p) round(1e4*wp)];\nclear g p wg wp"),
+    Caso("control: margin en cero con polos agrupados", G,
+         "[g, p, wg] = margin(zpk([], [1 -2 -3 -4 -1e4], 60e4));\n[h, q, vg] = margin(c2d(zpk([], [1 -2 -3 -4], 60), 1e-4));\n"
+         "ok = max(abs([g h] - 0.4)) < 1e-9 && wg == 0 && vg == 0;", octave=False),
+    Caso("control: minreal de polo doble", G,
+         "[n, d] = tfdata(minreal(tf([1 3], [1 6 9])), 'v');\nG = tf(1, [1 3]);\nH = G*G;\n[m, e] = tfdata(minreal(H/G), 'v');\nclear G H"),
+    Caso("control: stepinfo subida rapida y poco amortiguado", G,
+         "R = 1e5;\ns = stepinfo(tf(0.95*R*[1 1] + 0.05*[1 R], conv([1 1], [1 R])));\nr = stepinfo(tf(1, [1 2e-3 1]));\n"
+         "z = 1e-3;\nok = abs(s.RiseTime/2.8331839662523762e-05 - 1) < 1e-3 && abs(r.Overshoot - 100*exp(-pi*z/sqrt(1 - z^2))) < 0.01"
+         " && abs(r.PeakTime/(pi/sqrt(1 - z^2)) - 1) < 2e-3;\nclear s r", octave=False),
+    Caso("control: stepinfo polos muy separados", G,
+         "s = stepinfo(tf(1e4, conv([1 1e-4], [1 1e6])));\nok = abs(s.RiseTime/(log(9)*1e4) - 1) < 1e-3 && abs(s.SettlingTime/(log(50)*1e4) - 1) < 1e-3;\nclear s",
+         octave=False),
+    Caso("control: c2d de tf que pierde precision", G, "a = c2d(tf(1, poly(-(1:4))), 1e-4);",
+         salida="Warning: The discrete tf model is inaccurate at this sample time. Convert the model to ss or zpk first.\n", octave=False),
+    Caso("control: margin con integradores multiples", G,
+         "[g, p, wg] = margin(c2d(tf([1 1], [1 10 0 0]), 0.01, 'tustin'));\n[h, q, vg] = margin(c2d(tf(-1, [1 3 0 0]), 0.01, 'foh'));\n"
+         "ok = g > 1e-6 && h > 1e-6 && wg ~= 0 && vg ~= 0;", octave=False),
+    Caso("control: minreal de cero doble", G, "[n, d] = tfdata(minreal(tf([1 6 9], conv([1 3], [1 5]))), 'v');"),
+    Caso("control: margin ganancia estatica apenas mayor que uno", G, "[g, p, wg, wp] = margin(tf(1.004, [1 1]));\nclear g wg"),
+    Caso("control: stepinfo umbral fino y polos repetidos", G,
+         "s = stepinfo(tf([1 0], [1 1]), 'SettlingTimeThreshold', 1e-4);\nr = stepinfo(zpk([], -ones(1, 20), 1));\n"
+         "ok = abs(s.TransientTime - log(1e4)) < 1e-3 && abs(r.SettlingTime - 30.218066780318587) < 0.01 && abs(r.RiseTime - 11.377) < 0.01;\nclear s r",
+         octave=False),
+    Caso("control: step con integrador que el redondeo deja estable", G,
+         "[y, t] = step(tf(0.1, conv([1 -1], [1 -0.9]), 0.1));\n[z, u] = step(c2d(tf(1, [1 1 0]), 1e-4));\n"
+         "A = [0 1 0; 0 -2 1; 0 0 -5]; T = [1 2 0; 3 5 1; 0 1 2];\n[w, v] = step(ss(T\\A*T, T\\[0; 0; 1], [1 0 0]*T, 0));\n"
+         "T = [-6 -4 -8; 6 -2 0; -5 -5 -9];\n[w, x] = step(ss(T\\(A*T), T\\[0; 0; 1], [1 0 0]*T, 0));\n"
+         "ok = abs(t(end) - 69.7) < 0.5 && abs(u(end) - 72) < 0.5 && abs(v(end) - 36) < 0.5 && abs(x(end) - 36) < 0.5;\n"
+         "clear y t z u w v x A T", octave=False),
+    Caso("control: step de un canal desacoplado", G,
+         "T = [4 -3; 5 -3];\nH = ss(T\\[-1 0; 0 -1]*T, T\\eye(2), T, 0);\n[y, t] = step(H(:, 1));\nok = t(end) < 30;\nclear T H y t",
+         octave=False),
+    Caso("control: c2d con polos imaginarios no avisa", G,
+         "a = c2d(tf(1, [1 0 1]), 0.1);\nb = c2d(zpk([], [2i -2i], 1), 0.1);\nclear a b", salida="", octave=False),
+    Caso("control: margin integrador discreto en zpk", G,
+         "[g, p, wg, wp] = margin(zpk(c2d(tf([1 0.5], [1 1 0]), 0.1, 'tustin')));\na = [g round(1e3*p) round(1e4*wp)];\nclear g p wg wp"),
+    Caso("control: margin integrador doble discreto en zpk", G,
+         "[g, p, wg, wp] = margin(zpk(c2d(tf([1 1], [1 3 0 0]), 0.01, 'tustin')));\n"
+         "ok = wg ~= 0 && abs(p - 20.1155) < 1e-3 && abs(wp - 0.61971) < 1e-4;\nclear g p wg wp", octave=False),
+    Caso("control: margin integrador doble con ganancia baja", G,
+         "[g, p, wg] = margin(c2d(tf(1e-6*[1 1], [1 3 0 0]), 0.1));\nok = abs(g/4.0151603e7 - 1) < 1e-3 && abs(wg - 5.986) < 1e-3;\nclear g p wg",
+         octave=False),
+    Caso("control: place mal condicionado", G,
+         "A = [-3 0 0 0; 3 -500 0 0; 0 2 -200 0; 0 0 100 -1000];\nk = place(A, [1; 0; 0; 0], [-0.5 -2 -5 -50]);\n"
+         "ok = max(abs(k./[-1645.5 664212.8333333333 -196194253.33333334 1571479700.4166667] - 1)) < 1e-9;", octave=False),
 ]
