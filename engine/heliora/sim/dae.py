@@ -167,6 +167,47 @@ def _colorear(patron):
     return [np.array(g, dtype=int) for g in grupos]
 
 
+def _coeficientes(t, y, yp, hist, hp):
+    """Coeficientes de un paso BDF de tamaño `hp` desde (t, y).
+
+    Args:
+        t: instante de partida.
+        y: estado en t.
+        yp: derivada del estado en t; solo se usa sin historia.
+        hist: pares (t, y) aceptados, con (t, y) al final. Con tres o más, el orden es 2.
+        hp: tamaño del paso.
+
+    Returns:
+        (alfa, beta, pred, k_err): ẏ₁ = alfa·y₁ + beta, predictor de y₁ y factor que convierte
+        y₁ - pred en la estimación del error local.
+    """
+    if len(hist) < 3:
+        if len(hist) == 2:
+            (ta, ya) = hist[-2]
+            ha = t - ta
+            return 1.0 / hp, -y / hp, y + (y - ya) * (hp / ha), hp / (2.0 * hp + ha)
+        return 1.0 / hp, -y / hp, y + hp * yp, 0.5
+    (ta, ya), (tb, yb) = hist[-2], hist[-3]
+    ha = t - ta
+    w = hp / ha
+    alfa = (1.0 + 2.0 * w) / ((1.0 + w) * hp)
+    beta = (-(1.0 + w) * y + (w * w / (1.0 + w)) * ya) / hp
+    # Predictor: parábola por los tres últimos puntos
+    pred = _parabola(t + hp, t, y, ta, ya, tb, yb)
+    # Constantes de los errores locales del corrector y del predictor, que multiplican a la derivada tercera
+    c_cor = hp * hp * (hp + ha) * (1.0 + w) / (6.0 * (1.0 + 2.0 * w))
+    c_pre = hp * (hp + ha) * (hp + (t - tb)) / 6.0
+    return alfa, beta, pred, c_cor / (c_cor + c_pre)
+
+
+def _parabola(s, ta, ya, tb, yb, tc, yc):
+    """Valor en s de la parábola que pasa por tres puntos (t, y)."""
+    la = (s - tb) * (s - tc) / ((ta - tb) * (ta - tc))
+    lb = (s - ta) * (s - tc) / ((tb - ta) * (tb - tc))
+    lc = (s - ta) * (s - tb) / ((tc - ta) * (tc - tb))
+    return la * ya + lb * yb + lc * yc
+
+
 def _factorizar(A):
     """Factorización LU de la matriz de Newton, o None si es singular o no finita."""
     try:
@@ -232,33 +273,7 @@ def bucle_dae(modelo, t, tf, rtol, atol, hmax, hmin, h_ini, cancelar=None, infor
         h = min(hmax, max(hminimo, h))
         hp = tope - t if 1.1 * h >= tope - t else h
         orden = 2 if len(hist) >= 3 else 1
-        # Coeficientes: ẏ₁ = α·y₁ + β
-        if orden == 1:
-            alfa = 1.0 / hp
-            beta = -y / hp
-            if len(hist) >= 2:
-                (ta, ya) = hist[-2]
-                pred = y + (y - ya) * (hp / (t - ta))
-                ha = t - ta
-                k_err = hp / (2.0 * hp + ha)
-            else:
-                pred = y + hp * yp
-                k_err = 0.5
-        else:
-            (ta, ya), (tb, yb) = hist[-2], hist[-3]
-            ha = t - ta
-            w = hp / ha
-            alfa = (1.0 + 2.0 * w) / ((1.0 + w) * hp)
-            beta = (-(1.0 + w) * y + (w * w / (1.0 + w)) * ya) / hp
-            # Predictor: parábola por los tres últimos puntos
-            t1 = t + hp
-            l0 = (t1 - ta) * (t1 - tb) / ((t - ta) * (t - tb))
-            l1 = (t1 - t) * (t1 - tb) / ((ta - t) * (ta - tb))
-            l2 = (t1 - t) * (t1 - ta) / ((tb - t) * (tb - ta))
-            pred = l0 * y + l1 * ya + l2 * yb
-            c_cor = 2.0 / 9.0 * hp ** 3
-            c_pre = hp * (hp + ha) * (hp + (t - tb)) / 6.0
-            k_err = c_cor / (c_cor + c_pre)
+        alfa, beta, pred, k_err = _coeficientes(t, y, yp, hist, hp)
         t1 = tf if abs(t + hp - tf) <= 1e-14 * max(abs(tf), 1.0) else t + hp
         w_tol = atol + rtol * np.maximum(np.abs(y), np.abs(pred))
         # Newton
@@ -346,7 +361,10 @@ def bucle_dae(modelo, t, tf, rtol, atol, hmax, hmin, h_ini, cancelar=None, infor
             if any(_cruza(a, b) for a, b in zip(g_ant, g_n)):
                 ti, yi = t, y.copy()
 
-                def interp(s, ti=ti, yi=yi, y1=y1, t1=t1):
+                # La interpolación tiene el orden del paso: parábola en BDF2, recta en Euler implícito
+                def interp(s, ti=ti, yi=yi, y1=y1, t1=t1, orden=orden, previos=hist[-2:]):
+                    if orden == 2:
+                        return _parabola(s, *previos[0], ti, yi, t1, y1)
                     return yi + (y1 - yi) * ((s - ti) / (t1 - ti))
 
                 te, _ = localizar_cruce(lambda s: g(s, interp(s)), t, g_ant, t1, g_n)
