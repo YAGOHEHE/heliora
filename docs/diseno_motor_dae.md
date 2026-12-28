@@ -1,6 +1,6 @@
 # Diseño: motor acausal multidominio con DAE (Fase 5 del encargo)
 
-Estado (2026-11-26): **construido como solver opcional «dae»** en la rama `motor-dae`. El motor de
+Estado (2026-12-28): **construido como solver opcional «dae»** en la rama `motor-dae`. El motor de
 siempre sigue siendo el de por defecto. La sección 0 describe lo construido y en qué se aparta de la
 propuesta; las secciones 1 a 6 son la propuesta original, que se conserva como contexto.
 
@@ -12,7 +12,10 @@ propuesta; las secciones 1 a 6 son la propuesta original, que se conserva como c
 | Almacenes | Cada elemento declara en `estados_en_rama()` qué estado fija qué rama de tensión. En modo DAE esa rama pasa a ser `d(fila·z)/dt = derivada del estado`; el estado se reconstruye de z. No hubo que reescribir ningún elemento (adaptador genérico) | `sim/circuito.py` y 10 clases de `lib/` |
 | Solver | BDF de paso variable, orden 1 y 2 (A-estable, el de los simuladores de circuitos), en lugar de orden variable 1-5 | `sim/dae.py` |
 | Newton | Jacobiano ∂F/∂y por diferencias finitas, agrupando columnas sin filas comunes (Curtis-Powell-Reid), uno por combinación de interruptores, corregido con Broyden en cada iteración; ∂F/∂ẏ es constante y exacta | `sim/dae.py` |
-| Error | Estimación de Milne (predictor frente a corrector) solo sobre las incógnitas diferenciales: las algebraicas, también las de índice 2 (par del engranaje entre dos inercias), quedan fuera | `sim/dae.py` |
+| Álgebra lineal | LU **densa** (`scipy.linalg.lu_factor`), no `splu`: el Jacobiano se guarda como matriz completa. Newton **sin búsqueda lineal**: como mucho 5 iteraciones; si no converge se recalcula el Jacobiano y, si tampoco, el paso se divide por 4 | `sim/dae.py` |
+| Diagnóstico de singularidad | No hay análisis estructural ni de rango. Un pivote nulo o no finito solo descarta la factorización, y tras 12 fallos seguidos o en el paso mínimo se da un error genérico («no converge… incógnita sin ecuación») que no nombra bloques. Sin almacenes, una red singular da «no tiene solución única»; con algún condensador o inercia la red se aproxima por mínimos cuadrados y, por ejemplo, dos fuentes de tensión en paralelo acaban en el error genérico. Los nodos que solo unen corrientes impuestas sí se nombran en un aviso (ver más abajo) | `sim/dae.py`, `sim/circuito.py` |
+| Cruces por cero | El instante se localiza sobre la interpolación del paso: parábola si es de orden 2, recta si es de orden 1. En curvas suaves dominadas por el error global el instante no mejora con la parábola, porque el error de la recta compensaba en parte el de la solución: en un RC con comparador y rtol = 1e-6 la mediana pasa de 3.4e-9 a 2.1e-8 s, con un error de interpolación que baja de 1.8e-8 a 4.5e-11 s | `sim/dae.py` |
+| Error | Estimación de Milne (predictor frente a corrector, con la constante de BDF2 de paso variable) solo sobre las incógnitas diferenciales: las algebraicas, también las de índice 2 (par del engranaje entre dos inercias), quedan fuera | `sim/dae.py` |
 | Condiciones iniciales y conmutaciones | La red se resuelve con los almacenes fijados. Si dos almacenes unidos rígidamente tienen valores incompatibles, se proyectan minimizando Σ C_i·(valor - fijado)² con el resto de la red como restricción: conserva la carga, el momento angular referido al eje o el calor, y se avisa | `Red.consistente`, `Red._proyectar` |
 | Reducción de índice (Pantelides) | No hizo falta: BDF resuelve el caso de índice 2 del engranaje (comprobado contra la solución analítica) | — |
 | Interfaz | Opción «DAE (BDF implícito)» en el panel del solver | `src/bloques.rs` |
@@ -20,18 +23,61 @@ propuesta; las secciones 1 a 6 son la propuesta original, que se conserva como c
 Verificado (banco `pruebas_dae.py`): dos condensadores en paralelo y dos inercias en el mismo eje o
 por un engranaje, que el motor de siempre rechaza, contra su solución analítica; proyección que
 conserva la carga y el momento angular; acuerdo con Dormand-Prince en el RC y en el arranque del motor
-de inducción (diferencia relativa < 1e-3).
+de inducción (diferencia relativa < 1e-3). También el índice 2 con par senoidal y rozamiento (el error
+de velocidad baja al apretar rtol), la constante de error con pasos desiguales, el instante de un cruce por
+cero, la unión en serie de dos bobinas con corrientes iniciales distintas a través de un amperímetro, y los
+casos con 10 Ω a tierra: tres bobinas en serie, una máquina en red infinita y dos fuentes de corriente en serie.
 
-Medido en los ejemplos con la tolerancia por defecto (rtol 1e-3): el DAE es más rápido que
-Dormand-Prince en las plantas FV promediada y con batería (rígidas) y más lento en el arranque del motor
-de inducción, la planta conmutada y el troceador (entre 3 y 12 veces), por su orden 2 y por el
-Jacobiano de la máquina, que gira con la red de 50 Hz.
+**Bobinas en serie.** La proyección de `Red._proyectar` solo cubre los almacenes que son ramas de tensión
+(condensadores, inercias, capacidades térmicas). La unión directa de dos bobinas no tiene tensión definida y
+recibe 10 Ω a tierra en todos los solvers, con un aviso que nombra los elementos. Esa resistencia altera el
+resultado: con 10 V, 0,1 H, 0,3 H y 10 Ω en serie, la fuente entrega 2 A en lugar de 1 A (medido). Lo correcto es
+sustituir las bobinas por una sola de inductancia L1 + L2.
+
+- En modo DAE, un amperímetro en la unión evita los 10 Ω: el primer paso implícito iguala las corrientes
+  conservando el flujo, i = (L1·i1 + L2·i2)/(L1 + L2). La muestra de t = 0 es anterior a la igualación. Con tres o
+  más bobinas y una sola precargada, el arranque puede no converger (entre 18 y 30 de cada 80 redes, medido).
+  Con dos fuentes de corriente distintas la red no tiene solución: la simulación termina con una tensión del orden de
+  ΔI/GMIN y no se avisa.
+- Se probó a omitir los 10 Ω en modo DAE y se descartó. Con tres o más bobinas el arranque fallaba igual, y tras una
+  conmutación la tensión de la unión registraba muestras falsas de ΔI/GMIN, hasta millones de voltios, que disparan
+  relés y comparadores. Para admitir la unión directa habría que reducir las bobinas en serie a una sola al compilar.
+
+Tiempos medidos el 2026-12-28 con rtol = 1e-3 y atol = 1e-6 en los dos solvers (mediana de 3 de
+`simular`, un proceso cada vez). Equipo: AMD Ryzen 9 8940HX (16 núcleos), 63 GB, Windows 11, no
+dedicado; Python 3.11.9, NumPy 2.4.6, SciPy 1.17.1. Entre sesiones se han visto variaciones de hasta un
+35 %, así que las razones próximas a 1 no son concluyentes.
+
+| Ejemplo | Dormand-Prince (s) | DAE (s) | DAE / DP | Pasos DP / DAE |
+|---|---|---|---|---|
+| rc | 0.003 | 0.008 | 2.7 | 17 / 44 |
+| lazo | 0.006 | 0.042 | 7 | 22 / 140 |
+| pid_discreto | 0.651 | 0.795 | 1.2 | 3000 / 3006 |
+| sombreado | 0.124 | 0.163 | 1.3 | 268 / 665 |
+| arranque_induccion | 0.883 | 12.4 | 14 | 811 / 7336 |
+| planta_conmutada | 16.9 | 45.5 | 2.7 | 7207 / 25561 |
+| planta_promediada | 109 | 88 | 0.81 | 35012 / 50928 |
+| planta_con_bateria | 128 | 93 | 0.72 | 35031 / 51269 |
+| troceador_termico | 0.294 | falla | — | 508 / — |
+
+El DAE solo gana en las plantas promediada y con batería (rígidas). En `troceador_termico` termina con
+«No se alcanza la tolerancia» cerca de t = 0.1 ms.
+
+Comando, desde `engine/`, para un ejemplo y un solver:
+
+    python -c "import json,time,statistics as st; from heliora.sim.diagrama import simular
+    d=open('ejemplos/rc.json',encoding='utf-8').read(); T=[]
+    for _ in range(3):
+        t=time.perf_counter(); simular(json.loads(d),config={'metodo':'dae','rtol':1e-3,'atol':1e-6}); T.append(time.perf_counter()-t)
+    print(st.median(T))"
 
 Pendiente:
 - La fuente de calor de las uniones sigue usando el estado de energía con retardo τ_e: leer v·i en el
   mismo instante exige reescribir esas estampas, no solo el solver.
 - La linealización sigue sobre el motor de siempre; con DAE serían pares de matrices (E, A).
 - Orden variable mayor que 2, para acercarse a Dormand-Prince en los modelos suaves.
+- `troceador_termico` no alcanza la tolerancia en modo DAE; la causa no está investigada.
+- LU dispersa, búsqueda lineal y diagnóstico de singularidad que nombre los bloques (§3).
 
 ## Propuesta original (2026-11-19)
 
