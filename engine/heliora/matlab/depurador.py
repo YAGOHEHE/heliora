@@ -6,7 +6,6 @@ detiene dentro de esa llamada, en el hilo de cálculo, que atiende peticiones ha
 from __future__ import annotations
 
 import collections
-import difflib
 import os
 import queue
 import threading
@@ -27,15 +26,46 @@ def _fecha(ruta):
         return -1
 
 
-def _en_el_cargado(lineas, fuente):
-    """Traslada unas líneas del texto que el archivo tiene ahora al que se cargó; omite las que han cambiado."""
+def _emparejar(a, b):
+    """Empareja las líneas de una subsecuencia común más larga de dos listas; devuelve índices de `a` a índices de `b`."""
+    ini, fin_a, fin_b = 0, len(a), len(b)
+    while ini < min(fin_a, fin_b) and a[ini] == b[ini]:
+        ini += 1
+    while min(fin_a, fin_b) > ini and a[fin_a - 1] == b[fin_b - 1]:
+        fin_a, fin_b = fin_a - 1, fin_b - 1
+    pares = {k: k for k in range(ini)}
+    pares.update((fin_a + k, fin_b + k) for k in range(len(a) - fin_a))
+    # El resto se compara por vectores de bits: `difflib` crece de forma cúbica cuando abundan las líneas repetidas.
+    # El bit j de `filas[i]` es cero si la línea j de `b` alarga la subsecuencia común con las i primeras de `a`.
+    donde = {}
+    for j, linea in enumerate(b[ini:fin_b]):
+        donde[linea] = donde.get(linea, 0) | 1 << j
+    lleno = (1 << (fin_b - ini)) - 1
+    filas = [lleno]
+    for linea in a[ini:fin_a]:
+        v = filas[-1]
+        u = v & donde.get(linea, 0)
+        filas.append((v + u | v - u) & lleno)
+    i, j = fin_a - ini, fin_b - ini
+    while i and j:
+        if a[ini + i - 1] == b[ini + j - 1]:
+            i, j = i - 1, j - 1
+            pares[ini + i] = ini + j
+        elif filas[i] >> (j - 1) & 1:
+            j -= 1
+        else:
+            i -= 1
+    return pares
+
+
+def _traslado(fuente):
+    """Líneas sin cambios del archivo: número que tienen ahora y número en el texto cargado. None si no se puede leer."""
     try:
         with open(fuente.ruta, encoding="utf-8") as f:
             ahora = f.read()
     except (OSError, UnicodeDecodeError):
-        return []
-    iguales = difflib.SequenceMatcher(None, ahora.split("\n"), fuente.texto.split("\n"), autojunk=False).get_matching_blocks()
-    return [b.b + linea - b.a for linea in lineas for b in iguales if b.a < linea <= b.a + b.size]
+        return None
+    return {i + 1: j + 1 for i, j in _emparejar(ahora.split("\n"), fuente.texto.split("\n")).items()}
 
 
 class Depurador:
@@ -58,6 +88,8 @@ class Depurador:
         self._pedidos = {}
         # Líneas con punto de cada `Fuente`.
         self._puntos = {}
+        # Fecha y correspondencia de líneas de cada `Fuente` cuyo archivo ha cambiado desde que se cargó.
+        self._traslados = {}
         # Marcos en los que el avance se detiene; None, en cualquiera.
         self._avance = ()
         # Línea en curso de cada marco.
@@ -77,8 +109,13 @@ class Depurador:
     def situar(self, fuente):
         """Lleva cada punto de un código con marcas a la primera línea con sentencia desde la suya."""
         pedidos = self._pedidos.get(_clave(fuente.ruta), ())
-        if pedidos and fuente.fecha is not None and fuente.fecha != _fecha(fuente.ruta):
-            pedidos = _en_el_cargado(pedidos, fuente)
+        if pedidos and fuente.fecha is not None and fuente.fecha != (fecha := _fecha(fuente.ruta)):
+            hecha, traslado = self._traslados.get(fuente, (None, None))
+            if hecha != fecha:
+                traslado = _traslado(fuente)
+                if traslado is not None:
+                    self._traslados[fuente] = fecha, traslado
+            pedidos = [traslado[p] for p in pedidos if p in traslado] if traslado else ()
         siguientes = (min((x for x in fuente.lineas if x >= p), default=None) for p in pedidos)
         self._puntos[fuente] = frozenset(siguientes) - {None}
         return self._puntos[fuente]
@@ -91,6 +128,7 @@ class Depurador:
     def terminar(self):
         """Cierra la ejecución con marcas y suelta los marcos retenidos."""
         self.activo, self._avance, self._puntos, self._lineas = False, (), {}, {}
+        self._traslados = {}
 
     def marca(self, marco, linea, sigue=False):
         """Detiene la ejecución si la sentencia de `marco` en `linea` tiene un punto o es la siguiente del avance.

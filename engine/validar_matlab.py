@@ -35,7 +35,7 @@ import numpy as np
 import pandas as pd
 from heliora import servidor
 from heliora.espacio import Espacio
-from heliora.matlab import perfilador
+from heliora.matlab import depurador as depurador_m, perfilador, traductor
 from heliora.matlab.biblioteca import sistema
 from heliora.matlab.depurador import Depurador
 from heliora.matlab.interprete import ErrorMatlab, Interprete
@@ -1348,6 +1348,27 @@ def _depuracion():
             obtenidas.append((vistas, esperadas))
         return comprobar(all(vistas == esperadas for vistas, esperadas in obtenidas), obtenidas)
 
+    def un_archivo_muy_editado_en_la_parada_se_compara_una_vez():
+        # Líneas muy repetidas y una de cada seis renombrada, como tras «Reemplazar todo».
+        texto = "for k = 1:3\n  if total > 0\n    total = total + 1;\n  end\nend\n\n" * 500
+        depurador = Espacio().depurador
+        with tempfile.TemporaryDirectory() as carpeta:
+            f = os.path.join(carpeta, "largo.m")
+            pathlib.Path(f).write_text(texto, encoding="utf-8")
+            fuente = traductor.Fuente(f, texto, frozenset(range(1, 3001)), os.stat(f).st_mtime_ns)
+            pathlib.Path(f).write_text("% nota\n" + texto.replace("total", "suma"), encoding="utf-8")
+            os.utime(f, (1e9, 1e9))
+            with mock.patch.object(depurador_m, "_traslado", wraps=depurador_m._traslado) as comparar:
+                inicio = time.perf_counter()
+                # La línea 3 del texto guardado ha cambiado; la 2999 sigue siendo la 2998 del cargado.
+                depurador.iniciar([[f, [3, 2999]]])
+                situados = [depurador.situar(fuente)]
+                depurador.fijar_puntos([[f, [3, 2999]]])
+                situados.append(depurador.situar(fuente))
+                segundos = time.perf_counter() - inicio
+        # El margen es amplio: la comparación cúbica tarda más de diez segundos.
+        return comprobar(situados == [{2998}] * 2 and comparar.call_count == 1 and segundos < 5, [situados, comparar.call_count, segundos])
+
     def cancelar_alcanza_a_una_peticion_que_aun_no_se_ha_recogido():
         # Las dos líneas llegan juntas: `cancelar` se lee antes de que el hilo de trabajo recoja la primera.
         peticiones = [{"id": 1, "metodo": "ejecutar_script", "params": {"codigo": "while true, q = 1; end", "lenguaje": "matlab"}}, {"id": 2, "metodo": "cancelar", "params": {"peticion": 1}}]
@@ -1391,6 +1412,7 @@ def _depuracion():
         borrar_una_local_no_toca_los_archivos_del_proyecto, una_funcion_de_otro_script_conserva_su_archivo,
         guardar_un_archivo_en_la_parada_no_descoloca_sus_puntos, guardar_un_archivo_ya_cargado_no_descoloca_sus_puntos,
         cambiar_los_puntos_de_un_archivo_guardado_en_la_parada_surte_efecto,
+        un_archivo_muy_editado_en_la_parada_se_compara_una_vez,
         cancelar_alcanza_a_una_peticion_que_aun_no_se_ha_recogido,
         cancelar_no_alcanza_a_la_peticion_siguiente, una_segunda_ejecucion_vuelve_a_detenerse)]
 
