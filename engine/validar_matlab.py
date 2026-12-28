@@ -1300,8 +1300,7 @@ def _depuracion():
         # Órdenes de cada parada, guion y paradas esperadas: se entra en el archivo con un avance o por un manejador.
         ensayos = [("r = suma(1);\nb = 1;", ["entrar", "continuar", "continuar"], [("s", 1), ("suma", 2), ("suma", 4)]),
                    ("h = @suma;\nr = h(1);", ["entrar", "continuar", "continuar"], [("s", 1), ("s", 2), ("suma", 4)]),
-                   # El manejador guarda un código anterior al archivo guardado: los puntos nuevos no son los suyos.
-                   ("q = 0;\nr = g(1);", ["continuar", "continuar"], [("s", 1)])]
+                   ("q = 0;\nr = g(1);", ["continuar", "continuar"], [("s", 1), ("suma", 4)])]
         obtenidas = []
         for guion, ordenes, esperadas in ensayos:
             e, vistas = Espacio(), []
@@ -1312,7 +1311,7 @@ def _depuracion():
                 def avisar(parada, e=e, vistas=vistas, f=f, ordenes=ordenes, ultima=len(esperadas) - 1):
                     m = parada["pila"][0]
                     vistas.append((m["funcion"] if m["ruta"] == f else "s", m["linea"]))
-                    if len(vistas) == max(ultima, 1):
+                    if len(vistas) == ultima:
                         pathlib.Path(f).write_text("% nota\n" + texto, encoding="utf-8")
                         os.utime(f, (1e9, 1e9))
                         e.depurador.fijar_puntos([[f, [5]]])
@@ -1323,6 +1322,29 @@ def _depuracion():
                 e.ejecutar_script("g = @suma;\nr = g(1);", s, None, [[f, [4]]])
                 e.avisar_parada = avisar
                 e.ejecutar_script(guion, s, None, [[f, [4]], [s, [1]]])
+            obtenidas.append((vistas, esperadas))
+        return comprobar(all(vistas == esperadas for vistas, esperadas in obtenidas), obtenidas)
+
+    def cambiar_los_puntos_de_un_archivo_guardado_en_la_parada_surte_efecto():
+        texto = "function y = suma(x)\n  y = x;\n  y = y + 1;\n  y = y * 2;\nend\n"
+        obtenidas = []
+        # Texto que se guarda en la primera parada, puntos numerados en él y líneas donde se detiene el texto cargado.
+        for guardado, puntos, esperadas in ((texto, [3], [2, 3, 3]), (texto, [], [2]), ("% nota\n" + texto, [1, 4], [2, 3, 3])):
+            e, vistas = Espacio(), []
+            with tempfile.TemporaryDirectory() as carpeta:
+                f = os.path.join(carpeta, "suma.m")
+                pathlib.Path(f).write_text(texto, encoding="utf-8")
+
+                def avisar(parada, e=e, vistas=vistas, f=f, guardado=guardado, puntos=puntos):
+                    vistas.append(parada["pila"][0]["linea"])
+                    if len(vistas) == 1:
+                        pathlib.Path(f).write_text(guardado, encoding="utf-8")
+                        os.utime(f, (1e9, 1e9))
+                        e.depurador.fijar_puntos([[f, puntos]])
+                    e.depurador.encargar("continuar")
+
+                e.avisar_parada = avisar
+                e.ejecutar_script("for k = 1:2\n  r = suma(1);\nend", os.path.join(carpeta, "s.m"), None, [[f, [2]]])
             obtenidas.append((vistas, esperadas))
         return comprobar(all(vistas == esperadas for vistas, esperadas in obtenidas), obtenidas)
 
@@ -1368,6 +1390,7 @@ def _depuracion():
         una_interrupcion_al_preparar_la_parada_devuelve_el_espacio, lo_que_llega_tras_la_orden_se_contesta_dentro_de_la_parada,
         borrar_una_local_no_toca_los_archivos_del_proyecto, una_funcion_de_otro_script_conserva_su_archivo,
         guardar_un_archivo_en_la_parada_no_descoloca_sus_puntos, guardar_un_archivo_ya_cargado_no_descoloca_sus_puntos,
+        cambiar_los_puntos_de_un_archivo_guardado_en_la_parada_surte_efecto,
         cancelar_alcanza_a_una_peticion_que_aun_no_se_ha_recogido,
         cancelar_no_alcanza_a_la_peticion_siguiente, una_segunda_ejecucion_vuelve_a_detenerse)]
 

@@ -9,6 +9,7 @@ use crate::ui::{self, EstadoNodo};
 
 /// Intervalo mínimo entre dos listados automáticos de la carpeta.
 const REFRESCO: Duration = Duration::from_secs(2);
+const REFRESCO_MAXIMO: Duration = Duration::from_secs(30);
 
 /// Clase de una entrada según su extensión.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -172,7 +173,7 @@ impl PanelCarpeta {
             }
         }
         // El listado ocupa el hilo de la ventana: en una carpeta de red lenta se espacia para no pasar del 5 % del tiempo.
-        self.proximo_listado = Instant::now() + REFRESCO.max(inicio.elapsed() * 20);
+        self.proximo_listado = Instant::now() + (inicio.elapsed() * 20).clamp(REFRESCO, REFRESCO_MAXIMO);
     }
 
     #[cfg(test)]

@@ -20,7 +20,7 @@ pub struct Vista {
     /// Ruta de cada elemento, con la misma forma que `filas`; vacía si el elemento no se abre.
     pub rutas: Option<Vec<Vec<String>>>,
     pub editable: bool,
-    /// Los valores son de un espacio de trabajo que ya no es el activo.
+    /// Los valores pueden no ser los actuales.
     caducada: bool,
     /// Número total de filas de la variable (puede superar las enviadas).
     pub total: usize,
@@ -57,6 +57,10 @@ impl Vista {
             filas,
             total,
         }
+    }
+
+    fn caducar(&mut self) {
+        (self.editable, self.caducada) = (false, true);
     }
 
     /// Número de columnas dibujables: el mayor entre la cabecera y las filas.
@@ -142,19 +146,34 @@ impl EditorVariables {
     /// Refresca una pestaña ya abierta tras una asignación, sin cambiar la activa ni la edición
     /// en curso; la conserva el desplazamiento porque la identidad de la rejilla es la ruta.
     pub fn actualizar(&mut self, vista: Vista) {
-        if let Some(v) = self.vistas.iter_mut().find(|v| v.ruta == vista.ruta) {
+        if let Some(v) = self.vistas.iter_mut().find(|v| v.ruta == vista.ruta && !v.caducada) {
             *v = vista;
             self.error = None;
         }
     }
 
-    /// Deja las pestañas de solo lectura al cambiar el espacio de trabajo: escribir en ellas alcanzaría a la variable
-    /// del mismo nombre de otra función. Volver a abrir la variable las actualiza.
+    /// Deja las pestañas de solo lectura cuando sus valores pueden haber cambiado: se escribiría sobre datos que no se
+    /// ven o en la variable del mismo nombre de otra función. Volver a abrir la variable las actualiza.
     pub fn caducar(&mut self) {
-        for v in &mut self.vistas {
-            (v.editable, v.caducada) = (false, true);
-        }
+        self.vistas.iter_mut().for_each(Vista::caducar);
         self.edicion = None;
+    }
+
+    /// Caduca las pestañas de las variables que ya no existen.
+    pub fn caducar_ausentes(&mut self, existe: impl Fn(&str) -> bool) {
+        for (i, v) in self.vistas.iter_mut().enumerate() {
+            if !v.caducada && !existe(v.ruta.split(['.', '{', '(']).next().unwrap_or_default()) {
+                v.caducar();
+                if i == self.activa {
+                    self.edicion = None;
+                }
+            }
+        }
+    }
+
+    /// Cierra la celda en edición como si se pulsara Intro y devuelve la asignación pendiente.
+    pub fn confirmar(&mut self) -> Option<AccionVariable> {
+        cerrar_edicion(&mut self.edicion, Fin::Intro, self.vistas.get(self.activa)?)
     }
 
     pub fn fijar_error(&mut self, error: Option<String>) {

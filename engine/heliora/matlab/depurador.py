@@ -6,6 +6,7 @@ detiene dentro de esa llamada, en el hilo de cálculo, que atiende peticiones ha
 from __future__ import annotations
 
 import collections
+import difflib
 import os
 import queue
 import threading
@@ -24,6 +25,17 @@ def _fecha(ruta):
         return os.stat(ruta).st_mtime_ns
     except OSError:
         return -1
+
+
+def _en_el_cargado(lineas, fuente):
+    """Traslada unas líneas del texto que el archivo tiene ahora al que se cargó; omite las que han cambiado."""
+    try:
+        with open(fuente.ruta, encoding="utf-8") as f:
+            ahora = f.read()
+    except (OSError, UnicodeDecodeError):
+        return []
+    iguales = difflib.SequenceMatcher(None, ahora.split("\n"), fuente.texto.split("\n"), autojunk=False).get_matching_blocks()
+    return [b.b + linea - b.a for linea in lineas for b in iguales if b.a < linea <= b.a + b.size]
 
 
 class Depurador:
@@ -56,25 +68,18 @@ class Depurador:
         self._candado = threading.Lock()
 
     def fijar_puntos(self, puntos):
-        """Sustituye los puntos de interrupción por una lista de pares `[ruta, líneas]`.
-
-        Un archivo guardado de nuevo desde que se cargó conserva los que tenía hasta que se vuelva a cargar: los
-        nuevos están numerados como en un texto que no es el que se ejecuta.
-        """
+        """Sustituye los puntos de interrupción por una lista de pares `[ruta, líneas]`."""
         self._pedidos = {_clave(ruta): lineas for ruta, lineas in puntos}
         # La consola de la parada puede cargar archivos, en otro hilo, durante el recorrido.
         for fuente in list(self._puntos):
             self.situar(fuente)
 
     def situar(self, fuente):
-        """Lleva cada punto de un código con marcas a la primera línea con sentencia desde la suya.
-
-        Si el archivo se ha guardado después de cargarlo, el código conserva los que tuviera.
-        """
-        anteriores = self._puntos.setdefault(fuente, frozenset())
-        if fuente.fecha is not None and fuente.fecha != _fecha(fuente.ruta):
-            return anteriores
-        siguientes = (min((x for x in fuente.lineas if x >= p), default=None) for p in self._pedidos.get(_clave(fuente.ruta), ()))
+        """Lleva cada punto de un código con marcas a la primera línea con sentencia desde la suya."""
+        pedidos = self._pedidos.get(_clave(fuente.ruta), ())
+        if pedidos and fuente.fecha is not None and fuente.fecha != _fecha(fuente.ruta):
+            pedidos = _en_el_cargado(pedidos, fuente)
+        siguientes = (min((x for x in fuente.lineas if x >= p), default=None) for p in pedidos)
         self._puntos[fuente] = frozenset(siguientes) - {None}
         return self._puntos[fuente]
 
@@ -101,7 +106,7 @@ class Depurador:
         fuente = marco.f_globals["_m_fuente"]
         puntos = self._puntos.get(fuente)
         if puntos is None:
-            # Un manejador guarda código cargado en otra ejecución. Se sitúa antes de una parada que permita modificar el archivo.
+            # Un manejador guarda código cargado en otra ejecución.
             puntos = self.situar(fuente)
         if self._avance is not None and marco not in self._avance and linea not in puntos:
             return
