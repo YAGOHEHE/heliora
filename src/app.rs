@@ -741,14 +741,15 @@ impl App {
         }
     }
 
-    /// Avisa y devuelve `true` si hay una ejecución detenida: el motor rechazaría cambiar de espacio de trabajo y las
-    /// variables de un proyecto acabarían guardadas en otro.
+    /// Avisa y devuelve `true` si hay una ejecución en curso o detenida: el motor rechazaría cambiar de espacio de trabajo
+    /// y las variables de un proyecto acabarían guardadas en otro. En curso también cuenta porque puede detenerse
+    /// en un punto de interrupción mientras el diálogo de carpeta está abierto.
     fn cambio_impedido(&mut self) -> bool {
-        let detenido = self.calculo.detenido();
-        if detenido {
-            self.aviso = "Hay una ejecución detenida en un punto de interrupción: continúa o detenla antes de cambiar de proyecto.".into();
+        let impedido = self.calculo.ejecutando();
+        if impedido {
+            self.aviso = "Hay una ejecución en curso o detenida en un punto de interrupción: espera a que termine o detenla antes de cambiar de proyecto.".into();
         }
-        detenido
+        impedido
     }
 
     fn abrir_proyecto(&mut self) {

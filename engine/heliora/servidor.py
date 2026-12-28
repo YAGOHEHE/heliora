@@ -675,12 +675,15 @@ def _interrumpir(motor, ident):
     motor.espacio.depurador.encargar("detener")
 
 
-def _cancelar(motor):
-    """Pide el fin de la petición en curso; una parada del depurador se abandona."""
+def _cancelar(motor, ultima):
+    """Pide el fin de la petición en curso; una parada del depurador se abandona.
+
+    `ultima` es el identificador de la última petición encolada, que el hilo de trabajo puede no haber recogido aún.
+    """
     CANCELAR.set()
     motor.espacio.depurador.encargar("detener")
     with CANDADO_CURSO:
-        ident = EN_CURSO["id"]
+        ident = ultima if EN_CURSO["id"] is None else EN_CURSO["id"]
     if ident is not None:
         t = threading.Timer(ESPERA_INTERRUPCION, _interrumpir, args=(motor, ident))
         t.daemon = True
@@ -759,6 +762,7 @@ def principal():
     hilo = threading.Thread(target=_trabajador, args=(motor, cola), daemon=True)
     hilo.start()
     enviar({"evento": "listo", "version": _version()})
+    ultima = None
     for linea in sys.stdin:
         linea = linea.strip()
         if not linea:
@@ -769,7 +773,7 @@ def principal():
             continue
         metodo = pet.get("metodo")
         if metodo == "cancelar":
-            _cancelar(motor)
+            _cancelar(motor, ultima)
             enviar({"id": pet.get("id"), "ok": True, "resultado": True})
             continue
         if metodo not in SOLO_LECTURA and motor.espacio.depurador.detenido:
@@ -789,6 +793,7 @@ def principal():
             except Exception as e:
                 enviar({"id": pet.get("id"), "ok": False, "error": f"No se pudo leer mientras el motor trabaja: {e}"})
         else:
+            ultima = pet.get("id")
             cola.put(pet)
 
 

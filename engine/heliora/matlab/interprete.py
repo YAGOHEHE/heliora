@@ -73,7 +73,9 @@ class Interprete:
         Raises:
             ErrorMatlab: `sintaxis` o `no_admitido`, con su línea.
         """
-        unidad = self._traducir(codigo, "<matlab>", archivo, not self._detenido and self._debe_marcar(codigo))
+        # El nombre identifica el archivo en los errores y en el depurador, también tras terminar la ejecución: un
+        # manejador guarda código de este script y puede llamarse desde otro.
+        unidad = self._traducir(codigo, f"<matlab:{archivo}>" if archivo else "<matlab>", archivo, not self._detenido and self._debe_marcar(codigo))
         return unidad, self.crear_globales(unidad)
 
     @property
@@ -95,8 +97,8 @@ class Interprete:
         """Indica si un código debe llevar marcas; el que usa `profile` las lleva siempre, porque lo activa ya en marcha."""
         return self._marcando or re.search(r"\bprofile\b", texto) is not None
 
-    def _marca(self, linea):
-        """Atiende la marca de una línea del código traducido."""
+    def _marca(self, linea, sigue=False):
+        """Atiende la marca de una línea del código traducido; con `sigue`, solo si no es ya la línea en curso."""
         # Se ejecuta en cada línea: evita las propiedades, que son una llamada más.
         depurador, perfilador = self.depurador, self.perfilador
         depurando = depurador is not None and depurador.activo
@@ -105,13 +107,13 @@ class Interprete:
         marco = sys._getframe(1)
         if not perfilador.activo:
             if depurando:
-                depurador.marca(marco, linea)
+                depurador.marca(marco, linea, sigue)
             return
-        perfilador.marca(marco, linea)
+        perfilador.marca(marco, linea, sigue)
         if depurando:
             perfilador.pausar()
             try:
-                depurador.marca(marco, linea)
+                depurador.marca(marco, linea, sigue)
             finally:
                 perfilador.reanudar()
 

@@ -145,6 +145,24 @@ impl EditorVariables {
         }
     }
 
+    /// Rutas de las variables abiertas.
+    pub fn rutas(&self) -> Vec<String> {
+        self.vistas.iter().map(|v| v.ruta.clone()).collect()
+    }
+
+    /// Cierra la pestaña de una variable que ya no existe.
+    pub fn cerrar(&mut self, ruta: &str) {
+        if let Some(i) = self.vistas.iter().position(|v| v.ruta == ruta) {
+            self.quitar(i);
+        }
+    }
+
+    fn quitar(&mut self, i: usize) {
+        self.vistas.remove(i);
+        self.activa = self.activa.saturating_sub((i <= self.activa) as usize).min(self.vistas.len().saturating_sub(1));
+        self.edicion = None;
+    }
+
     pub fn fijar_error(&mut self, error: Option<String>) {
         self.error = error;
     }
@@ -186,9 +204,7 @@ impl EditorVariables {
             }
         });
         if let Some(i) = cerrar {
-            self.vistas.remove(i);
-            self.activa = self.activa.saturating_sub((i <= self.activa) as usize).min(self.vistas.len().saturating_sub(1));
-            self.edicion = None;
+            self.quitar(i);
             if self.vistas.is_empty() {
                 return None;
             }

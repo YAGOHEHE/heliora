@@ -29,7 +29,7 @@ from heliora.matlab.valores import (
 )
 
 _IDENTIFICADOR = re.compile(r"^[A-Za-z][\w-]*(:[\w-]+)+$")
-_MARCA_TIC = [time.perf_counter()]
+_MARCA_TIC = [None]
 
 
 def _marco():
@@ -216,7 +216,10 @@ def tic(nargout=0):
 @matlab("toc", nargout=True)
 def toc(marca=None, nargout=0):
     """Segundos desde el último `tic` o desde la marca que devolvió; sin salida, los muestra."""
-    segundos = time.perf_counter() - (_MARCA_TIC[0] if marca is None else float(marca) / 1e6)
+    ahora = time.perf_counter()
+    if marca is None and _MARCA_TIC[0] is None:
+        raise ErrorMatlab("no_definido", "You must call 'tic' without an output argument before calling 'toc' without an input argument.")
+    segundos = ahora - (_MARCA_TIC[0] if marca is None else float(marca) / 1e6)
     if nargout:
         return segundos
     ctx.salida.append(f"Elapsed time is {segundos:.6f} seconds.\n")
@@ -224,15 +227,23 @@ def toc(marca=None, nargout=0):
 
 
 @matlab("timeit")
-def timeit(f, salidas=1.0):
+def timeit(f, salidas=None):
     """Segundos que tarda una llamada a `f` sin argumentos: la mediana de varias medidas de al menos un milisegundo.
 
     Args:
         f: manejador de función.
-        salidas: salidas que se piden en cada llamada.
+        salidas: salidas que se piden en cada llamada; por defecto una, o ninguna si `f` no devuelve nada.
     """
     if not isinstance(f, Manejador):
         raise ErrorMatlab("tipo", "timeit: the first argument must be a function handle that takes no input.")
+    if salidas is None:
+        try:
+            funciones.llamar(f, (), 1)
+            salidas = 1
+        except ErrorMatlab as error:
+            if error.identificador != "demasiadas_salidas":
+                raise
+            salidas = 0
     salidas = int(salidas)
 
     def medir(veces):
@@ -385,8 +396,8 @@ def pause(segundos=None):
     if segundos == float("inf"):
         raise ErrorMatlab("no_admitido", "'pause(Inf)' would wait without limit and is not supported.")
     # Espera en tramos cortos: `time.sleep` no recibe la interrupción de «Detener» hasta que termina.
-    fin = time.monotonic() + segundos
-    while (resto := fin - time.monotonic()) > 0:
+    fin = time.perf_counter() + segundos
+    while (resto := fin - time.perf_counter()) > 0:
         time.sleep(min(resto, 0.05))
 
 

@@ -18,6 +18,7 @@ from heliora.matlab.valores import ErrorMatlab
 
 _PARSER = Parser(Language(tsm.language()))
 _IGNORADOS = {"comment", "line_continuation"}
+_CON_BLOQUES = {"if_statement", "for_statement", "while_statement", "switch_statement", "try_statement"}
 # Nombres de Python que no se pueden usar como identificador de variable en un `ast`.
 _PROHIBIDOS = {"None", "True", "False", "__debug__"}
 _POTENCIAS = {"^", ".^"}
@@ -265,7 +266,7 @@ class _Traductor:
         Args:
             nombre_archivo: nombre con el que se compila el código (determina el archivo de los errores).
             anonimas: lista compartida donde se añaden los cuerpos compilados de las funciones anónimas.
-            marcar: inserta `_m_marca(línea)` delante de la primera sentencia que empieza en cada línea,
+            marcar: inserta `_m_marca(línea)` delante de cada sentencia que no siga en la línea de la anterior,
                 `_m_pasada(línea)` en la condición de los `while` y `_m_salida()` al terminar cada unidad.
         """
         self.nombre_archivo = nombre_archivo
@@ -274,6 +275,8 @@ class _Traductor:
         self.linea = 1
         self.marcar = marcar
         self.marcas = []
+        # Línea cuya marca es con certeza la última ejecutada al llegar a este punto del código, o None.
+        self.abierta = None
         self.niveles = []
         self.sentencias_de = {
             "assignment": self._asignacion, "command": self._orden, "identifier": self._nombre_suelto,
@@ -339,6 +342,7 @@ class _Traductor:
         """
         previos = self.asignados
         self.asignados = asignados
+        self.abierta = None
         try:
             sentencias = self._sentencias(nodos)
             if self.marcar and sentencias:
@@ -358,18 +362,29 @@ class _Traductor:
                 siguiente = siguiente.next_sibling
             mostrar = siguiente is None or siguiente.type != ";"
             self.linea = nodo.start_point[0] + 1
-            if self.marcar and self.linea not in self.marcas[-1:]:
+            if self.marcar and self.linea != self.abierta:
+                # Tras un `end` o en otra vuelta de un `for`, la línea puede ser o no la última ejecutada.
+                sigue = [self._const(True)] if self.linea in self.marcas else []
                 self.marcas.append(self.linea)
-                salida.append(self._sentencia_expr(self._ayuda("marca", self._const(self.linea))))
+                self.abierta = self.linea
+                salida.append(self._sentencia_expr(self._ayuda("marca", self._const(self.linea), *sigue)))
             metodo = self.sentencias_de.get(nodo.type, self._expresion_suelta)
             salida.extend(metodo(nodo, mostrar))
+            if nodo.type in _CON_BLOQUES:
+                self.abierta = self._si_una_linea(nodo)
         return salida
 
-    def _bloque(self, nodo):
-        """Traduce un `block` (o su ausencia) como lista de sentencias no vacía."""
+    def _bloque(self, nodo, abierta):
+        """Traduce un `block` (o su ausencia) como lista de sentencias no vacía; `abierta` es la línea en curso al entrar."""
         if nodo is None:
             return [self._n(ast.Pass)]
+        self.abierta = abierta
         return self._sentencias(nodo.children) or [self._n(ast.Pass)]
+
+    @staticmethod
+    def _si_una_linea(nodo):
+        """Línea de una sentencia que ocupa solo una, o None."""
+        return nodo.start_point[0] + 1 if nodo.start_point[0] == nodo.end_point[0] else None
 
     # -- expresiones --------------------------------------------------------------------------------------------
 
@@ -556,6 +571,8 @@ class _Traductor:
         """Cuerpo de una anónima: si es una llamada, pide tantas salidas como se pidan a la anónima."""
         if cuerpo.type == "function_call":
             return self._lectura(cuerpo, nargout=self._ayuda("nsal"))
+        if cuerpo.type == "identifier" and _texto(cuerpo) not in self.asignados:
+            return self._ayuda("valor", self._nombre(self._variable(cuerpo)), nargout=self._ayuda("nsal"))
         return self.expresion(cuerpo)
 
     # -- cadenas de accesos -------------------------------------------------------------------------------------
@@ -772,16 +789,17 @@ class _Traductor:
 
     def _si(self, n, mostrar):
         """Sentencia `if / elseif / else`."""
+        cabecera = self.linea
         condicion = self._condicion(_hijos(n)[0])
-        cuerpo = self._bloque(next((c for c in n.children if c.type == "block"), None))
+        cuerpo = self._bloque(next((c for c in n.children if c.type == "block"), None), cabecera)
         resto = []
         for clausula in reversed([c for c in n.children if c.type in ("elseif_clause", "else_clause")]):
             bloque = next((c for c in clausula.children if c.type == "block"), None)
             if clausula.type == "else_clause":
-                resto = self._bloque(bloque)
+                resto = self._bloque(bloque, cabecera)
             else:
                 self.linea = clausula.start_point[0] + 1
-                resto = [self._n(ast.If, self._condicion(_hijos(clausula)[0]), self._bloque(bloque), resto)]
+                resto = [self._n(ast.If, self._condicion(_hijos(clausula)[0]), self._bloque(bloque, cabecera), resto)]
         return [self._n(ast.If, condicion, cuerpo, resto)]
 
     def _mientras(self, n, mostrar):
@@ -789,7 +807,7 @@ class _Traductor:
         condicion = self._condicion(_hijos(n)[0])
         if self.marcar:
             condicion = self._n(ast.BoolOp, ast.And(), [self._ayuda("pasada", self._const(self.linea)), condicion])
-        cuerpo = self._bloque(next((c for c in n.children if c.type == "block"), None))
+        cuerpo = self._bloque(next((c for c in n.children if c.type == "block"), None), self.linea)
         return [self._n(ast.While, condicion, cuerpo, [])]
 
     def _para(self, n, mostrar):
@@ -801,7 +819,7 @@ class _Traductor:
             origen = self._ayuda("para_rango", nombre, *[self.expresion(o) for o in self._extremos_de_rango(valor)])
         else:
             origen = self._ayuda("para_columnas", nombre, self.expresion(valor))
-        cuerpo = self._bloque(next((c for c in n.children if c.type == "block"), None))
+        cuerpo = self._bloque(next((c for c in n.children if c.type == "block"), None), self._si_una_linea(n))
         return [self._n(ast.For, self._nombre(self._variable(variable), _ALMACENA), origen, cuerpo, [])]
 
     def _extremos_de_rango(self, n):
@@ -811,21 +829,22 @@ class _Traductor:
 
     def _conmutar(self, n, mostrar):
         """Sentencia `switch`: se calcula una vez el caso que coincide y se compara el índice."""
+        cabecera = self.linea
         valor = self.expresion(_hijos(n)[0])
         casos = [c for c in n.children if c.type == "case_clause"]
         otro = next((c for c in n.children if c.type == "otherwise_clause"), None)
         etiquetas = self._tupla([self.expresion(_hijos(c)[0]) for c in casos])
         empuja = self._sentencia_expr(self._ayuda("conmutar", valor, etiquetas))
-        resto = [] if otro is None else self._bloque(next((c for c in otro.children if c.type == "block"), None))
+        resto = [] if otro is None else self._bloque(next((c for c in otro.children if c.type == "block"), None), cabecera)
         for i in reversed(range(len(casos))):
             bloque = next((c for c in casos[i].children if c.type == "block"), None)
-            resto = [self._n(ast.If, self._ayuda("es_caso", self._const(i)), self._bloque(bloque), resto)]
+            resto = [self._n(ast.If, self._ayuda("es_caso", self._const(i)), self._bloque(bloque, cabecera), resto)]
         desempila = [self._sentencia_expr(self._ayuda("fin_conmutar"))]
         return [empuja, self._n(ast.Try, resto or [self._n(ast.Pass)], [], [], desempila)]
 
     def _intentar(self, n, mostrar):
         """Sentencia `try / catch`: captura exactamente lo que `ejecutar` informaría como `ErrorMatlab`."""
-        cuerpo = self._bloque(next((c for c in n.children if c.type == "block"), None))
+        cuerpo = self._bloque(next((c for c in n.children if c.type == "block"), None), self.linea)
         clausula = next((c for c in n.children if c.type == "catch_clause"), None)
         captura = self._ayuda("capturar")
         manejador = []
@@ -834,7 +853,7 @@ class _Traductor:
             manejador.append(
                 self._n(ast.Assign, [self._nombre(self._variable(ident), _ALMACENA)], captura)
                 if ident is not None else self._sentencia_expr(captura))
-            manejador.extend(self._bloque(next((c for c in clausula.children if c.type == "block"), None)))
+            manejador.extend(self._bloque(next((c for c in clausula.children if c.type == "block"), None), self._si_una_linea(n)))
         else:
             manejador.append(self._sentencia_expr(captura))
         gestor = self._n(ast.ExceptHandler, self._nombre("_m_Exception"), None, manejador)

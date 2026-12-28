@@ -232,13 +232,13 @@ def ll(f, *args, nargout=1):
     return r[:nargout]
 
 
-def valor(x):
+def valor(x, nargout=1):
     """Resuelve un identificador suelto: las funciones se llaman sin argumentos; lo demás se normaliza."""
     t = type(x)
     if t is float or t is bool or t is str:
         return x
     if es_funcion(x):
-        return ll(x, nargout=1)
+        return ll(x, nargout=nargout)
     return desde_python(x)
 
 

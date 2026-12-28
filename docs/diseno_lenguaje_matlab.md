@@ -429,7 +429,8 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
 ### 12.4 Depurador
 
 **Marcas.** Con puntos de interrupción puestos, el traductor inserta `_m_marca(línea)` delante de la primera sentencia
-que empieza en cada línea (`depurador.py`). Sin puntos no se inserta nada: el código es el mismo y no hay coste. Con
+que empieza en cada línea (`depurador.py`). Una sentencia escrita tras un `end` de varias líneas, o en la línea de un `for`
+que sigue en otras, lleva otra marca con `sigue`, que no hace nada si esa línea es ya la última atendida. Sin puntos no se inserta nada: el código es el mismo y no hay coste. Con
 ellos, un bucle tarda unas 1,3 veces más (medido). Se descartó `sys.settrace`: costaba 3,5 veces y su información de
 líneas señala ramas que no se ejecutan. El código de un archivo con marcas y sin ellas se guarda por separado.
 
@@ -441,16 +442,17 @@ tenga. La cabecera de un `for` o un `while` detiene una vez, al entrar. En una l
 
 **Durante la parada.** El hilo de cálculo queda dentro de la marca y atiende peticiones. `Espacio.ns` pasa a ser el
 espacio de la función detenida, de modo que la tabla de variables, el editor y la consola (`K>>`) trabajan sobre él; lo
-que se asigna surte efecto al continuar. La consola puede llamar a las funciones locales del archivo detenido y no se
+que se asigna surte efecto al continuar. Con la ejecución en marcha no se puede borrar ni editar una variable, y las que
+están abiertas en el editor se vuelven a pedir en cada parada y al terminar. La consola puede llamar a las funciones locales del archivo detenido y no se
 detiene en puntos. Solo admite MATLAB. Las demás peticiones (simular, guardar el proyecto) reciben un error que lo explica, y la
-ventana no deja abrir ni crear un proyecto. `nargin` y `nargout` no están disponibles en la consola de la parada.
+ventana no deja abrir ni crear un proyecto, tampoco con una ejecución en marcha. `nargin` y `nargout` no están disponibles en la consola de la parada.
 
 **Protocolo.** `ejecutar_script` y `evaluar` admiten `puntos`, lista de `[ruta, líneas]` con ruta nula para un script sin
 guardar. Cada parada es un mensaje `{"id", "parada": {"pila", "salida", "figuras", "variables", ...}}` de la petición, que
 sigue en curso. `depurar(orden, puntos)` la reanuda; `cancelar` la termina y conserva las variables.
 
 **Ventana.** Clic en el margen o F12 pone y quita un punto; F5 continúa, F10, F11 y Mayús+F11 avanzan. Los puntos siguen a
-sus líneas al editar; si se edita el script durante una parada, se numeran como en el texto que se ejecuta. Los de otro archivo solo cuentan si está guardado, porque el motor ejecuta el del disco.
+sus líneas al editar; si se edita el script durante una parada, se numeran como en el texto que se ejecuta. Los de otro archivo solo cuentan si está guardado desde antes de ejecutar, porque el motor usa el que había en el disco.
 
 **Fuera.** Puntos condicionales, parada en error, `dbstop` y `keyboard`, cambio de marco en la pila (`dbup`), funciones
 anónimas (no se detiene dentro) y conservar los puntos al cerrar. Un manejador creado antes de poner el primer punto conserva
@@ -469,10 +471,11 @@ función se da además el propio, sin ellas. En una recursión solo cuenta la ll
 atribuye a la línea del `if`, y el avance de un `for`, a la última línea de su cuerpo.
 
 **Alcance.** Se miden los archivos `.m` y las funciones locales; las funciones de la biblioteca y las anónimas cuentan en
-la línea que las llama. `profile on` marca lo que se cargue después; un archivo que contiene la palabra `profile` se marca
-entero. Las marcas van por líneas: lo que sigue a `profile on` en su misma línea no se mide. Si una función pasa por `off` y
+la línea que las llama. `profile on` marca lo que se cargue después, así que un manejador a un archivo creado antes de esa
+orden no se mide; un archivo que contiene la palabra `profile` se marca entero. Una función sin sentencias no figura. Cada
+versión de un archivo editado entre ejecuciones figura por separado, con su texto. Las marcas van por líneas: lo que sigue a `profile on` en su misma línea no se mide. Si una función pasa por `off` y
 `resume`, cuenta como otra llamada. Las paradas del depurador no cuentan. Un bucle de sentencias muy cortas tarda del orden de 1,5 veces más (medido).
 
 **`timeit`, `tic` y `toc`.** `timeit(f, salidas)` da la mediana de once tandas de al menos un milisegundo (tres si son
-largas), sin descontar el coste de la propia llamada; MATLAB sí lo descuenta. `t = tic` devuelve microsegundos en `double`,
+largas), con una salida o ninguna si `f` no devuelve nada, sin descontar el coste de la propia llamada; MATLAB sí lo descuenta. `t = tic` devuelve microsegundos en `double`,
 no en `uint64`, porque el lenguaje no tiene enteros.

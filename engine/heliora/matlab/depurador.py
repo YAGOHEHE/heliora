@@ -41,6 +41,8 @@ class Depurador:
         self._puntos = {}
         # Marcos en los que el avance se detiene; None, en cualquiera.
         self._avance = ()
+        # Marco y línea de la última marca atendida.
+        self._ultima = None
         self._peticiones = collections.deque()
         # Despierta al hilo detenido, que después mira `_peticiones`; puede haber avisos de más.
         self._avisos = queue.SimpleQueue()
@@ -70,14 +72,20 @@ class Depurador:
 
     def terminar(self):
         """Cierra la ejecución con marcas y suelta los marcos retenidos."""
-        self.activo, self._avance = False, ()
+        self.activo, self._avance, self._ultima = False, (), None
 
-    def marca(self, marco, linea):
+    def marca(self, marco, linea, sigue=False):
         """Detiene la ejecución si la sentencia de `marco` en `linea` tiene un punto o es la siguiente del avance.
+
+        Con `sigue`, no se detiene otra vez si la marca anterior es de esa misma línea.
 
         Raises:
             KeyboardInterrupt: si durante la parada se pide detener la ejecución.
         """
+        repetida = sigue and self._ultima == (marco, linea)
+        self._ultima = marco, linea
+        if repetida:
+            return
         if self._avance is not None and marco not in self._avance and linea not in self._puntos[marco.f_code.co_filename]:
             return
         marcos = []

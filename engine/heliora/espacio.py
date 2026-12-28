@@ -480,7 +480,8 @@ class Espacio:
                 self.depurador.terminar()
             if perfilar:
                 self.matlab.perfilador.terminar()
-                self.matlab.perfil = self.matlab.perfilador.informe()
+                if self.matlab.perfil is None:
+                    self.matlab.perfil = self.matlab.perfilador.informe()
             for k, v in ocultas.items():
                 self.ns.setdefault(k, v)
             self.carpeta_matlab = self.matlab.carpeta

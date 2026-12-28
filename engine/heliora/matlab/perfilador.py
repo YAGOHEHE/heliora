@@ -48,7 +48,7 @@ class Perfilador:
 
     def borrar(self):
         """Descarta los datos acumulados."""
-        self._lineas, self._funciones, self._textos, self._pila = {}, {}, {}, []
+        self._lineas, self._funciones, self._pila = {}, {}, []
         self._pausa = None
         self.total = 0.0
 
@@ -69,26 +69,28 @@ class Perfilador:
     # Un error por exceso de recursión puede saltar en cualquier llamada de las funciones siguientes, y el código medido
     # puede capturarlo: en cada una, las llamadas van antes que los cambios.
 
-    def marca(self, marco, linea):
-        """Empieza una línea: cierra la anterior de la misma llamada o abre una llamada nueva."""
+    def marca(self, marco, linea, sigue=False):
+        """Empieza una línea: cierra la anterior de la misma llamada o abre una llamada nueva.
+
+        Con `sigue`, no hace nada si esa línea es ya la que está en curso.
+        """
         ahora = time.perf_counter()
         pila = self._pila
         llamada = pila[-1] if pila and pila[-1].marco is marco else None
         if llamada is None:
-            ruta, texto = marco.f_globals["_m_fuente"]
-            # Las órdenes de la consola no tienen archivo y se distinguen por su texto.
-            origen = ruta, None if ruta else texto
-            clave = origen, marco.f_code.co_name
+            # La fuente incluye el texto: distingue las órdenes de la consola y las versiones de un archivo editado.
+            clave = marco.f_globals["_m_fuente"], marco.f_code.co_name
             funcion = self._cuenta(self._funciones, clave)
             cuenta = self._cuenta(self._lineas, (clave, linea))
             nueva = _Llamada(marco, clave, funcion, cuenta, linea, ahora)
-            self._textos[origen] = texto
             pila.append(nueva)
             funcion.pasadas += 1
             funcion.abiertas += 1
         else:
             cuenta = self._cuenta(self._lineas, (llamada.clave, linea))
             anterior = llamada.linea
+            if sigue and cuenta is anterior:
+                return
             anterior.abiertas -= 1
             if anterior.abiertas <= 0:
                 anterior.tiempo += ahora - llamada.desde
@@ -154,14 +156,14 @@ class Perfilador:
         """Tiempos en segundos por función, de más a menos, con sus líneas ejecutadas en orden."""
         lineas = {}
         for (clave, n), c in sorted(self._lineas.items(), key=lambda x: x[0][1]):
-            texto = self._textos.get(clave[0], "").split("\n")
+            texto = clave[0][1].split("\n")
             lineas.setdefault(clave, []).append(
                 {"linea": n, "pasadas": c.pasadas, "tiempo": c.tiempo, "texto": texto[n - 1].strip() if n <= len(texto) else ""})
         funciones = []
         for clave, c in self._funciones.items():
-            (ruta, orden), nombre = clave
+            (ruta, texto), nombre = clave
             if nombre.startswith("<"):
-                nombre = os.path.basename(ruta) if ruta else orden.strip().split("\n")[0]
+                nombre = os.path.basename(ruta) if ruta else texto.strip().split("\n")[0]
             if c.pasadas:
                 funciones.append({"nombre": nombre, "ruta": ruta, "llamadas": c.pasadas, "total": c.tiempo, "propio": c.propio, "lineas": lineas.get(clave, [])})
         return {"total": self.total, "funciones": sorted(funciones, key=lambda f: -f["total"])}

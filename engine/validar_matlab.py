@@ -22,6 +22,7 @@ import json
 import os
 import pathlib
 import pkgutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -1109,6 +1110,11 @@ def _depuracion():
              lineas("s = 0;\nfor k = 1:3, s = s + k; end", [2]), lineas("a = 1; b = 2; c = 3;", [1])]
         return comprobar(r == [[2], [3, 3, 3], [2], [1]], r)
 
+    def una_linea_compartida_con_un_end_detiene_una_vez():
+        codigo = "a = {};\nif a\n  x = 1; end, y = 2;\nfor k = 1:2, x = k;\n  y = k; end"
+        r = [lineas(codigo.format(a), [3]) for a in (0, 1)] + [lineas(codigo.format(1), [2], ["paso", "paso"]), lineas(codigo.format(1), [4])]
+        return comprobar(r == [[3], [3], [2, 3, 4], [4, 4]], r)
+
     def paso_entrar_y_salir():
         codigo = "a = 1;\nb = doble(a);\nc = doble(b) + local(b);\nd = 4;\nfunction z = local(w)\n  z = w;\nend"
         r = [depurar(codigo, {"guion": [2]}, o)[0] for o in (["paso"] * 3, ["entrar", "entrar", "entrar"], ["entrar", "salir", "paso"], ["paso", "entrar", "salir"])]
@@ -1225,19 +1231,50 @@ def _depuracion():
         depurar("b = 5;", {"guion": [1]}, consola=["b"], espacio=e)
         return comprobar(local == set() and e.borradas == {"b"}, [sorted(local), sorted(e.borradas)])
 
+    def una_funcion_de_otro_script_conserva_su_archivo():
+        e, paradas = Espacio(), []
+
+        def avisar(parada):
+            paradas.append([(os.path.basename(m["ruta"]), m["linea"]) for m in parada["pila"]])
+            e.depurador.encargar("continuar")
+
+        e.avisar_parada = avisar
+        with tempfile.TemporaryDirectory() as carpeta:
+            a, b = (os.path.join(carpeta, n) for n in ("a.m", "b.m"))
+            e.ejecutar_script("g = @cuadrado;\nfunction y = cuadrado(x)\n  t = x + 0;\n  y = t^2;\nend", a, None, [[a, [1]]])
+            e.ejecutar_script("c = g(3);\nd = 1;\nd = 2;\nd = 3;", b, None, [[a, [4]], [b, [3]]])
+            e.ejecutar_script("h = @falla;\nfunction falla()\n  x = 1;\n  noexiste\nend", a)
+            r = e.ejecutar_script("h()", b)
+        return comprobar(paradas == [[("a.m", 1)], [("a.m", 4), ("b.m", 1)], [("b.m", 3)]] and os.path.basename(r["error_ruta"]) == "a.m" and r["error_linea"] == 4, [paradas, r])
+
+    def cancelar_alcanza_a_una_peticion_que_aun_no_se_ha_recogido():
+        # Las dos líneas llegan juntas: `cancelar` se lee antes de que el hilo de trabajo recoja la primera.
+        peticiones = [{"id": 1, "metodo": "ejecutar_script", "params": {"codigo": "while true, q = 1; end", "lenguaje": "matlab"}}, {"id": 2, "metodo": "cancelar"}]
+        with subprocess.Popen([sys.executable, "-u", "-m", "heliora.servidor"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              cwd=os.path.dirname(os.path.abspath(__file__)), text=True, encoding="utf-8") as p:
+            limite = threading.Timer(60, p.kill)
+            limite.start()
+            p.stdin.write("".join(json.dumps(x) + "\n" for x in peticiones))
+            p.stdin.flush()
+            r = next((x for x in map(json.loads, p.stdout) if x.get("id") == 1), None)
+            limite.cancel()
+            p.kill()
+        return comprobar(r is not None and "Detenido por el usuario" in json.dumps(r, ensure_ascii=False), r)
+
     def una_segunda_ejecucion_vuelve_a_detenerse():
         pilas = depurar("x = doble(1);", {"doble": [3]}, repetir=2)[0]
         return comprobar(len(pilas) == 2, pilas)
 
     return [(f.__name__, f) for f in (
         el_corpus_da_lo_mismo_con_marcas, la_rama_que_no_se_ejecuta_no_detiene, un_punto_sin_sentencia_pasa_a_la_siguiente,
-        los_bucles_detienen_una_vez_en_la_cabecera, paso_entrar_y_salir, un_punto_en_otro_archivo_tambien_por_manejador,
+        los_bucles_detienen_una_vez_en_la_cabecera, una_linea_compartida_con_un_end_detiene_una_vez, paso_entrar_y_salir, un_punto_en_otro_archivo_tambien_por_manejador,
         el_paso_en_una_funcion_recursiva_no_baja_de_nivel, se_ven_y_se_cambian_las_variables_del_marco,
         la_consola_llama_a_las_funciones_locales, la_salida_y_las_figuras_llegan_en_la_parada,
         detener_conserva_las_variables_y_no_lo_captura_try, un_error_tras_la_parada_conserva_su_linea,
         los_puntos_se_pueden_cambiar_en_la_parada, sin_puntos_no_hay_marcas, un_manejador_con_marcas_no_detiene_sin_puntos,
         una_interrupcion_al_preparar_la_parada_devuelve_el_espacio, lo_que_llega_tras_la_orden_se_contesta_dentro_de_la_parada,
-        borrar_una_local_no_toca_los_archivos_del_proyecto, una_segunda_ejecucion_vuelve_a_detenerse)]
+        borrar_una_local_no_toca_los_archivos_del_proyecto, una_funcion_de_otro_script_conserva_su_archivo,
+        cancelar_alcanza_a_una_peticion_que_aun_no_se_ha_recogido, una_segunda_ejecucion_vuelve_a_detenerse)]
 
 
 def evaluar_depuracion(detalle):
@@ -1318,6 +1355,17 @@ def _perfil():
         lineas = f["guion.m"][1]
         return comprobar(cerca(lineas[2]["tiempo"], 0.08) and lineas[3]["tiempo"] < 0.01, lineas)
 
+    def cada_sentencia_se_mide_en_su_linea_aunque_la_comparta():
+        def medidas(codigo):
+            return {n: (x["pasadas"], round(x["tiempo"], 2)) for n, x in perfilar(codigo)[1]["guion.m"][1].items()}
+
+        r = [medidas(c) for c in (
+            "for k = 1:3, a = espera(0.02);\n  b = k; end", "k = 0;\nwhile k < 3\n  k = k + 1; end, a = espera(0.02);",
+            "a = 0;\nif a\n  b = 1; end, a = espera(0.02);", "a = 1;\nif a\n  b = 1; end, a = espera(0.02);",
+            "try, error('x');\n  a = 1; catch, a = espera(0.02); end, a = espera(0.02);")]
+        return comprobar(r == [{1: (3, 0.06), 2: (3, 0.0)}, {1: (1, 0.0), 2: (4, 0.0), 3: (4, 0.02)}, {1: (1, 0.0), 2: (1, 0.0), 3: (1, 0.02)},
+                               {1: (1, 0.0), 2: (1, 0.0), 3: (1, 0.02)}, {1: (1, 0.0), 2: (1, 0.04)}], r)
+
     def profile_on_y_off_acotan_la_medida():
         r, f = perfilar("a = espera(0.03);\nprofile on\nb = espera(0.05);\nprofile off\nc = espera(0.03);\nprofile viewer", perfilar=False)
         return comprobar(cerca(r["perfil"]["total"], 0.05) and f["espera"][0]["llamadas"] == 1 and sorted(f["guion.m"][1]) == [3, 4], [r["error"], r["perfil"]])
@@ -1385,8 +1433,17 @@ def _perfil():
         return comprobar((f["ruta"] or "").endswith("guion.m") and f["lineas"][0]["texto"] == "y = x;", f)
 
     def viewer_muestra_lo_medido_hasta_ese_momento():
-        _, f = perfilar("profile on\na = espera(0);\nprofile viewer\nprofile clear", perfilar=False)
-        return comprobar("espera" in f, f)
+        f = [perfilar("profile on\na = espera(0);\nprofile viewer\nprofile clear", perfilar=con_boton)[1] for con_boton in (False, True)]
+        return comprobar(all("espera" in x for x in f), f)
+
+    def cada_version_de_un_archivo_conserva_su_texto():
+        e = Espacio()
+        e.evaluar("profile on", "matlab")
+        for codigo in ("a = 1;\nb = 2;", "\n\nc = 3;"):
+            e.ejecutar_script(codigo, "guion.m", "matlab")
+        f = e.evaluar("profile viewer", "matlab")["perfil"]["funciones"]
+        textos = sorted([x["texto"] for x in g["lineas"]] for g in f if g["nombre"] == "guion.m")
+        return comprobar(textos == [["a = 1;", "b = 2;"], ["c = 3;"]], f)
 
     def detenido(orden_en_parada, orden):
         """Mide un script con un punto donde la ejecución se detiene 0,2 s; devuelve el total y las paradas."""
@@ -1413,6 +1470,31 @@ def _perfil():
         salida = Interprete().ejecutar("t = tic;\nu = tic;\nwhile toc(u) < 0.03\nend\na = toc(t);\ntic\ntoc\nb = timeit(@() pause(0.002), 0);\nc = timeit(@() 1 + 1);", ns)
         return comprobar(ns["a"] >= 0.03 - 1e-3 and salida.startswith("Elapsed time is ") and "ans" not in ns and 0.0019 < ns["b"] and 0 < ns["c"] < ns["b"], [salida, ns])
 
+    def timeit_admite_funciones_sin_salidas():
+        ns = {}
+        Interprete().ejecutar("a = timeit(@() pause(0.002));\nb = timeit(@nada);\nfunction nada\n  pause(0.002);\nend", ns)
+        return comprobar(0.002 <= ns["a"] and 0.002 <= ns["b"], ns)
+
+    def tic_y_toc_sin_parentesis_en_una_anonima():
+        ns = {}
+        salida = Interprete().ejecutar("g = @() tic;\ntic\npause(0.05);\ng();\na = toc;\nf = @() toc;\nf();\nx = 3;\nh = @() x;\nb = h();", ns)
+        return comprobar(ns["a"] < 0.04 and salida.startswith("Elapsed time is ") and ns["b"] == 3, [salida, ns])
+
+    def toc_sin_tic_es_un_error():
+        errores = []
+        for codigo in ("a = toc;", "t = tic;\ntoc"):
+            with mock.patch.object(sistema, "_MARCA_TIC", [None]):
+                try:
+                    Interprete().ejecutar(codigo, {})
+                except ErrorMatlab as error:
+                    errores.append(error.identificador)
+        return comprobar(errores == ["no_definido"] * 2, errores)
+
+    def pause_no_termina_antes_de_tiempo():
+        ns = {}
+        Interprete().ejecutar("a = zeros(1, 8);\nfor k = 1:8\n  t = tic;\n  pause(0.02 + k/500);\n  a(k) = toc(t) - 0.02 - k/500;\nend\nm = min(a);", ns)
+        return comprobar(ns["m"] > -1e-5, ns)
+
     def sin_carga(prueba):
         """Ejecuta la comprobación con el reloj virtual en el perfilador y en `tic` y `toc`."""
         def con_reloj():
@@ -1420,14 +1502,17 @@ def _perfil():
                 return prueba()
         return con_reloj
 
-    # La interrupción llega de otro hilo y `timeit` repite hasta acumular tiempo: ambas necesitan el reloj real.
-    reales = (una_interrupcion_en_cualquier_punto_deja_la_medida_en_orden, tic_toc_y_timeit)
+    # La interrupción llega de otro hilo y `timeit` repite hasta acumular tiempo: necesitan el reloj real, igual que `pause`.
+    reales = (una_interrupcion_en_cualquier_punto_deja_la_medida_en_orden, tic_toc_y_timeit, timeit_admite_funciones_sin_salidas,
+              tic_y_toc_sin_parentesis_en_una_anonima, pause_no_termina_antes_de_tiempo)
     return [(f.__name__, f if f in reales else sin_carga(f)) for f in (
         el_total_cuadra_con_el_tiempo_medido, pasadas_llamadas_y_texto, el_tiempo_propio_excluye_las_llamadas, la_recursion_no_cuenta_dos_veces,
-        la_condicion_de_un_while_se_mide_en_su_linea, profile_on_y_off_acotan_la_medida, se_acumula_entre_ordenes_de_la_consola,
+        la_condicion_de_un_while_se_mide_en_su_linea, cada_sentencia_se_mide_en_su_linea_aunque_la_comparta, profile_on_y_off_acotan_la_medida, se_acumula_entre_ordenes_de_la_consola,
         un_error_cierra_la_medida, una_interrupcion_en_cualquier_punto_deja_la_medida_en_orden, la_recursion_sin_fin_capturada_cuadra,
         profile_on_dentro_de_un_archivo_llamado, las_ordenes_de_consola_se_distinguen, una_funcion_local_conserva_su_archivo,
-        viewer_muestra_lo_medido_hasta_ese_momento, la_parada_del_depurador_no_cuenta, tic_toc_y_timeit)]
+        viewer_muestra_lo_medido_hasta_ese_momento, cada_version_de_un_archivo_conserva_su_texto, la_parada_del_depurador_no_cuenta,
+        tic_toc_y_timeit, timeit_admite_funciones_sin_salidas, tic_y_toc_sin_parentesis_en_una_anonima, toc_sin_tic_es_un_error,
+        pause_no_termina_antes_de_tiempo)]
 
 
 def evaluar_perfil(detalle):
