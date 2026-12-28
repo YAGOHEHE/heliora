@@ -261,7 +261,7 @@ impl EditorVariables {
 
             let bajo_puntero = resp.interact_pointer_pos().and_then(|p| {
                 let (x, y) = (p.x - rect.min.x - vp.min.x - ANCHO_NUMERO, p.y - rect.min.y - vp.min.y - alto);
-                (x >= 0.0 && y >= 0.0).then(|| (((y + vp.min.y) / alto) as usize, ((x + vp.min.x) / ANCHO_CELDA) as usize))
+                (x >= 0.0 && y >= 0.0).then_some((((y + vp.min.y) / alto) as usize, ((x + vp.min.x) / ANCHO_CELDA) as usize))
             });
             let clic = bajo_puntero.filter(|&(f, c)| f < n_filas && c < n_cols);
 
