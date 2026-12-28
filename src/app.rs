@@ -378,6 +378,8 @@ impl App {
                 }
                 Mensaje::Respuesta { id, ok, valor, error } => self.despachar(id, ok, &valor, &error),
             }
+            // Antes de atender nada más: otro módulo puede ejecutar código sin que se dibuje la página Cálculo
+            self.calculo.caducar_cambiadas(&mut self.compartido);
         }
     }
 
@@ -2291,6 +2293,121 @@ mod pruebas {
         assert_eq!(sumar_dias("2028-02-28", 1).as_deref(), Some("2028-02-29"));
         assert_eq!(sumar_dias("2027-02-28", 1).as_deref(), Some("2027-03-01"));
         assert_eq!(sumar_dias("fecha", 1), None);
+    }
+
+    /// Aplicación completa con su motor, dibujada sin ventana.
+    struct Banco {
+        ctx: egui::Context,
+        app: App,
+        marco: eframe::Frame,
+    }
+
+    impl Banco {
+        fn nuevo() -> Banco {
+            let ctx = egui::Context::default();
+            let opciones = Opciones {
+                captura: None,
+                modulo: None,
+                ejemplo: Some("lazo".into()),
+                simular: false,
+                guion: false,
+                herramientas: vec![],
+                valores: vec![],
+                pestana: None,
+                modo: None,
+                linealizar: false,
+            };
+            let app = App::nueva(&eframe::CreationContext::_new_kittest(ctx.clone()), opciones);
+            let mut b = Banco { ctx, app, marco: eframe::Frame::_new_kittest() };
+            b.hasta(|a| a.motor.listo && !a.editor.diagrama.sistema.bloques.is_empty());
+            b
+        }
+
+        /// Dibuja un cuadro con los eventos indicados y devuelve los textos a la vista con su centro.
+        fn cuadro(&mut self, events: Vec<egui::Event>) -> Vec<(String, Pos2)> {
+            let screen_rect = Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1440.0, 900.0)));
+            let (app, marco) = (&mut self.app, &mut self.marco);
+            let salida = self.ctx.run(egui::RawInput { screen_rect, events, ..Default::default() }, |ctx| eframe::App::update(app, ctx, marco));
+            let textos = salida.shapes.into_iter().filter_map(|f| match f.shape {
+                egui::Shape::Text(t) => Some((t.galley.text().to_string(), t.pos + t.galley.size() / 2.0)),
+                _ => None,
+            });
+            textos.collect()
+        }
+
+        fn hasta(&mut self, listo: impl Fn(&App) -> bool) {
+            let limite = std::time::Instant::now() + std::time::Duration::from_secs(60);
+            while !listo(&self.app) {
+                assert!(std::time::Instant::now() < limite, "el motor no responde");
+                self.cuadro(vec![]);
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        }
+
+        fn se_ve(&mut self, texto: &str) -> bool {
+            (0..3).any(|_| self.cuadro(vec![]).iter().any(|(t, _)| t.starts_with(texto)))
+        }
+
+        fn clic(&mut self, busca: impl Fn(&str) -> bool) {
+            // Las ventanas tardan unos cuadros en asentar su posición
+            (0..30).for_each(|_| drop(self.cuadro(vec![])));
+            let textos = self.cuadro(vec![]);
+            let hallados: Vec<Pos2> = textos.iter().filter(|(t, _)| busca(t)).map(|t| t.1).collect();
+            // El del medio: los de los extremos de una rejilla pueden quedar recortados
+            let pos = *hallados.get(hallados.len() / 2).expect("el texto que se pulsa");
+            let boton = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+            for e in [vec![egui::Event::PointerMoved(pos)], vec![boton(true)], vec![boton(false)], vec![]] {
+                self.cuadro(e);
+            }
+        }
+
+        fn simular(&mut self, t_fin: f64) {
+            self.app.editor.diagrama.solver.insert("t_fin".into(), json!(t_fin));
+            self.app.simular();
+            assert!(self.app.editor.id_sim.is_some());
+            self.hasta(|a| a.editor.id_sim.is_none());
+        }
+
+        fn forma(&self) -> String {
+            self.app.compartido.variables.iter().find(|v| v.nombre == "salida_lazo").map(|v| v.forma.clone()).unwrap_or_default()
+        }
+
+        /// Simula, abre la variable exportada y deja una de sus celdas a medio escribir; devuelve su forma.
+        fn con_celda_pendiente() -> (Banco, String) {
+            let mut b = Banco::nuevo();
+            b.simular(12.0);
+            b.app.modulo = Modulo::Calculo;
+            b.clic(|t| t == "salida_lazo");
+            let limite = std::time::Instant::now() + std::time::Duration::from_secs(60);
+            while !b.se_ve("double ") {
+                assert!(std::time::Instant::now() < limite, "la pestaña no se abre");
+            }
+            b.clic(|t| t.contains('.') && t.parse::<f64>().is_ok());
+            b.cuadro(vec![egui::Event::Text("9".into())]);
+            let forma = b.forma();
+            (b, forma)
+        }
+    }
+
+    #[test]
+    fn simular_caduca_la_variable_abierta_aunque_se_ejecute_algo_desde_otro_modulo() {
+        let (mut b, antes) = Banco::con_celda_pendiente();
+        b.app.modulo = Modulo::Bloques;
+        b.simular(2.0);
+        assert_ne!(b.forma(), antes, "la simulación cambia la variable");
+        b.app.modulo = Modulo::Estadistica;
+        b.app.atender_carpeta(AccionCarpeta::Cambiar(std::env::temp_dir()));
+        b.app.modulo = Modulo::Calculo;
+        assert!(b.se_ve("Valores anteriores"));
+        assert!(b.se_ve("La celda que se estaba escribiendo no se ha enviado"));
+    }
+
+    #[test]
+    fn borrar_una_variable_no_caduca_las_demas() {
+        let (mut b, _) = Banco::con_celda_pendiente();
+        b.app.compartido.id_borrar = Some(b.app.motor.llamar("borrar_variable", json!({"nombre": "ultima_simulacion"})));
+        b.hasta(|a| a.compartido.id_borrar.is_none());
+        assert!(!b.se_ve("Valores anteriores"));
     }
 
     #[test]

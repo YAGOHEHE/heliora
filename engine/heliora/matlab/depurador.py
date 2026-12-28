@@ -26,7 +26,7 @@ def _fecha(ruta):
         return -1
 
 
-def _emparejar(a, b):
+def _comunes(a, b):
     """Empareja las líneas de una subsecuencia común más larga de dos listas; devuelve índices de `a` a índices de `b`."""
     ini, fin_a, fin_b = 0, len(a), len(b)
     while ini < min(fin_a, fin_b) and a[ini] == b[ini]:
@@ -55,6 +55,21 @@ def _emparejar(a, b):
             j -= 1
         else:
             i -= 1
+    return pares
+
+
+def _emparejar(a, b):
+    """Empareja las líneas sin cambios de dos textos; devuelve índices de `a` a índices de `b`.
+
+    Las líneas que aparecen una sola vez en los dos textos sirven de ancla: así un bloque repetido no se empareja con su copia.
+    """
+    unicas = set.intersection(*({linea for linea, veces in collections.Counter(x).items() if veces == 1} for x in (a, b)))
+    en_a, en_b = ([i for i, linea in enumerate(x) if linea in unicas] for x in (a, b))
+    pares = {en_a[i]: en_b[j] for i, j in _comunes([a[i] for i in en_a], [b[j] for j in en_b]).items()}
+    i0 = j0 = 0
+    for i, j in [*sorted(pares.items()), (len(a), len(b))]:
+        pares.update((i0 + x, j0 + y) for x, y in _comunes(a[i0:i], b[j0:j]).items())
+        i0, j0 = i + 1, j + 1
     return pares
 
 

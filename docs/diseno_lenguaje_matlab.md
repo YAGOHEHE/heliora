@@ -453,7 +453,7 @@ espacio de la función detenida, de modo que la tabla de variables, el editor y 
 que se asigna surte efecto al continuar. Con la ejecución en marcha no se puede borrar ni editar una variable. Las que
 están abiertas en el editor quedan de solo lectura, con el rótulo «Valores anteriores», en cada parada, al reanudar, al
 terminar, cuando otro módulo cambia el espacio de trabajo (simular, linealizar, herramientas, importar o cargar) y si la variable se borra: el valor o la variable del mismo nombre pueden ser ya otros. Se actualizan al volver a abrirlas. La celda que
-se está escribiendo se asigna antes de reanudar o ejecutar; si el cambio llega de otro módulo, no se envía y el editor lo indica. La consola puede llamar a las funciones locales del archivo detenido y no se
+se está escribiendo se asigna antes de reanudar o ejecutar; si el cambio llega de otro módulo, no se envía y el editor lo indica. Límite: una celda confirmada con otra petición en marcha, como una simulación, espera su turno y se escribe sobre los valores nuevos. La consola puede llamar a las funciones locales del archivo detenido y no se
 detiene en puntos. Solo admite MATLAB. Las demás peticiones (simular, guardar el proyecto) reciben un error que lo explica, y la
 ventana no deja abrir ni crear un proyecto, tampoco con una ejecución en marcha. `nargin` y `nargout` no están disponibles en la consola de la parada.
 

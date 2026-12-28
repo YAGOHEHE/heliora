@@ -35,7 +35,8 @@ import numpy as np
 import pandas as pd
 from heliora import servidor
 from heliora.espacio import Espacio
-from heliora.matlab import depurador as depurador_m, perfilador, traductor
+from heliora.matlab import depurador as depurador_m
+from heliora.matlab import perfilador, traductor
 from heliora.matlab.biblioteca import sistema
 from heliora.matlab.depurador import Depurador
 from heliora.matlab.interprete import ErrorMatlab, Interprete
@@ -1369,6 +1370,26 @@ def _depuracion():
         # El margen es amplio: la comparación cúbica tarda más de diez segundos.
         return comprobar(situados == [{2998}] * 2 and comparar.call_count == 1 and segundos < 5, [situados, comparar.call_count, segundos])
 
+    def los_puntos_siguen_a_su_linea_entre_varias_ediciones():
+        bloque = "if y > 1\n  y = y * 2;\nend\n"
+        texto = "y = x;\nz = 1;\nq = 0;\nq = 0;\nw = 1;\n" + bloque
+        # Textos que se guardan uno tras otro, puntos numerados en cada uno y líneas del texto cargado que les corresponden.
+        guardados = [("% nota\n" + texto + bloque.replace("1", "5"), [8], {7}),
+                     (texto.replace("y = x", "y = 2 * x").replace("z = 1", "z = 2").replace("w = 1", "w = 2"), [1, 3, 4, 7], {3, 4, 7}),
+                     ("% a\n% b\n" + texto.replace("z = 1", "z = 3"), [4, 9], {7}),
+                     (texto, [2, 8], {2, 8})]
+        depurador, situados = Espacio().depurador, []
+        with tempfile.TemporaryDirectory() as carpeta:
+            f = os.path.join(carpeta, "varias.m")
+            pathlib.Path(f).write_text(texto, encoding="utf-8")
+            fuente = traductor.Fuente(f, texto, frozenset(range(1, 9)), os.stat(f).st_mtime_ns)
+            for k, (guardado, puntos, _) in enumerate(guardados):
+                pathlib.Path(f).write_text(guardado, encoding="utf-8")
+                os.utime(f, (1e9 + k, 1e9 + k))
+                depurador.iniciar([[f, puntos]])
+                situados.append(set(depurador.situar(fuente)))
+        return comprobar(situados == [esperadas for _, _, esperadas in guardados], situados)
+
     def cancelar_alcanza_a_una_peticion_que_aun_no_se_ha_recogido():
         # Las dos líneas llegan juntas: `cancelar` se lee antes de que el hilo de trabajo recoja la primera.
         peticiones = [{"id": 1, "metodo": "ejecutar_script", "params": {"codigo": "while true, q = 1; end", "lenguaje": "matlab"}}, {"id": 2, "metodo": "cancelar", "params": {"peticion": 1}}]
@@ -1413,6 +1434,7 @@ def _depuracion():
         guardar_un_archivo_en_la_parada_no_descoloca_sus_puntos, guardar_un_archivo_ya_cargado_no_descoloca_sus_puntos,
         cambiar_los_puntos_de_un_archivo_guardado_en_la_parada_surte_efecto,
         un_archivo_muy_editado_en_la_parada_se_compara_una_vez,
+        los_puntos_siguen_a_su_linea_entre_varias_ediciones,
         cancelar_alcanza_a_una_peticion_que_aun_no_se_ha_recogido,
         cancelar_no_alcanza_a_la_peticion_siguiente, una_segunda_ejecucion_vuelve_a_detenerse)]
 

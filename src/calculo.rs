@@ -503,7 +503,7 @@ impl Calculo {
     }
 
     /// Caduca las pestañas si el espacio de trabajo ha cambiado, desde la consola o desde otro módulo.
-    fn caducar_cambiadas(&mut self, c: &mut Compartido) {
+    pub fn caducar_cambiadas(&mut self, c: &mut Compartido) {
         if std::mem::take(&mut c.valores_cambiados) {
             self.editor_variables.caducar();
         }
@@ -581,8 +581,6 @@ impl Calculo {
         if self.id_ver.as_ref().is_some_and(|a| a.0 == id) {
             let nombre = self.id_ver.take().unwrap().1;
             if ok {
-                // Un cambio anterior a esta respuesta no afecta a la pestaña que se abre
-                self.caducar_cambiadas(c);
                 self.editor_variables.abrir(Vista::desde_json(&nombre, v));
             } else if self.editor_variables.abierto() {
                 self.editor_variables.fijar_error(Some(err.to_string()));
@@ -870,7 +868,6 @@ impl Calculo {
         if let Some((ruta, linea)) = self.perfil.ui(ui.ctx()) {
             self.abrir_ruta(Path::new(&ruta), Some(linea));
         }
-        self.caducar_cambiadas(c);
         self.editor_variables.caducar_ausentes(|nombre| c.variables.iter().any(|v| v.nombre == nombre));
         if let Some(a) = self.editor_variables.ui(ui.ctx()) {
             self.atender_editor_variables(motor, a);
@@ -2171,12 +2168,12 @@ mod pruebas {
         }
         // Lo que hacen las respuestas de simular, linealizar, herramientas e importaciones
         v.fijar_variables(&ajeno);
+        c.caducar_cambiadas(&mut v);
         assert!(cuadros(&mut c, &mut m, &mut v, &ctx, vista.clone(), "Valores anteriores").is_some());
         assert!(cuadros(&mut c, &mut m, &mut v, &ctx, vec![vec![]], SIN_ENVIAR).is_some());
         cuadros(&mut c, &mut m, &mut v, &ctx, tecla(Key::Enter, Modifiers::NONE), "");
         assert!(c.id_asignar.is_none(), "no se escribe sobre los valores nuevos");
 
-        v.fijar_variables(&ajeno);
         c.atender_editor_variables(&mut m, AccionVariable::Abrir("A".into()));
         atender(&mut c, &mut m, &mut v);
         assert!(cuadros(&mut c, &mut m, &mut v, &ctx, vista, "Valores anteriores").is_none(), "abierta después del cambio");
