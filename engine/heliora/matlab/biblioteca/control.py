@@ -372,7 +372,8 @@ def _polos_en_s(s, integradores=0):
     # La permutación dejaría sin escalar el acoplamiento de una cascada, que falsea la norma y el condicionamiento.
     a = scipy.linalg.matrix_balance(s.datos[0] - (np.eye(n) if ts else 0), permute=False)[0]
     t, q = scipy.linalg.schur(a, output="complex")
-    d, norma = np.diag(t).copy(), max(np.linalg.norm(t), 1e-300)
+    polos, norma = np.diag(t), max(np.linalg.norm(t), 1e-300)
+    d = polos.copy()
 
     def error(grupo):
         """Error relativo de la media de los polos de las posiciones indicadas."""
@@ -386,7 +387,7 @@ def _polos_en_s(s, integradores=0):
         # Un grupo que no se separa del polo siguiente no tiene un condicionamiento propio.
         if radios[m] >= 10 * radios[m - 1]:
             grupo, e = orden[:m], error(orden[:m])
-            if radios[m - 1] <= e ** (1 / m) and abs(d[grupo].mean()) <= e * norma:
+            if radios[m - 1] <= e ** (1 / m) and abs(polos[grupo].mean()) <= e * norma:
                 d[grupo] = 0
                 break
     with np.errstate(divide="ignore"):
@@ -601,12 +602,23 @@ def lsim(s, u, t=None, *args, nargout=1):
     return None
 
 
+def _exponencial(a):
+    """Exponencial de una matriz, sin redondeo en las entradas que son cero por su estructura.
+
+    En una cadena de integradores, ese redondeo los movería del origen.
+    """
+    alcance = (a != 0) | np.eye(len(a), dtype=bool)
+    for _ in range(len(a).bit_length()):
+        alcance = alcance @ alcance
+    return np.where(alcance, scipy.linalg.expm(a), 0.0)
+
+
 def _retener(a, b, paso, metodo):
     """Matrices de `x+ = f x + g0 u + g1 u+` para una entrada constante o lineal entre muestras."""
     n, m = b.shape
     bloque = np.zeros((n + 2 * m, n + 2 * m))
     bloque[:n, :n], bloque[:n, n:n + m], bloque[n:n + m, n + m:] = a * paso, b * paso, np.eye(m)
-    e = scipy.linalg.expm(bloque)
+    e = _exponencial(bloque)
     f, g0, g1 = e[:n, :n], e[:n, n:n + m], e[:n, n + m:]
     return (f, g0, np.zeros_like(g0)) if metodo == "zoh" else (f, g0 - g1, g1)
 
@@ -773,9 +785,11 @@ def _frecuencias(lista, w):
             with np.errstate(divide="ignore"):
                 r = np.log(r[r != 0]) / abs(s.ts)
         r = np.abs(r)
-        # En un `ss` denso, los ceros en el infinito pueden salir finitos y enormes: no deben ocultar los polos.
+        # En un `ss` denso, los ceros en el infinito pueden salir finitos y enormes: no deben ocultar los polos. Sin
+        # `D`, allí la respuesta es solo redondeo y no cuentan en el barrido; con `D`, pueden ser ceros del modelo.
         tope = np.linalg.norm(s.datos[0]) or math.inf if s.tipo == "ss" and not s.ts else math.inf
-        propias.append(r[r > 1e-8 * min(r.max(initial=0.0), tope)])
+        r = r[r > 1e-8 * min(r.max(initial=0.0), tope)]
+        propias.append(r if tope < math.inf and s.datos[3].any() else r[r <= 1e8 * tope])
     propias = np.concatenate(propias)
     nyquist = min((math.pi / abs(s.ts) for s in lista if s.ts), default=math.inf)
     if isinstance(w, np.ndarray) and w.size == 2:
@@ -1059,7 +1073,7 @@ def c2d(s, ts, metodo="zoh"):
         i = np.linalg.inv(lado)
         datos = i @ (np.eye(len(a)) + a * ts / 2), i @ b * ts, c @ i, d + c @ i @ b * ts / 2
     elif metodo == "impulse":
-        e = scipy.linalg.expm(a * ts)
+        e = _exponencial(a * ts)
         datos = e, e @ b * ts, c, d + c @ b * ts
     else:
         # Con la entrada lineal entre muestras se toma como estado x - g1·u, que no depende de la entrada siguiente.

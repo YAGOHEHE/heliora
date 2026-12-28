@@ -420,9 +420,13 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
 - `margin` busca los cruces por cambio de signo en un barrido refinado junto a polos y ceros, que en discreto llega a
   la frecuencia de Nyquist. Incluye la frecuencia cero, que es la que decide en una planta inestable, y con varios cruces toma el más próximo a 0 dB y a 0°. No
   admite `margin(mag, fase, w)`. Un sistema que solo vale 1 en la frecuencia cero no cuenta como cruce; MATLAB da -180° (recordado).
-  Con dos o más integradores en un `tf` discreto de muestreo muy rápido, los coeficientes ya no los distinguen de unos polos lentos
-  y puede dar un margen de ganancia falso en la frecuencia cero; en `ss` no ocurre.
-- En un `ss` denso, `zero` y `zpk` pueden añadir ceros espurios muy lejanos (los del infinito, por redondeo). No ocultan los polos en `bode` y `nyquist`, pero el barrido puede llegar a frecuencias muy altas. Con polos separados varios órdenes de magnitud, el ruido de la respuesta puede hacer que `margin` no reconozca el cruce de fase y devuelva `Gm = Inf`; con el modelo en `zpk` no ocurre.
+  Con dos o más integradores en un `ss` denso, o en un `tf` discreto de muestreo muy rápido, el redondeo los confunde con
+  polos lentos y puede dar un margen de ganancia falso cerca de la frecuencia cero; en `zpk` no ocurre.
+- En un `ss` denso, `zero` y `zpk` pueden añadir ceros espurios muy lejanos (los del infinito, por redondeo). `bode`, `nyquist` y `margin`
+  los descartan si `D` es cero; si no lo es, el barrido puede llegar a frecuencias muy altas. Con estados en unidades muy
+  dispares (1e8 o más) pueden ocultar los polos.
+- En un `ss` denso con polos separados varios órdenes de magnitud, el ruido de la respuesta puede hacer que `margin` no
+  reconozca el cruce de fase y devuelva `Gm = Inf`. En `zpk` no ocurre.
 - `stepinfo` sigue las definiciones de la documentación. Sus cifras difieren de los ejemplos publicados hasta en un 0,5 %
   porque MATLAB muestrea menos fino.
 - `c2d` admite `zoh`, `foh`, `impulse` y `tustin`, sin `matched` ni ajuste de frecuencia. En `tf` y `zpk`

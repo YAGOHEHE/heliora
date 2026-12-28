@@ -232,6 +232,11 @@ CASOS = [
          "[y, t] = step(c2d(tf(1, conv([1 0 0], conv([1 4], conv([1 2], [1 6.9])))), 0.002));\n"
          "[z, u] = step(c2d(tf(1, conv([1 0 0], conv([1 2.1], conv([1 28.2], [1 3])))), 0.005));\n"
          "ok = abs(t(end) - 36) < 4 && abs(u(end) - 34.4) < 4;\nclear y t z u", octave=False),
+    Caso("control: step de una cadena de integradores discretizada", G,
+         "[y, t] = step(c2d(ss([0 0 0; 1e3 0 0; 0 1e3 0], [1; 0; 0], [0 0 1], 0), 0.1));\nI = ss(0, 1, 1, 0);\nR = ss(tf(1, [1 0.2 1]));\n"
+         "[z, u] = step(c2d(I*R*100*I*100*I, 0.5));\nok = t(end) < 5 && u(end) < 500;\nclear y t z u I R", octave=False),
+    Caso("control: step de un tf discreto con dos polos lentos", G,
+         "[y, t] = step(c2d(tf(50, poly([-0.2 -0.5 -10 -50])), 1e-4));\nok = t(end) > 40 && abs(y(end) - 1.153) < 0.01;\nclear y t", octave=False),
     Caso("control: step que no se asienta con un muestreo rápido", G,
          "[y, t] = step(c2d(tf([1 3 2], conv([1 0 0], conv([1 4 13], conv([1 7], [1 9])))), 0.01));\nok = numel(t) < 1.3e6;\nclear y t",
          octave=False),
@@ -250,6 +255,9 @@ CASOS = [
     Caso("control: margin con un cero muy lejano de los polos", G,
          "[g, p] = margin(ss(-1e-9, 1, 1, 0.5));\n[h, q] = margin(ss(-1e-6, 1e3, 1, 1e-3));\n"
          "ok = abs(p - 120) < 1e-3 && abs(q - 90.057) < 0.01;\nclear g p h q", octave=False),
+    Caso("control: margin de un ss denso con ceros en el infinito", G,
+         "T = [0 1 1 0; 0 1 1 1; 2 0 0 1; 2 0 1 1];\nA = T*(diag([0 -1 -2 -3]) + diag(ones(1, 3), 1))/T;\ne = eye(4);\n"
+         "[g, p] = margin(ss(A, T*(-100*e(:, 4)), e(1, :)/T, 0));\nok = isinf(g) && abs(p - 106.2) < 0.1;\nclear T A e g p", octave=False),
     Caso("control: margin integrador discreto en zpk", G,
          "[g, p, wg, wp] = margin(zpk(c2d(tf([1 0.5], [1 1 0]), 0.1, 'tustin')));\na = [g round(1e3*p) round(1e4*wp)];\nclear g p wg wp"),
     Caso("control: margin integrador doble discreto en zpk", G,
