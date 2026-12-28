@@ -255,6 +255,8 @@ class Interprete:
         fecha = os.stat(ruta).st_mtime_ns, self._marcando
         guardado = self._archivos.get(ruta)
         if guardado and guardado[0] == fecha:
+            if self._depurando and (fuente := guardado[1].globales["_m_fuente"]):
+                self.depurador.situar(fuente)
             return guardado[1]
         with open(ruta, encoding="utf-8") as f:
             texto = f.read()

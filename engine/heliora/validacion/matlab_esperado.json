@@ -1062,6 +1062,12 @@
    }
   }
  },
+ "arrayfun con valor solo en algunas posiciones": {
+  "error": "arrayfun: function returned fewer than nargout values",
+  "id": "",
+  "salida": "",
+  "variables": {}
+ },
  "asignacion con indice no entero": {
   "error": "x(1.5): subscripts must be either integers 1 to (2^63)-1 or logicals",
   "id": "Octave:invalid-index",
@@ -3579,6 +3585,71 @@
     "tam": [
      1,
      3
+    ]
+   }
+  }
+ },
+ "cellfun con ErrorHandler": {
+  "error": "",
+  "id": "",
+  "salida": "mio:id mal\nmio:id mal\n",
+  "variables": {
+   "v": {
+    "clase": "double",
+    "real": [
+     11,
+     22
+    ],
+    "tam": [
+     1,
+     2
+    ]
+   },
+   "w": {
+    "clase": "cell",
+    "elementos": [
+     {
+      "clase": "cell",
+      "elementos": [
+       {
+        "clase": "double",
+        "real": [
+         1
+        ],
+        "tam": [
+         1,
+         1
+        ]
+       }
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     },
+     {
+      "clase": "cell",
+      "elementos": [
+       {
+        "clase": "double",
+        "real": [
+         2
+        ],
+        "tam": [
+         1,
+         1
+        ]
+       }
+      ],
+      "tam": [
+       1,
+       1
+      ]
+     }
+    ],
+    "tam": [
+     1,
+     2
     ]
    }
   }

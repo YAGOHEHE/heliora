@@ -546,10 +546,10 @@ impl App {
         let espacio = ui.spacing().item_spacing.x;
         ui.spacing_mut().item_spacing.x = 0.0;
         let mut ocupado = Rect::NOTHING;
-        if self.editor.id_sim.is_some() {
+        if let Some(id) = self.editor.id_sim {
             let d = ui::boton(ui, ui::EstiloBoton::Principal, Some(Icono::Detener), "Detener", "", true);
             if d.clicked() {
-                self.motor.llamar("cancelar", json!({}));
+                self.motor.cancelar(id);
             }
             ocupado = ocupado.union(d.rect);
             ui.add_space(8.0);

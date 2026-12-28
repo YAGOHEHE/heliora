@@ -62,12 +62,18 @@ class Depurador:
         nuevos están numerados como en un texto que no es el que se ejecuta.
         """
         self._pedidos = {_clave(ruta): lineas for ruta, lineas in puntos}
-        for fuente in self._puntos:
-            if fuente.fecha is None or fuente.fecha == _fecha(fuente.ruta):
-                self.situar(fuente)
+        # La consola de la parada puede cargar archivos, en otro hilo, durante el recorrido.
+        for fuente in list(self._puntos):
+            self.situar(fuente)
 
     def situar(self, fuente):
-        """Lleva cada punto de un código con marcas a la primera línea con sentencia desde la suya."""
+        """Lleva cada punto de un código con marcas a la primera línea con sentencia desde la suya.
+
+        Si el archivo se ha guardado después de cargarlo, el código conserva los que tuviera.
+        """
+        anteriores = self._puntos.setdefault(fuente, frozenset())
+        if fuente.fecha is not None and fuente.fecha != _fecha(fuente.ruta):
+            return anteriores
         siguientes = (min((x for x in fuente.lineas if x >= p), default=None) for p in self._pedidos.get(_clave(fuente.ruta), ()))
         self._puntos[fuente] = frozenset(siguientes) - {None}
         return self._puntos[fuente]
@@ -92,12 +98,13 @@ class Depurador:
         anterior, self._lineas[marco] = self._lineas.get(marco), linea
         if sigue and anterior == linea:
             return
-        if self._avance is not None and marco not in self._avance:
-            fuente = marco.f_globals["_m_fuente"]
-            puntos = self._puntos.get(fuente)
-            # Un manejador puede guardar código cargado en una ejecución anterior.
-            if linea not in (self.situar(fuente) if puntos is None else puntos):
-                return
+        fuente = marco.f_globals["_m_fuente"]
+        puntos = self._puntos.get(fuente)
+        if puntos is None:
+            # Un manejador guarda código cargado en otra ejecución. Se sitúa antes de una parada que permita modificar el archivo.
+            puntos = self.situar(fuente)
+        if self._avance is not None and marco not in self._avance and linea not in puntos:
+            return
         marcos = []
         m = marco
         while m is not None:

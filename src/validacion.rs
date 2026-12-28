@@ -37,7 +37,9 @@ impl Validacion {
             match ui::columna_cinta(ui, &botones) {
                 Some(0) => self.ejecutar(motor, self.fase_sel as u64 + 1),
                 Some(1) => {
-                    motor.llamar("cancelar", json!({}));
+                    if let Some(id) = self.id {
+                        motor.cancelar(id);
+                    }
                 }
                 _ => {}
             }
@@ -202,9 +204,9 @@ impl Validacion {
 
     /// Botón principal del título: ejecutar todas las fases o, durante la ejecución, detenerla.
     fn accion_principal(&mut self, ui: &mut egui::Ui, motor: &mut Motor) {
-        if self.ocupada() {
+        if let Some(id) = self.id {
             if ui::boton(ui, ui::EstiloBoton::Secundario, Some(Icono::Detener), "Detener", "", false).clicked() {
-                motor.llamar("cancelar", json!({}));
+                motor.cancelar(id);
             }
         } else {
             let texto = if self.historica().is_some() { "Volver a validar" } else { "Ejecutar todas" };

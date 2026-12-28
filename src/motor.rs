@@ -263,21 +263,11 @@ impl Motor {
     }
 
     /// Envía una petición; devuelve su número, para reconocer la respuesta.
-    pub fn llamar(&mut self, metodo: &str, mut params: Value) -> u64 {
+    pub fn llamar(&mut self, metodo: &str, params: Value) -> u64 {
         let id = self.siguiente;
         self.siguiente += 1;
-        if metodo == "cancelar" {
-            // Se vigila la petición más antigua que no es de solo lectura: la que está corriendo
-            if let Some((&objetivo, _)) = self.en_vuelo.iter().find(|(_, (m, _))| !SOLO_LECTURA.contains(&m.as_str())) {
-                params = json!({"peticion": objetivo});
-                if self.cancelacion.is_none() {
-                    self.cancelacion = Some((objetivo, Instant::now()));
-                }
-            }
-        } else {
-            self.en_vuelo.insert(id, (metodo.to_string(), params.clone()));
-        }
-        if self.listo || metodo == "cancelar" {
+        self.en_vuelo.insert(id, (metodo.to_string(), params.clone()));
+        if self.listo {
             self.escribir(id, metodo, &params);
         } else if self.reabrir_en.is_some() || self.hijo.is_none() {
             self.reenviar.push((id, metodo.to_string(), params));
@@ -286,6 +276,16 @@ impl Motor {
             self.escribir(id, metodo, &params);
         }
         id
+    }
+
+    /// Pide detener la petición `objetivo`. Si no responde a tiempo, el motor se reemplaza.
+    pub fn cancelar(&mut self, objetivo: u64) {
+        if self.cancelacion.is_none() && self.en_vuelo.contains_key(&objetivo) {
+            self.cancelacion = Some((objetivo, Instant::now()));
+        }
+        let id = self.siguiente;
+        self.siguiente += 1;
+        self.escribir(id, "cancelar", &json!({"peticion": objetivo}));
     }
 
     /// Peticiones sin respuesta todavía (sin contar las de solo lectura).
@@ -545,7 +545,7 @@ mod pruebas {
         let v = m.llamar("variables", json!({}));
         let (ok, vars, _) = respuesta(&mut m, v, Duration::from_secs(5)).expect("variables mientras trabaja");
         assert!(ok && vars.to_string().contains("x_guardada"));
-        m.llamar("cancelar", json!({}));
+        m.cancelar(b);
         let (ok, valor, _) = respuesta(&mut m, b, Duration::from_secs(2)).expect("el bucle no se detuvo");
         assert!(ok && valor["error"].as_str().unwrap_or("").contains("Detenido"), "{valor}");
         let c = m.llamar("evaluar", json!({"codigo": "x_guardada + 1"}));
@@ -569,7 +569,7 @@ mod pruebas {
             assert!(respuesta(&mut m, e, Duration::from_secs(10)).expect("la consola responde en la parada").0);
             assert!(m.ocupado());
             if detener {
-                m.llamar("cancelar", json!({}));
+                m.cancelar(id);
             } else {
                 m.llamar("depurar", json!({"orden": "continuar"}));
             }
@@ -588,10 +588,27 @@ mod pruebas {
         let codigo = "a = 7;\ntic;\nwhile toc < 0.5\nend\nb = 1;";
         let id = m.llamar("ejecutar_script", json!({"codigo": codigo, "lenguaje": "matlab", "puntos": [[null, [5]]]}));
         std::thread::sleep(Duration::from_millis(350));
-        m.llamar("cancelar", json!({}));
+        m.cancelar(id);
         let (ok, valor, _) = respuesta(&mut m, id, Duration::from_secs(2)).expect("la parada no debe retener la cancelación");
         assert!(ok && valor["error"].as_str().unwrap_or("").contains("Detenido"), "{valor}");
         assert!(valor["variables"].to_string().contains("\"a\""), "{valor}");
+    }
+
+    #[test]
+    fn detener_una_peticion_en_cola_no_toca_la_que_esta_corriendo() {
+        let mut m = Motor::iniciar();
+        listo(&mut m);
+        let a = m.llamar("evaluar", json!({"codigo": "a = 7;\ntic;\nwhile toc < 1.5\nend\nb = 1;", "lenguaje": "matlab"}));
+        let b = m.llamar("evaluar", json!({"codigo": "a = 0;", "lenguaje": "matlab"}));
+        std::thread::sleep(Duration::from_millis(300));
+        m.cancelar(b);
+        let (ok, _, error) = respuesta(&mut m, b, Duration::from_secs(1)).expect("la petición en cola se retira en el acto");
+        assert!(!ok && error.contains("Detenido"), "{error}");
+        let (ok, valor, _) = respuesta(&mut m, a, Duration::from_secs(10)).expect("la que corría termina");
+        assert!(ok && valor["error"].is_null(), "{valor}");
+        let v = m.llamar("ver_variable", json!({"nombre": "a"}));
+        let (_, tabla, _) = respuesta(&mut m, v, Duration::from_secs(10)).expect("las variables se conservan");
+        assert!(tabla.to_string().contains('7'), "{tabla}");
     }
 
     #[test]
@@ -601,7 +618,7 @@ mod pruebas {
         let b = m.llamar("evaluar", json!({"codigo": "import time\ntime.sleep(60)"}));
         std::thread::sleep(Duration::from_millis(300));
         let t0 = Instant::now();
-        m.llamar("cancelar", json!({}));
+        m.cancelar(b);
         let (ok, _, error) = respuesta(&mut m, b, Duration::from_secs(10)).expect("no se cerró el motor bloqueado");
         assert!(!ok && error.contains("Detenido"));
         assert!(t0.elapsed() < Duration::from_secs(6));

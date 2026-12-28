@@ -22,6 +22,7 @@ import json
 import os
 import pathlib
 import pkgutil
+import queue
 import subprocess
 import sys
 import tempfile
@@ -1294,6 +1295,37 @@ def _depuracion():
                 e.ejecutar_script("r = suma(2);\ns = otra(1);", guion, None, puntos)
         return comprobar(vistas == [("suma", 4)] * 3 + [("otra", 3)] + [("suma", 5)] * 3, vistas)
 
+    def guardar_un_archivo_ya_cargado_no_descoloca_sus_puntos():
+        texto = "function y = suma(x)\n  y = x;\n  y = y + 1;\n  y = y * 2;\n  y = y - 1;\nend\n"
+        # Órdenes de cada parada, guion y paradas esperadas: se entra en el archivo con un avance o por un manejador.
+        ensayos = [("r = suma(1);\nb = 1;", ["entrar", "continuar", "continuar"], [("s", 1), ("suma", 2), ("suma", 4)]),
+                   ("h = @suma;\nr = h(1);", ["entrar", "continuar", "continuar"], [("s", 1), ("s", 2), ("suma", 4)]),
+                   # El manejador guarda un código anterior al archivo guardado: los puntos nuevos no son los suyos.
+                   ("q = 0;\nr = g(1);", ["continuar", "continuar"], [("s", 1)])]
+        obtenidas = []
+        for guion, ordenes, esperadas in ensayos:
+            e, vistas = Espacio(), []
+            with tempfile.TemporaryDirectory() as carpeta:
+                s, f = (os.path.join(carpeta, n + ".m") for n in ("s", "suma"))
+                pathlib.Path(f).write_text(texto, encoding="utf-8")
+
+                def avisar(parada, e=e, vistas=vistas, f=f, ordenes=ordenes, ultima=len(esperadas) - 1):
+                    m = parada["pila"][0]
+                    vistas.append((m["funcion"] if m["ruta"] == f else "s", m["linea"]))
+                    if len(vistas) == max(ultima, 1):
+                        pathlib.Path(f).write_text("% nota\n" + texto, encoding="utf-8")
+                        os.utime(f, (1e9, 1e9))
+                        e.depurador.fijar_puntos([[f, [5]]])
+                    e.depurador.encargar(ordenes[min(len(vistas), len(ordenes)) - 1])
+
+                e.ejecutar_script("g = @suma;\nr = g(1);", s)
+                e.avisar_parada = lambda parada, e=e: e.depurador.encargar("continuar")
+                e.ejecutar_script("g = @suma;\nr = g(1);", s, None, [[f, [4]]])
+                e.avisar_parada = avisar
+                e.ejecutar_script(guion, s, None, [[f, [4]], [s, [1]]])
+            obtenidas.append((vistas, esperadas))
+        return comprobar(all(vistas == esperadas for vistas, esperadas in obtenidas), obtenidas)
+
     def cancelar_alcanza_a_una_peticion_que_aun_no_se_ha_recogido():
         # Las dos líneas llegan juntas: `cancelar` se lee antes de que el hilo de trabajo recoja la primera.
         peticiones = [{"id": 1, "metodo": "ejecutar_script", "params": {"codigo": "while true, q = 1; end", "lenguaje": "matlab"}}, {"id": 2, "metodo": "cancelar", "params": {"peticion": 1}}]
@@ -1315,7 +1347,7 @@ def _depuracion():
         servidor.CANCELAR.clear()
         with mock.patch.dict(servidor.EN_CURSO, id=2, hilo=threading.get_ident()), mock.patch.object(servidor, "ESPERA_INTERRUPCION", 0):
             try:
-                servidor._cancelar(motor, 1)
+                servidor._cancelar(motor, queue.Queue(), 1)
                 time.sleep(0.1)
             except KeyboardInterrupt:
                 interrumpida = True
@@ -1335,7 +1367,7 @@ def _depuracion():
         los_puntos_se_pueden_cambiar_en_la_parada, sin_puntos_no_hay_marcas, un_manejador_con_marcas_no_detiene_sin_puntos,
         una_interrupcion_al_preparar_la_parada_devuelve_el_espacio, lo_que_llega_tras_la_orden_se_contesta_dentro_de_la_parada,
         borrar_una_local_no_toca_los_archivos_del_proyecto, una_funcion_de_otro_script_conserva_su_archivo,
-        guardar_un_archivo_en_la_parada_no_descoloca_sus_puntos,
+        guardar_un_archivo_en_la_parada_no_descoloca_sus_puntos, guardar_un_archivo_ya_cargado_no_descoloca_sus_puntos,
         cancelar_alcanza_a_una_peticion_que_aun_no_se_ha_recogido,
         cancelar_no_alcanza_a_la_peticion_siguiente, una_segunda_ejecucion_vuelve_a_detenerse)]
 

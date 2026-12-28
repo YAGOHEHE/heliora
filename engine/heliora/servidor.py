@@ -675,12 +675,20 @@ def _interrumpir(motor, ident):
     motor.espacio.depurador.encargar("detener")
 
 
-def _cancelar(motor, peticion=None):
+def _cancelar(motor, cola, peticion=None):
     """Pide el fin de una petición; una parada del depurador se abandona.
 
-    `peticion` es su identificador; sin él, la que esté en curso. El hilo de trabajo puede no haberla recogido aún, o
-    haberla terminado y estar ya con la siguiente, que no se toca.
+    `peticion` es su identificador; sin él, la que esté en curso. Si espera en la cola, se retira y se responde en el
+    acto. El hilo de trabajo puede haberla terminado y estar ya con la siguiente, que no se toca.
     """
+    with cola.mutex:
+        en_espera = next((p for p in cola.queue if p and p.get("id") == peticion), None) if peticion is not None else None
+        if en_espera:
+            cola.queue.remove(en_espera)
+    if en_espera:
+        enviar({"id": peticion, "ok": False, "error": "Detenido por el usuario", "cancelado": True})
+        return
+    # Puede haber salido de la cola y no constar todavía como petición en curso.
     with CANDADO_CURSO:
         en_curso = EN_CURSO["id"]
     if peticion is None:
@@ -776,7 +784,7 @@ def principal():
             continue
         metodo = pet.get("metodo")
         if metodo == "cancelar":
-            _cancelar(motor, (pet.get("params") or {}).get("peticion"))
+            _cancelar(motor, cola, (pet.get("params") or {}).get("peticion"))
             enviar({"id": pet.get("id"), "ok": True, "resultado": True})
             continue
         if metodo not in SOLO_LECTURA and motor.espacio.depurador.detenido:

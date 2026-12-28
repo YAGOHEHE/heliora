@@ -241,6 +241,8 @@ CASOS = [
     Caso("arrayfun", "funciones", "v = arrayfun(@(x) x^2, [1 2 3]);\nc = arrayfun(@(x) x * [1 1], 1:2, 'UniformOutput', false);\nw = c{2};"),
     Caso("cellfun y arrayfun sin salidas", "funciones", "cellfun(@(x) disp(x), {1, 'dos'});\narrayfun(@(k) fprintf('%d ', k), 1:3);\nn = 1;", salida="1 dos 1 2 3"),
     Caso("cellfun como instruccion deja ans", "funciones", "cellfun(@numel, {1, [1 2]});\na = ans;\narrayfun(@(k) k^2, 1:3);\nb = ans;"),
+    Caso("cellfun con ErrorHandler", "funciones", "v = cellfun(@(x) error('mio:id', 'mal'), {1, 2}, 'ErrorHandler', @(e, x) x*10 + e.index);\nw = arrayfun(@(k) inexistente_hx(k), 1:2, 'ErrorHandler', @(e, k) {k}, 'UniformOutput', false);\ncellfun(@(x) error('mio:id', 'mal'), {1, 2}, 'ErrorHandler', @(e, x) disp([e.identifier ' ' e.message]));", salida="mio:id mal mio:id mal"),
+    Caso("arrayfun con valor solo en algunas posiciones", "funciones", "arrayfun(@solo_hx, [2 1 3]);\nfunction r = solo_hx(x)\n  if x > 1\n    r = x;\n  end\nend", error=("demasiadas_salidas", 1)),
     Caso("salidas ignoradas", "funciones", "[~, i] = max([4 9 2]);\n[m, ~] = min([4 9 2]);\n[f, c] = size(ones(2, 5));\n[q, r] = deal(7, 8);"),
     Caso("primera salida en una expresion", "funciones", "x = primero([5 6 7]) + 1;\nfunction [a, b] = primero(v)\n  a = v(1);\n  b = v(end);\nend"),
     Caso("fibonacci recursivo", "funciones", "f = fib(10);\nfunction r = fib(n)\n  if n < 2\n    r = n;\n  else\n    r = fib(n - 1) + fib(n - 2);\n  end\nend"),

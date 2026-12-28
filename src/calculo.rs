@@ -820,8 +820,9 @@ impl Calculo {
                     self.matlab = !self.matlab;
                     self.historia.push(Linea::Nota(format!("Consola de {}.", if self.matlab { "MATLAB" } else { "Python" })));
                 }
-                if detener {
-                    motor.llamar("cancelar", json!({}));
+                // Una orden de la consola de la parada se atiende dentro de la ejecución detenida.
+                if let Some(id) = self.parada.as_ref().map(|p| p.id).or(self.id_eval).filter(|_| detener) {
+                    motor.cancelar(id);
                 }
             });
             en_celda(ui, espacio, "calculo_espacio", |ui| {
