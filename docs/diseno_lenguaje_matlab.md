@@ -422,7 +422,7 @@ solo matrices numéricas y lógicas de hasta 1000×1000, el resto es de solo lec
   admite `margin(mag, fase, w)`. Un sistema que solo vale 1 en la frecuencia cero no cuenta como cruce; MATLAB da -180° (recordado).
   Con dos o más integradores en un `tf` discreto de muestreo muy rápido, los coeficientes ya no los distinguen de unos polos lentos
   y puede dar un margen de ganancia falso en la frecuencia cero; en `ss` no ocurre.
-- En un `ss` denso, `zero` y `zpk` pueden añadir ceros espurios muy lejanos (los del infinito, por redondeo). `bode`, `nyquist` y `margin` los descartan.
+- En un `ss` denso, `zero` y `zpk` pueden añadir ceros espurios muy lejanos (los del infinito, por redondeo). No ocultan los polos en `bode` y `nyquist`, pero el barrido puede llegar a frecuencias muy altas. Con polos separados varios órdenes de magnitud, el ruido de la respuesta puede hacer que `margin` no reconozca el cruce de fase y devuelva `Gm = Inf`; con el modelo en `zpk` no ocurre.
 - `stepinfo` sigue las definiciones de la documentación. Sus cifras difieren de los ejemplos publicados hasta en un 0,5 %
   porque MATLAB muestrea menos fino.
 - `c2d` admite `zoh`, `foh`, `impulse` y `tustin`, sin `matched` ni ajuste de frecuencia. En `tf` y `zpk`

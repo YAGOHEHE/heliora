@@ -223,6 +223,15 @@ CASOS = [
     Caso("control: step con polos lentos muy separados del rápido", G,
          "[y, t] = step(zpk([], [-1e-6 -1e5], 1));\n[z, u] = step(zpk([], [-1 -1 -1 -1e6], 1));\n[w, v] = step(ss([-1 1; 0 -1], [0; 1], [1 0], 0));\n"
          "ok = abs(y(end) - 10) < 0.01 && u(end) > 5 && u(end) < 30 && v(end) > 5 && v(end) < 30;\nclear y t z u w v", octave=False),
+    Caso("control: respuesta de una cascada lenta con un filtro rápido", G,
+         "w = 2*pi*1e4;\nF = ss(tf(w^3, [1 2*w 2*w^2 w^3]));\ns = stepinfo(ss(tf(1, [1 1]))*F);\nr = stepinfo(ss([-1e3 1e9; 0 -10], [0; 10], [1 0], 0));\n"
+         "d = stepinfo(c2d(ss([-1.4 1.4e12; 0 -200], [0; 200], [1 0], 0), 1e-3));\n[y, t] = step(ss(tf(1, [1 -1]))*F);\n"
+         "ok = abs(s.RiseTime - 2.197) < 0.01 && abs(r.SettlingTime - 0.3922) < 0.002 && abs(d.SettlingTime - 2.799) < 0.02 && y(end) > 100;\n"
+         "clear w F s r d y t", octave=False),
+    Caso("control: step de un tf discreto con integradores que los coeficientes desplazan", G,
+         "[y, t] = step(c2d(tf(1, conv([1 0 0], conv([1 4], conv([1 2], [1 6.9])))), 0.002));\n"
+         "[z, u] = step(c2d(tf(1, conv([1 0 0], conv([1 2.1], conv([1 28.2], [1 3])))), 0.005));\n"
+         "ok = abs(t(end) - 36) < 4 && abs(u(end) - 34.4) < 4;\nclear y t z u", octave=False),
     Caso("control: step que no se asienta con un muestreo rápido", G,
          "[y, t] = step(c2d(tf([1 3 2], conv([1 0 0], conv([1 4 13], conv([1 7], [1 9])))), 0.01));\nok = numel(t) < 1.3e6;\nclear y t",
          octave=False),
@@ -238,6 +247,9 @@ CASOS = [
          "for c = {[3 -1 2 1; 2 1 -2 1; -1 0 0 -1; 0 0 -2 3], [1 1 2 0; 0 2 1 -2; 3 3 0 0; 1 2 2 2], [2 -1 -1 -3; 2 -3 -3 2; -2 -3 -1 -3; 3 3 3 2]}\n"
          "  T = c{1};\n  [g, p] = margin(ss(T\\(A*T), T\\[0; 0; 0; 0.14], [1 0 0 0]*T, 0));\n"
          "  ok = ok && abs(g - 81932.2) < 1 && abs(p - 89.99672) < 1e-4;\nend\nclear A T c g p", octave=False),
+    Caso("control: margin con un cero muy lejano de los polos", G,
+         "[g, p] = margin(ss(-1e-9, 1, 1, 0.5));\n[h, q] = margin(ss(-1e-6, 1e3, 1, 1e-3));\n"
+         "ok = abs(p - 120) < 1e-3 && abs(q - 90.057) < 0.01;\nclear g p h q", octave=False),
     Caso("control: margin integrador discreto en zpk", G,
          "[g, p, wg, wp] = margin(zpk(c2d(tf([1 0.5], [1 1 0]), 0.1, 'tustin')));\na = [g round(1e3*p) round(1e4*wp)];\nclear g p wg wp"),
     Caso("control: margin integrador doble discreto en zpk", G,

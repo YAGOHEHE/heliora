@@ -341,17 +341,37 @@ def _responder(s, entrada, tipo, t0, paso, n):
     return y.T, x[:orden].T
 
 
-def _polos_en_s(s):
+def _integradores(s):
+    """Integradores de un `tf` discreto: multiplicidad de `z = 1` en el denominador, salvo redondeo. En otra forma, 0.
+
+    Al factorizar el denominador, esa raíz se desplaza más de lo que muestra después el condicionamiento del `ss`.
+    """
+    if s.tipo != "tf" or not s.ts:
+        return 0
+    c, m = s.datos[1], 0
+    grado = np.arange(c.size)[::-1]
+    while m < c.size - 1 and abs(c.sum()) <= 4 * c.size * np.finfo(float).eps * np.abs(c).sum():
+        c, m = c * (grado - m), m + 1
+    return m
+
+
+def _polos_en_s(s, integradores=0):
     """Polos en el plano s de un `ss`, con los integradores en cero y las oscilaciones sin amortiguar sin parte real.
 
     El redondeo dispersa m integradores en un círculo cuyo radio crece como su raíz m-ésima, pero apenas mueve su media.
     Un grupo de polos es de integradores si ni su radio ni su media superan el error que corresponde a su
     condicionamiento. Los polos discretos en `z = 0` no tienen equivalente y se omiten.
+
+    Args:
+        s: sistema en espacio de estados.
+        integradores: los que ya se conocen por la forma de partida del modelo.
     """
     ts, n = abs(s.ts), len(s.datos[0])
     if not n:
         return np.zeros(0, dtype=complex)
-    t, q = scipy.linalg.schur(scipy.linalg.matrix_balance(s.datos[0] - (np.eye(n) if ts else 0))[0], output="complex")
+    # La permutación dejaría sin escalar el acoplamiento de una cascada, que falsea la norma y el condicionamiento.
+    a = scipy.linalg.matrix_balance(s.datos[0] - (np.eye(n) if ts else 0), permute=False)[0]
+    t, q = scipy.linalg.schur(a, output="complex")
     d, norma = np.diag(t).copy(), max(np.linalg.norm(t), 1e-300)
 
     def error(grupo):
@@ -361,7 +381,8 @@ def _polos_en_s(s):
 
     orden = np.argsort(np.abs(d))
     radios = np.append(np.abs(d[orden]) / norma, math.inf)
-    for m in range(np.count_nonzero(radios < 1e-2), 0, -1):
+    d[orden[:integradores]] = 0
+    for m in range(np.count_nonzero(radios < 1e-2), integradores, -1):
         # Un grupo que no se separa del polo siguiente no tiene un condicionamiento propio.
         if radios[m] >= 10 * radios[m - 1]:
             grupo, e = orden[:m], error(orden[:m])
@@ -386,12 +407,12 @@ def _rejilla(s, fin, muestras):
     return fin / n, n + 1
 
 
-def _horizonte(s, tipo, muestras, banda, fraccion=1e-3):
+def _horizonte(s, tipo, muestras, banda, fraccion=1e-3, integradores=0):
     """Paso y número de muestras de una respuesta cuyo vector de tiempos no se indica.
 
     La respuesta se da por asentada cuando su error baja de `fraccion` del máximo y, si se indica, de `banda`.
     """
-    p, ts = _polos_en_s(s), abs(s.ts)
+    p, ts = _polos_en_s(s, integradores), abs(s.ts)
     # En discreto, a menos de 1e-10 de z = 1 la constante de tiempo supera con mucho el máximo de muestras.
     nulo = 1e-10 / ts if ts else 0.0
     crece, lento = p.real.max(initial=0.0), np.abs(p.real[p.real < -nulo]).min(initial=math.inf)
@@ -421,20 +442,21 @@ def _horizonte(s, tipo, muestras, banda, fraccion=1e-3):
     return _rejilla(s, max(1.2 * ultimo * paso, minimo), muestras) if ultimo else (paso, n)
 
 
-def _instantes(s, t, tipo):
+def _instantes(s, t, tipo, integradores):
     """Instante inicial, paso y número de muestras de la respuesta.
 
     Args:
         s: sistema en espacio de estados.
         t: None, instante final, o vector equiespaciado.
         tipo: `'step'` o `'impulse'`.
+        integradores: los que se conocen por la forma de partida del modelo.
 
     Raises:
         ErrorMatlab: `dominio` si el vector no es válido para el sistema.
     """
     ts = abs(s.ts)
     if _vacio(t):
-        return 0.0, *_horizonte(s, tipo, _MUESTRAS, math.inf)
+        return 0.0, *_horizonte(s, tipo, _MUESTRAS, math.inf, integradores=integradores)
     t = _vector(t, "The time vector")
     if t.size == 1:
         if not 0 < t[0] < math.inf:
@@ -470,8 +492,8 @@ def _respuesta_temporal(args, tipo, titulo, nargout):
     t = resto[0] if resto else None
     curvas = []
     for s, estilo in lista:
-        s = convertir(s, "ss")
-        t0, paso, n = _instantes(s, t, tipo)
+        integradores, s = _integradores(s), convertir(s, "ss")
+        t0, paso, n = _instantes(s, t, tipo, integradores)
         tiempos = t0 + paso * np.arange(n)
         if nargout:
             _uno(lista, tipo)
@@ -751,9 +773,9 @@ def _frecuencias(lista, w):
             with np.errstate(divide="ignore"):
                 r = np.log(r[r != 0]) / abs(s.ts)
         r = np.abs(r)
-        # En un `ss` denso, los ceros en el infinito pueden salir finitos y enormes: no cuentan en el barrido.
+        # En un `ss` denso, los ceros en el infinito pueden salir finitos y enormes: no deben ocultar los polos.
         tope = np.linalg.norm(s.datos[0]) or math.inf if s.tipo == "ss" and not s.ts else math.inf
-        propias.append(r[(r > 1e-8 * min(r.max(initial=0.0), tope)) & (r <= 1e8 * tope)])
+        propias.append(r[r > 1e-8 * min(r.max(initial=0.0), tope)])
     propias = np.concatenate(propias)
     nyquist = min((math.pi / abs(s.ts) for s in lista if s.ts), default=math.inf)
     if isinstance(w, np.ndarray) and w.size == 2:
@@ -1053,8 +1075,8 @@ def _discretizar_raices(s, ts, metodo):
         lado = 2 / ts
         if (p == lado).any():
             raise ErrorMatlab("dominio", "c2d: the model has a pole at 2/Ts.")
-        # Escrito así, un integrador va exactamente a z = 1.
-        zd, pd = (1 + 2 * r / (lado - r) for r in (z[z != lado], p))
+        # La segunda forma lleva un integrador exactamente a z = 1; la primera, -2/Ts exactamente a z = 0.
+        zd, pd = (np.where(np.abs(r) > lado / 2, (lado + r) / (lado - r), 1 + 2 * r / (lado - r)) for r in (z[z != lado], p))
         # Los ceros en el infinito pasan a z = -1; uno en 2/Ts pasa al infinito.
         zd = np.append(zd, np.full(max(p.size - z.size, 0), -1.0))
         pd = np.append(pd, np.full(max(z.size - p.size, 0), -1.0))
