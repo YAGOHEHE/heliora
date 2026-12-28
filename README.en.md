@@ -11,7 +11,7 @@ in a single desktop application that works offline.
 
 [![Comprobación](https://github.com/YAGOHEHE/heliora/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YAGOHEHE/heliora/actions/workflows/ci.yml)
 [![Instaladores](https://github.com/YAGOHEHE/heliora/actions/workflows/instaladores.yml/badge.svg?branch=main)](https://github.com/YAGOHEHE/heliora/actions/workflows/instaladores.yml)
-![Version](https://img.shields.io/badge/version-1.0.0-f5a623)
+![Version](https://img.shields.io/badge/version-1.1.0-f5a623)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS-555)
 ![Rust](https://img.shields.io/badge/Rust-egui-b7410e?logo=rust&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
