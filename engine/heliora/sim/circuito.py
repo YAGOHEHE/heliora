@@ -400,9 +400,12 @@ class Red(Bloque):
             fila[i] = 0.0
             if abs(prueba[i, i] - GMIN) < 1e-14 and not np.any(fila):
                 M[i, i] += 0.1
+                nombres = ", ".join(f"«{e.etiqueta}»" for e in self.elementos
+                                    if any(i in (v if isinstance(v, tuple) else (v,)) for v in e.n.values()))
                 self.avisos.append(
-                    "Un nodo solo une bobinas o fuentes de corriente en serie: se añadió 10 Ω a tierra "
-                    "para definir su tensión (requiere pasos pequeños). Conecta un condensador o una resistencia.")
+                    f"Un nodo solo une bobinas o fuentes de corriente en serie ({nombres}): se añadió "
+                    "10 Ω a tierra para definir su tensión (requiere pasos pequeños). Esa resistencia toma corriente y "
+                    "puede alterar el resultado: sustituye las bobinas en serie por una sola, o conecta un condensador o una resistencia.")
 
     def _usar_clave(self):
         clave = tuple(e.clave() for e in self.conmutados)
