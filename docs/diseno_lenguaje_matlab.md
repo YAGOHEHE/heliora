@@ -442,8 +442,9 @@ tenga. La cabecera de un `for` o un `while` detiene una vez, al entrar. En una l
 
 **Durante la parada.** El hilo de cálculo queda dentro de la marca y atiende peticiones. `Espacio.ns` pasa a ser el
 espacio de la función detenida, de modo que la tabla de variables, el editor y la consola (`K>>`) trabajan sobre él; lo
-que se asigna surte efecto al continuar. Con la ejecución en marcha no se puede borrar ni editar una variable, y las que
-están abiertas en el editor se vuelven a pedir en cada parada y al terminar. La consola puede llamar a las funciones locales del archivo detenido y no se
+que se asigna surte efecto al continuar. Con la ejecución en marcha no se puede borrar ni editar una variable. Las que
+están abiertas en el editor quedan de solo lectura en cada parada y al reanudar, porque el nombre puede ser ya el de otra
+variable; se actualizan al volver a abrirlas. La consola puede llamar a las funciones locales del archivo detenido y no se
 detiene en puntos. Solo admite MATLAB. Las demás peticiones (simular, guardar el proyecto) reciben un error que lo explica, y la
 ventana no deja abrir ni crear un proyecto, tampoco con una ejecución en marcha. `nargin` y `nargout` no están disponibles en la consola de la parada.
 

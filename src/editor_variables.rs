@@ -20,6 +20,8 @@ pub struct Vista {
     /// Ruta de cada elemento, con la misma forma que `filas`; vacía si el elemento no se abre.
     pub rutas: Option<Vec<Vec<String>>>,
     pub editable: bool,
+    /// Los valores son de un espacio de trabajo que ya no es el activo.
+    caducada: bool,
     /// Número total de filas de la variable (puede superar las enviadas).
     pub total: usize,
 }
@@ -51,6 +53,7 @@ impl Vista {
             columnas,
             rutas: rejilla_de(&v["rutas"]),
             editable: v["editable"].as_bool().unwrap_or(false),
+            caducada: false,
             filas,
             total,
         }
@@ -145,21 +148,12 @@ impl EditorVariables {
         }
     }
 
-    /// Rutas de las variables abiertas.
-    pub fn rutas(&self) -> Vec<String> {
-        self.vistas.iter().map(|v| v.ruta.clone()).collect()
-    }
-
-    /// Cierra la pestaña de una variable que ya no existe.
-    pub fn cerrar(&mut self, ruta: &str) {
-        if let Some(i) = self.vistas.iter().position(|v| v.ruta == ruta) {
-            self.quitar(i);
+    /// Deja las pestañas de solo lectura al cambiar el espacio de trabajo: escribir en ellas alcanzaría a la variable
+    /// del mismo nombre de otra función. Volver a abrir la variable las actualiza.
+    pub fn caducar(&mut self) {
+        for v in &mut self.vistas {
+            (v.editable, v.caducada) = (false, true);
         }
-    }
-
-    fn quitar(&mut self, i: usize) {
-        self.vistas.remove(i);
-        self.activa = self.activa.saturating_sub((i <= self.activa) as usize).min(self.vistas.len().saturating_sub(1));
         self.edicion = None;
     }
 
@@ -204,7 +198,9 @@ impl EditorVariables {
             }
         });
         if let Some(i) = cerrar {
-            self.quitar(i);
+            self.vistas.remove(i);
+            self.activa = self.activa.saturating_sub((i <= self.activa) as usize).min(self.vistas.len().saturating_sub(1));
+            self.edicion = None;
             if self.vistas.is_empty() {
                 return None;
             }
@@ -216,6 +212,9 @@ impl EditorVariables {
         }
         ui.horizontal(|ui| {
             ui.label(egui::RichText::new(estado).color(tema::p().texto_2));
+            if vista.caducada {
+                ui.label(egui::RichText::new("Valores anteriores: vuelve a abrir la variable para actualizarla.").color(tema::p().texto_2));
+            }
             if let Some(e) = &self.error {
                 ui.label(egui::RichText::new(e).color(tema::p().falla));
             }
@@ -338,6 +337,7 @@ mod tests {
             filas: (0..filas).map(|f| (0..cols).map(|c| (f * cols + c).to_string()).collect()).collect(),
             rutas: None,
             editable: true,
+            caducada: false,
             total: filas,
         }
     }

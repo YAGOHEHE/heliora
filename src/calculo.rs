@@ -87,9 +87,13 @@ fn desplazar_puntos(puntos: &BTreeSet<usize>, antes: &str, despues: &str) -> BTr
         .collect()
 }
 
+const OCUPADO: &str = "El motor está ocupado: repite la acción cuando termine la ejecución en curso.";
+
 /// Fragmento de un script abierto que se envió a ejecutar.
 struct Lanzado {
     clave: u64,
+    /// Ruta con la que lo conoce el motor, aunque después se guarde con otro nombre.
+    ruta: Option<String>,
     /// Líneas enviadas (desde 1) y texto completo del script en ese momento.
     lineas: Range<usize>,
     texto: String,
@@ -217,9 +221,6 @@ pub struct Calculo {
     mostrar_linea: Option<usize>,
     id_ver: Option<(u64, String)>,
     id_asignar: Option<(u64, String)>,
-    /// Hay que volver a pedir las variables abiertas en el editor: una ejecución ha terminado o se ha detenido.
-    refrescar_variables: bool,
-    ids_refresco: Vec<(u64, String)>,
     id_carpeta: Option<u64>,
     /// Carpeta actual del motor aún sin trasladar al panel Carpeta.
     pub carpeta_nueva: Option<String>,
@@ -352,8 +353,6 @@ impl Calculo {
             mostrar_linea: None,
             id_ver: None,
             id_asignar: None,
-            refrescar_variables: false,
-            ids_refresco: vec![],
             id_carpeta: None,
             carpeta_nueva: None,
             editor_variables: EditorVariables::default(),
@@ -443,7 +442,6 @@ impl Calculo {
         let cerrar: Vec<u32> = v["cerrar"].as_array().map(|c| c.iter().filter_map(|n| n.as_u64()).map(|n| n as u32).collect()).unwrap_or_default();
         actualizar_figuras(&mut self.figuras, &mut self.fig_activa, nuevas, &cerrar);
         c.fijar_variables(&v["variables"]);
-        self.refrescar_variables = true;
         if !v["perfil"].is_null() {
             self.perfil.abrir(&v["perfil"]);
         }
@@ -457,16 +455,20 @@ impl Calculo {
         }
         self.id_eval = None;
         self.matlab = true;
+        self.editor_variables.caducar();
         self.recibir_ejecucion(v, c);
         let pila = v["pila"].as_array().map_or(&[][..], Vec::as_slice);
         let linea = pila.first().and_then(|m| m["linea"].as_u64()).unwrap_or(1) as usize;
-        let i = match pila.first().and_then(|m| m["ruta"].as_str()) {
-            Some(ruta) => {
-                self.abrir_ruta(Path::new(ruta), None);
-                self.guiones.iter().position(|g| g.ruta.as_deref().is_some_and(|r| misma_ruta(r, Path::new(ruta))))
-            }
-            None => self.guiones.iter().position(|g| self.lanzado.as_ref().is_some_and(|l| l.clave == g.clave)),
-        };
+        let ruta = pila.first().and_then(|m| m["ruta"].as_str()).map(Path::new);
+        let en_lanzado = self.lanzado.as_ref().filter(|l| match (l.ruta.as_deref().map(Path::new), ruta) {
+            (Some(a), Some(b)) => misma_ruta(a, b),
+            (a, b) => a == b,
+        });
+        let i = en_lanzado.and_then(|l| self.guiones.iter().position(|g| g.clave == l.clave)).or_else(|| {
+            let ruta = ruta?;
+            self.abrir_ruta(ruta, None);
+            self.guiones.iter().position(|g| g.ruta.as_deref().is_some_and(|r| misma_ruta(r, ruta)))
+        });
         if let Some(i) = i {
             self.activo = i;
             self.mostrar_linea = Some(linea);
@@ -481,6 +483,9 @@ impl Calculo {
         }
         let Some(p) = self.parada.take() else { return };
         let puntos = self.puntos_para_motor();
+        self.editor_variables.caducar();
+        // Una respuesta que llegue ya es del espacio de la parada anterior.
+        (self.id_ver, self.id_asignar) = (None, None);
         motor.llamar("depurar", json!({"orden": orden, "puntos": puntos}));
         self.id_eval = Some(p.id);
     }
@@ -499,16 +504,9 @@ impl Calculo {
     /// mostrar las variables de la función en la que se detuvo antes, no las de la sesión.
     fn ocupado(&mut self) -> bool {
         if self.id_eval.is_some() {
-            self.aviso = "El motor está ocupado: repite la acción cuando termine la ejecución en curso.".into();
+            self.aviso = OCUPADO.into();
         }
         self.id_eval.is_some()
-    }
-
-    /// Vuelve a pedir las variables abiertas en el editor, que pueden ser las de otro espacio de trabajo.
-    fn pedir_variables_abiertas(&mut self, motor: &mut Motor) {
-        if self.id_eval.is_none() && std::mem::take(&mut self.refrescar_variables) {
-            self.ids_refresco = self.editor_variables.rutas().into_iter().map(|r| (motor.llamar("ver_variable", json!({"nombre": r})), r)).collect();
-        }
     }
 
     /// Puntos de interrupción como pares `[ruta, líneas]`. Del script lanzado cuentan los de las líneas enviadas,
@@ -525,15 +523,15 @@ impl Calculo {
                 if !self.puntos_omitidos.insert(g.clave) {
                     continue;
                 }
-                self.historia.push(Linea::Nota(format!("Los puntos de interrupción de {} no se aplican hasta que se guarde.", g.nombre)));
+                self.historia.push(Linea::Nota(format!("Los puntos de interrupción de {} no se aplican: guárdalo y vuelve a ejecutar.", g.nombre)));
                 continue;
             }
-            let lineas: Vec<usize> = match lanzado {
-                Some(l) => desplazar_puntos(&g.puntos, &g.texto, &l.texto).into_iter().filter(|p| l.lineas.contains(p)).collect(),
-                None => g.puntos.iter().copied().collect(),
+            let (ruta, lineas): (_, Vec<usize>) = match lanzado {
+                Some(l) => (l.ruta.clone(), desplazar_puntos(&g.puntos, &g.texto, &l.texto).into_iter().filter(|p| l.lineas.contains(p)).collect()),
+                None => (g.ruta.as_ref().map(|r| r.display().to_string()), g.puntos.iter().copied().collect()),
             };
             if !lineas.is_empty() {
-                pares.push(json!([g.ruta.as_ref().map(|r| r.display().to_string()), lineas]));
+                pares.push(json!([ruta, lineas]));
             }
         }
         pares
@@ -544,6 +542,12 @@ impl Calculo {
         if Some(id) == self.id_eval || detenida {
             if !detenida {
                 self.id_eval = None;
+            }
+            if self.aviso == OCUPADO {
+                self.aviso.clear();
+            }
+            if detenida || !ok {
+                self.editor_variables.caducar();
             }
             if ok {
                 self.recibir_ejecucion(v, c);
@@ -568,15 +572,6 @@ impl Calculo {
             self.id_carpeta = None;
             if ok {
                 self.recibir_carpeta(v);
-            }
-            return true;
-        }
-        if let Some(i) = self.ids_refresco.iter().position(|a| a.0 == id) {
-            let ruta = self.ids_refresco.remove(i).1;
-            if ok {
-                self.editor_variables.actualizar(Vista::desde_json(&ruta, v));
-            } else {
-                self.editor_variables.cerrar(&ruta);
             }
             return true;
         }
@@ -733,7 +728,7 @@ impl Calculo {
         let Some(g) = self.guiones.get(self.activo) else { return };
         let lenguaje = if es_matlab(&g.nombre) { "matlab" } else { "python" };
         let ruta = g.ruta.as_ref().map(|r| r.display().to_string());
-        let lanzado = Lanzado { clave: g.clave, lineas: previas + 1..previas + texto.split('\n').count() + 1, texto: g.texto.clone() };
+        let lanzado = Lanzado { clave: g.clave, ruta: ruta.clone(), lineas: previas + 1..previas + texto.split('\n').count() + 1, texto: g.texto.clone() };
         let codigo = con_lineas_previas(&texto, previas);
         self.historia.push(Linea::Nota(nota));
         self.id_eval = Some(if self.parada.is_some() {
@@ -849,7 +844,6 @@ impl Calculo {
         if let Some((ruta, linea)) = self.perfil.ui(ui.ctx()) {
             self.abrir_ruta(Path::new(&ruta), Some(linea));
         }
-        self.pedir_variables_abiertas(motor);
         if let Some(a) = self.editor_variables.ui(ui.ctx()) {
             self.atender_editor_variables(motor, a);
         }
@@ -1369,7 +1363,7 @@ impl Calculo {
     fn atender_acciones_variables(&mut self, motor: &mut Motor, c: &mut Compartido, borrar: bool, importar: bool) {
         if borrar && self.detenido() {
             self.aviso = "Durante una parada no se puede borrar todo el espacio de trabajo.".into();
-        } else if borrar {
+        } else if borrar && !self.ocupado() {
             motor.llamar("limpiar_espacio", json!({}));
             c.variables.clear();
         }
@@ -1934,14 +1928,15 @@ mod pruebas {
         }
         let x = c.guiones[1].clave;
         let f = json!([PathBuf::from("C:/t/f.m").display().to_string(), [3]]);
-        c.lanzado = Some(Lanzado { clave: x, lineas: 1..4, texto: texto.into() });
+        c.lanzado = Some(Lanzado { clave: x, ruta: None, lineas: 1..4, texto: texto.into() });
         assert_eq!(c.puntos_para_motor(), [json!([null, [2]]), f.clone()]);
         assert!(matches!(c.historia.last(), Some(Linea::Nota(t)) if t.contains("g.m")));
-        c.lanzado = Some(Lanzado { clave: x, lineas: 3..4, texto: texto.into() });
+        c.lanzado = Some(Lanzado { clave: x, ruta: None, lineas: 3..4, texto: texto.into() });
         assert_eq!(c.puntos_para_motor(), std::slice::from_ref(&f), "el punto queda fuera de la sección ejecutada");
         c.guiones[1].texto = format!("% nota\n\n{texto}");
-        c.lanzado = Some(Lanzado { clave: x, lineas: 1..4, texto: texto.into() });
-        assert_eq!(c.puntos_para_motor(), [json!([null, [2]]), f.clone()], "se numeran como en el texto que se ejecuta");
+        c.lanzado = Some(Lanzado { clave: x, ruta: None, lineas: 1..4, texto: texto.into() });
+        c.guiones[1].ruta = Some("C:/t/x.m".into());
+        assert_eq!(c.puntos_para_motor(), [json!([null, [2]]), f.clone()], "se numeran como en el texto que se ejecuta y conservan su ruta aunque se guarde");
         let avisos = c.historia.iter().filter(|l| matches!(l, Linea::Nota(t) if t.contains("g.m"))).count();
         assert_eq!(avisos, 1, "el aviso no se repite en cada avance");
         c.lanzado = None;
@@ -1952,7 +1947,7 @@ mod pruebas {
     fn una_parada_libera_la_consola_y_senala_la_sentencia() {
         let (mut c, mut compartido) = (Calculo::nuevo(), Compartido::default());
         c.guiones.push(Guion::nuevo("x.m".into(), None, "a = 1;\nb = f(a);".into(), false));
-        c.lanzado = Some(Lanzado { clave: c.guiones[1].clave, lineas: 1..3, texto: String::new() });
+        c.lanzado = Some(Lanzado { clave: c.guiones[1].clave, ruta: None, lineas: 1..3, texto: String::new() });
         c.id_eval = Some(7);
         let v = json!({"pila": [{"funcion": "<module>", "ruta": null, "linea": 2}], "salida": "a = 1\n", "variables": []});
         c.recibir_parada(6, &v, &mut compartido);
@@ -2060,8 +2055,8 @@ mod pruebas {
     }
 
     #[test]
-    fn el_editor_de_variables_sigue_al_espacio_de_trabajo() {
-        let texto = "x = 1789;\nb = doble(5123);\nc = b;\nfunction y = doble(x)\n  y = 2 * x;\nend";
+    fn el_editor_de_variables_no_escribe_en_otro_espacio_de_trabajo() {
+        let texto = "x = 1789;\nb = doble(5123);\nx = x + 1;\nfunction y = doble(x)\n  y = 2 * x;\nend";
         let ctx = egui::Context::default();
         tema::aplicar(&ctx, tema::Modo::Claro);
         let (mut c, mut m) = (Calculo::nuevo(), Motor::iniciar());
@@ -2072,21 +2067,40 @@ mod pruebas {
         assert_eq!(atender(&mut c, &mut m), Some(5));
         c.atender_editor_variables(&mut m, AccionVariable::Abrir("x".into()));
         atender(&mut c, &mut m);
-        assert!(cuadros(&mut c, &mut m, &ctx, vec![vec![]; 3], "5123").is_some(), "en la parada, la x de la función");
+        let celda = cuadros(&mut c, &mut m, &ctx, vec![vec![]; 3], "5123").expect("en la parada, la x de la función");
+        cuadros(&mut c, &mut m, &ctx, clic(&celda, 1), "");
 
         c.avanzar(&mut m, "continuar");
         c.atender_editor_variables(&mut m, AccionVariable::Asignar { nombre: "x".into(), fila: 0, columna: 0, valor: "99".into() });
-        assert!(c.id_asignar.is_none() && c.aviso.contains("ocupado"), "con la ejecución en marcha no se escribe");
+        assert!(c.id_asignar.is_none() && c.aviso == OCUPADO, "con la ejecución en marcha no se escribe");
         while c.ejecutando() {
             atender(&mut c, &mut m);
         }
-        cuadros(&mut c, &mut m, &ctx, vec![vec![]], "");
-        atender(&mut c, &mut m);
-        assert!(cuadros(&mut c, &mut m, &ctx, vec![vec![]; 3], "1789").is_some(), "al terminar, la x de la sesión");
+        assert!(c.aviso.is_empty(), "el aviso se retira al terminar");
+        cuadros(&mut c, &mut m, &ctx, tecla(Key::Enter, Modifiers::NONE), "");
+        assert!(c.id_asignar.is_none(), "la celda que estaba abierta no llega a la x de la sesión");
+        assert!(cuadros(&mut c, &mut m, &ctx, vec![vec![]], "Valores anteriores").is_some());
 
-        c.ids_refresco = vec![(7, "x".into())];
-        assert!(c.recibir(7, false, &Value::Null, "no existe", &mut Compartido::default()));
-        assert!(!c.editor_variables.abierto(), "se cierra la pestaña de una variable que ya no existe");
+        c.atender_editor_variables(&mut m, AccionVariable::Abrir("x".into()));
+        atender(&mut c, &mut m);
+        assert!(cuadros(&mut c, &mut m, &ctx, vec![vec![]; 3], "1790").is_some(), "al volver a abrirla, la x de la sesión");
+        assert!(cuadros(&mut c, &mut m, &ctx, vec![vec![]], "Valores anteriores").is_none());
+    }
+
+    #[test]
+    fn guardar_con_otro_nombre_en_la_parada_conserva_la_pestana_y_los_puntos() {
+        let (mut c, mut m) = (Calculo::nuevo(), Motor::iniciar());
+        c.guiones.push(Guion::nuevo("x.m".into(), None, "a = 1;\nb = 2;\nc = 3;".into(), false));
+        c.activo = 1;
+        for linea in [1, 3] {
+            c.guiones[1].alternar_punto(linea);
+        }
+        c.correr_guion(&mut m);
+        assert_eq!(atender(&mut c, &mut m), Some(1));
+        c.guiones[1].ruta = Some(std::env::temp_dir().join("heliora_nuevo.m"));
+        c.avanzar(&mut m, "continuar");
+        assert_eq!(atender(&mut c, &mut m), Some(3));
+        assert_eq!(c.parada.as_ref().and_then(|p| p.clave), Some(c.guiones[1].clave));
     }
 
     #[test]
