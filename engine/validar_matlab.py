@@ -1247,6 +1247,31 @@ def _depuracion():
             r = e.ejecutar_script("h()", b)
         return comprobar(paradas == [[("a.m", 1)], [("a.m", 4), ("b.m", 1)], [("b.m", 3)]] and os.path.basename(r["error_ruta"]) == "a.m" and r["error_linea"] == 4, [paradas, r])
 
+    def guardar_un_archivo_en_la_parada_no_descoloca_sus_puntos():
+        suma = "function y = suma(x)\n  y = 0;\n  for k = 1:3\n    y = y + x;\n  end\n  y = -y;\nend\n"
+        e, vistas = Espacio(), []
+        with tempfile.TemporaryDirectory() as carpeta:
+            guion, f, g = (os.path.join(carpeta, n + ".m") for n in ("guion", "suma", "otra"))
+            pathlib.Path(f).write_text(suma, encoding="utf-8")
+            pathlib.Path(g).write_text("function y = otra(x)\n  y = x;\nend\n", encoding="utf-8")
+
+            def avisar(parada):
+                m = parada["pila"][0]
+                vistas.append((m["funcion"], m["linea"]))
+                if len(vistas) == 1:
+                    # Se inserta una línea en ambos archivos, uno cargado y otro sin llamar todavía, y se guardan.
+                    for ruta in (f, g):
+                        nuevo = pathlib.Path(ruta).read_text(encoding="utf-8").replace("\n", "\n  % nota\n", 1)
+                        pathlib.Path(ruta).write_text(nuevo, encoding="utf-8")
+                        os.utime(ruta, (1e9, 1e9))
+                    e.depurador.fijar_puntos([[f, [5]], [g, [3]]])
+                e.depurador.encargar("continuar")
+
+            e.avisar_parada = avisar
+            for puntos in ([[f, [4]], [g, [2]]], [[f, [5]]]):
+                e.ejecutar_script("r = suma(2);\ns = otra(1);", guion, None, puntos)
+        return comprobar(vistas == [("suma", 4)] * 3 + [("otra", 3)] + [("suma", 5)] * 3, vistas)
+
     def cancelar_alcanza_a_una_peticion_que_aun_no_se_ha_recogido():
         # Las dos líneas llegan juntas: `cancelar` se lee antes de que el hilo de trabajo recoja la primera.
         peticiones = [{"id": 1, "metodo": "ejecutar_script", "params": {"codigo": "while true, q = 1; end", "lenguaje": "matlab"}}, {"id": 2, "metodo": "cancelar"}]
@@ -1274,6 +1299,7 @@ def _depuracion():
         los_puntos_se_pueden_cambiar_en_la_parada, sin_puntos_no_hay_marcas, un_manejador_con_marcas_no_detiene_sin_puntos,
         una_interrupcion_al_preparar_la_parada_devuelve_el_espacio, lo_que_llega_tras_la_orden_se_contesta_dentro_de_la_parada,
         borrar_una_local_no_toca_los_archivos_del_proyecto, una_funcion_de_otro_script_conserva_su_archivo,
+        guardar_un_archivo_en_la_parada_no_descoloca_sus_puntos,
         cancelar_alcanza_a_una_peticion_que_aun_no_se_ha_recogido, una_segunda_ejecucion_vuelve_a_detenerse)]
 
 

@@ -133,13 +133,13 @@ class Interprete:
         self.perfilador.activo = True
         self._en_ejecucion.clear()
 
-    def _traducir(self, texto, nombre, ruta, marcar):
+    def _traducir(self, texto, nombre, ruta, marcar, fecha=None):
         """Traduce un texto y, si lleva marcas, lo prepara para el depurador y el perfilador."""
         unidad = traducir(texto, nombre, marcar)
         if marcar:
             unidad.fuente = ruta, texto
             if self.depurador is not None:
-                self.depurador.registrar(nombre, ruta, unidad.marcas)
+                self.depurador.registrar(nombre, ruta, unidad.marcas, fecha)
         return unidad
 
     def ejecutar(self, codigo, ns, archivo=None, visibles=None):
@@ -254,7 +254,7 @@ class Interprete:
         with open(ruta, encoding="utf-8") as f:
             texto = f.read()
         try:
-            unidad = self._traducir(texto, f"<matlab:{ruta}>", ruta, self._debe_marcar(texto))
+            unidad = self._traducir(texto, f"<matlab:{ruta}>", ruta, self._debe_marcar(texto), fecha[0])
         except ErrorMatlab as error:
             error.archivo = ruta
             error.pila.append((ruta, error.linea))

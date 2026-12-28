@@ -452,7 +452,9 @@ guardar. Cada parada es un mensaje `{"id", "parada": {"pila", "salida", "figuras
 sigue en curso. `depurar(orden, puntos)` la reanuda; `cancelar` la termina y conserva las variables.
 
 **Ventana.** Clic en el margen o F12 pone y quita un punto; F5 continúa, F10, F11 y Mayús+F11 avanzan. Los puntos siguen a
-sus líneas al editar; si se edita el script durante una parada, se numeran como en el texto que se ejecuta. Los de otro archivo solo cuentan si está guardado desde antes de ejecutar, porque el motor usa el que había en el disco.
+sus líneas al editar; si se edita el script durante una parada, se numeran como en el texto que se ejecuta. Los de otro archivo solo cuentan si está guardado, porque el motor ejecuta el del disco. Si se
+guarda después de haberse cargado, conserva los puntos que tenía hasta la ejecución siguiente, y la flecha de la parada
+señala la línea del texto anterior.
 
 **Fuera.** Puntos condicionales, parada en error, `dbstop` y `keyboard`, cambio de marco en la pila (`dbup`), funciones
 anónimas (no se detiene dentro) y conservar los puntos al cerrar. Un manejador creado antes de poner el primer punto conserva

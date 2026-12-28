@@ -213,8 +213,6 @@ pub struct Calculo {
     lanzado: Option<Lanzado>,
     /// Scripts sin guardar de los que ya se ha avisado que sus puntos no se aplican.
     puntos_omitidos: BTreeSet<u64>,
-    /// Scripts guardados desde que se lanzó la ejecución en curso.
-    guardados_en_marcha: BTreeSet<u64>,
     /// Línea (desde 1) del script activo que se deja a la vista sin mover el cursor.
     mostrar_linea: Option<usize>,
     id_ver: Option<(u64, String)>,
@@ -351,7 +349,6 @@ impl Calculo {
             parada: None,
             lanzado: None,
             puntos_omitidos: BTreeSet::new(),
-            guardados_en_marcha: BTreeSet::new(),
             mostrar_linea: None,
             id_ver: None,
             id_asignar: None,
@@ -514,16 +511,9 @@ impl Calculo {
         }
     }
 
-    /// Anota que un archivo se ha guardado: si hay una ejecución en marcha, el motor puede tener cargado el texto anterior.
-    fn anotar_guardado(&mut self, clave: u64) {
-        if self.ejecutando() {
-            self.guardados_en_marcha.insert(clave);
-        }
-    }
-
     /// Puntos de interrupción como pares `[ruta, líneas]`. Del script lanzado cuentan los de las líneas enviadas,
     /// numerados como en el texto que se ejecuta aunque se haya editado después; los de otro archivo, solo si está
-    /// guardado desde antes de lanzarlo, porque el motor ejecuta lo que había en el disco.
+    /// guardado, porque el motor ejecuta lo que hay en el disco.
     fn puntos_para_motor(&mut self) -> Vec<Value> {
         let mut pares = vec![];
         for g in self.guiones.iter_mut().filter(|g| es_matlab(&g.nombre)) {
@@ -531,13 +521,11 @@ impl Calculo {
             if g.puntos().is_empty() || (lanzado.is_none() && g.ruta.is_none()) {
                 continue;
             }
-            let guardado_tarde = self.guardados_en_marcha.contains(&g.clave);
-            if lanzado.is_none() && (g.sucio || guardado_tarde) {
+            if lanzado.is_none() && g.sucio {
                 if !self.puntos_omitidos.insert(g.clave) {
                     continue;
                 }
-                let hasta = if guardado_tarde { "la próxima ejecución" } else { "que se guarde" };
-                self.historia.push(Linea::Nota(format!("Los puntos de interrupción de {} no se aplican hasta {hasta}.", g.nombre)));
+                self.historia.push(Linea::Nota(format!("Los puntos de interrupción de {} no se aplican hasta que se guarde.", g.nombre)));
                 continue;
             }
             let lineas: Vec<usize> = match lanzado {
@@ -633,8 +621,6 @@ impl Calculo {
             if ok {
                 if let Some(g) = self.guiones.iter_mut().find(|g| g.ruta.as_ref() == Some(&ruta)) {
                     g.sucio = false;
-                    let clave = g.clave;
-                    self.anotar_guardado(clave);
                 }
             } else {
                 self.escritura_fallida = true;
@@ -696,7 +682,6 @@ impl Calculo {
         if self.parada.is_none() {
             self.lanzado = None;
             self.puntos_omitidos.clear();
-            self.guardados_en_marcha.clear();
         }
         let puntos = if lenguaje == "matlab" && self.parada.is_none() { self.puntos_para_motor() } else { vec![] };
         self.id_eval = Some(motor.llamar("evaluar", json!({"codigo": codigo, "lenguaje": lenguaje, "puntos": puntos})));
@@ -756,7 +741,6 @@ impl Calculo {
         } else {
             self.lanzado = Some(lanzado);
             self.puntos_omitidos.clear();
-            self.guardados_en_marcha.clear();
             let puntos = if lenguaje == "matlab" && !perfilar { self.puntos_para_motor() } else { vec![] };
             motor.llamar("ejecutar_script", json!({"codigo": codigo, "ruta": ruta, "lenguaje": lenguaje, "puntos": puntos, "perfilar": perfilar}))
         });
@@ -1186,8 +1170,6 @@ impl Calculo {
                     Ok(()) => {
                         g.sucio = false;
                         self.aviso = format!("Guardado en {}", r.display());
-                        let clave = g.clave;
-                        self.anotar_guardado(clave);
                     }
                     Err(e) => self.aviso = format!("No se guardó {}: {e}", r.display()),
                 }
@@ -1964,12 +1946,6 @@ mod pruebas {
         assert_eq!(avisos, 1, "el aviso no se repite en cada avance");
         c.lanzado = None;
         assert_eq!(c.puntos_para_motor(), [f], "un script sin guardar solo cuenta si es el que se ejecuta");
-        c.anotar_guardado(c.guiones[2].clave);
-        assert_eq!(c.puntos_para_motor().len(), 1, "guardar sin nada en marcha no cambia los puntos");
-        c.id_eval = Some(7);
-        c.anotar_guardado(c.guiones[2].clave);
-        assert!(c.puntos_para_motor().is_empty(), "el motor sigue con el texto anterior al guardado");
-        assert!(matches!(c.historia.last(), Some(Linea::Nota(t)) if t.contains("f.m") && t.contains("próxima ejecución")));
     }
 
     #[test]

@@ -18,6 +18,14 @@ def _clave(ruta):
     return ruta and os.path.normcase(os.path.abspath(ruta))
 
 
+def _fecha(ruta):
+    """Fecha de modificación de un archivo en nanosegundos; -1 si ya no existe."""
+    try:
+        return os.stat(ruta).st_mtime_ns
+    except OSError:
+        return -1
+
+
 class Depurador:
     """Decide en qué sentencias se detiene la ejecución y espera las órdenes de la persona.
 
@@ -49,19 +57,27 @@ class Depurador:
         self._candado = threading.Lock()
 
     def fijar_puntos(self, puntos):
-        """Sustituye los puntos de interrupción por una lista de pares `[ruta, líneas]`."""
-        self._pedidos = {_clave(ruta): lineas for ruta, lineas in puntos}
-        for nombre in self._archivos:
-            self._situar(nombre)
+        """Sustituye los puntos de interrupción por una lista de pares `[ruta, líneas]`.
 
-    def registrar(self, nombre, ruta, lineas):
-        """Anota las líneas con sentencia de un archivo recién cargado, compilado con `nombre`."""
-        self._archivos[nombre] = (ruta, lineas)
+        Un archivo guardado de nuevo desde que se cargó conserva los que tenía hasta que se vuelva a cargar: los
+        nuevos están numerados como en un texto que no es el que se ejecuta.
+        """
+        self._pedidos = {_clave(ruta): lineas for ruta, lineas in puntos}
+        for nombre, (ruta, _, fecha) in self._archivos.items():
+            if fecha is None or fecha == _fecha(ruta):
+                self._situar(nombre)
+
+    def registrar(self, nombre, ruta, lineas, fecha=None):
+        """Anota las líneas con sentencia de un archivo recién cargado, compilado con `nombre`.
+
+        `fecha` es la de modificación del archivo leído; None si el texto no viene del disco.
+        """
+        self._archivos[nombre] = (ruta, lineas, fecha)
         self._situar(nombre)
 
     def _situar(self, nombre):
         """Lleva cada punto de un archivo a la primera línea con sentencia desde la suya."""
-        ruta, lineas = self._archivos[nombre]
+        ruta, lineas, _ = self._archivos[nombre]
         siguientes = (min((x for x in lineas if x >= p), default=None) for p in self._pedidos.get(_clave(ruta), ()))
         self._puntos[nombre] = frozenset(siguientes) - {None}
 
