@@ -30,6 +30,9 @@ pub struct Variable {
 pub struct Compartido {
     pub variables: Vec<Variable>,
     pub id_vars: Option<u64>,
+    pub id_borrar: Option<u64>,
+    /// El espacio de trabajo ha cambiado y el editor de variables aún no ha caducado sus pestañas
+    pub valores_cambiados: bool,
     pub abrir_codigo: Option<(String, usize)>,
     pub png: Option<(Rect, PathBuf)>,
     /// Columnas de los archivos de datos que consultan los bloques de tabla, por ruta
@@ -41,7 +44,14 @@ pub struct Compartido {
 }
 
 impl Compartido {
+    /// Sustituye la lista tras una petición que puede haber cambiado valores.
     pub fn fijar_variables(&mut self, v: &Value) {
+        self.valores_cambiados |= v.is_array();
+        self.refrescar_variables(v);
+    }
+
+    /// Sustituye la lista sin dar por cambiados los valores de las pestañas abiertas.
+    pub fn refrescar_variables(&mut self, v: &Value) {
         let Some(a) = v.as_array() else { return };
         self.variables = a
             .iter()
@@ -436,12 +446,15 @@ impl App {
             }
             return;
         }
-        if self.compartido.id_vars == Some(id) {
-            self.compartido.id_vars = None;
-            if ok {
-                self.compartido.fijar_variables(v);
-            } else {
+        let borrado = self.compartido.id_borrar.take_if(|i| *i == id).is_some();
+        if self.compartido.id_vars.take_if(|i| *i == id).is_some() || borrado {
+            if !ok {
                 self.aviso = err.to_string();
+            } else if borrado {
+                // Borrar no altera las variables que quedan
+                self.compartido.refrescar_variables(v);
+            } else {
+                self.compartido.fijar_variables(v);
             }
             return;
         }

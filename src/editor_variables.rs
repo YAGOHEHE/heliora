@@ -155,6 +155,10 @@ impl EditorVariables {
     /// Deja las pestañas de solo lectura cuando sus valores pueden haber cambiado: se escribiría sobre datos que no se
     /// ven o en la variable del mismo nombre de otra función. Volver a abrir la variable las actualiza.
     pub fn caducar(&mut self) {
+        // La celda no se puede enviar: caería sobre los valores nuevos
+        if self.confirmar().is_some() {
+            self.error = Some("La celda que se estaba escribiendo no se ha enviado.".into());
+        }
         self.vistas.iter_mut().for_each(Vista::caducar);
         self.edicion = None;
     }

@@ -452,8 +452,8 @@ tenga. La cabecera de un `for` o un `while` detiene una vez, al entrar. En una l
 espacio de la función detenida, de modo que la tabla de variables, el editor y la consola (`K>>`) trabajan sobre él; lo
 que se asigna surte efecto al continuar. Con la ejecución en marcha no se puede borrar ni editar una variable. Las que
 están abiertas en el editor quedan de solo lectura, con el rótulo «Valores anteriores», en cada parada, al reanudar, al
-terminar y si la variable se borra: el valor o la variable del mismo nombre pueden ser ya otros. Se actualizan al volver a abrirlas. La celda que
-se está escribiendo se asigna antes de reanudar o ejecutar. La consola puede llamar a las funciones locales del archivo detenido y no se
+terminar, cuando otro módulo cambia el espacio de trabajo (simular, linealizar, herramientas, importar o cargar) y si la variable se borra: el valor o la variable del mismo nombre pueden ser ya otros. Se actualizan al volver a abrirlas. La celda que
+se está escribiendo se asigna antes de reanudar o ejecutar; si el cambio llega de otro módulo, no se envía y el editor lo indica. La consola puede llamar a las funciones locales del archivo detenido y no se
 detiene en puntos. Solo admite MATLAB. Las demás peticiones (simular, guardar el proyecto) reciben un error que lo explica, y la
 ventana no deja abrir ni crear un proyecto, tampoco con una ejecución en marcha. `nargin` y `nargout` no están disponibles en la consola de la parada.
 
@@ -465,7 +465,8 @@ sigue en curso. `depurar(orden, puntos)` la reanuda; `cancelar` la termina y con
 **Ventana.** Clic en el margen o F12 pone y quita un punto; F5 continúa, F10, F11 y Mayús+F11 avanzan. Los puntos siguen a
 sus líneas al editar; si se edita el script durante una parada, se numeran como en el texto que se ejecuta. Los de otro archivo solo cuentan si está guardado, porque el motor ejecuta el del disco. Si se
 guarda después de haberse cargado, cada punto se traslada a su línea en el texto que se ejecuta, y el de una línea nueva o cambiada espera a
-la ejecución siguiente; la flecha de la parada señala la línea del texto anterior.
+la ejecución siguiente; la flecha de la parada señala la línea del texto anterior. Límite: si el archivo se guarda con la
+ejecución en marcha y antes de que el motor lo cargue, el texto cargado ya es el nuevo y sus puntos, numerados en el anterior, no siguen a sus líneas.
 
 **Fuera.** Puntos condicionales, parada en error, `dbstop` y `keyboard`, cambio de marco en la pila (`dbup`), funciones
 anónimas (no se detiene dentro) y conservar los puntos al cerrar. Un manejador creado antes de poner el primer punto conserva

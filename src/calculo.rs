@@ -502,6 +502,13 @@ impl Calculo {
         self.editor_variables.caducar();
     }
 
+    /// Caduca las pestañas si el espacio de trabajo ha cambiado, desde la consola o desde otro módulo.
+    fn caducar_cambiadas(&mut self, c: &mut Compartido) {
+        if std::mem::take(&mut c.valores_cambiados) {
+            self.editor_variables.caducar();
+        }
+    }
+
     /// Envía al motor la celda que se está escribiendo, antes de la ejecución que puede usarla.
     fn confirmar_celda(&mut self, motor: &mut Motor) {
         if let Some(a) = self.editor_variables.confirmar() {
@@ -574,6 +581,8 @@ impl Calculo {
         if self.id_ver.as_ref().is_some_and(|a| a.0 == id) {
             let nombre = self.id_ver.take().unwrap().1;
             if ok {
+                // Un cambio anterior a esta respuesta no afecta a la pestaña que se abre
+                self.caducar_cambiadas(c);
                 self.editor_variables.abrir(Vista::desde_json(&nombre, v));
             } else if self.editor_variables.abierto() {
                 self.editor_variables.fijar_error(Some(err.to_string()));
@@ -592,7 +601,7 @@ impl Calculo {
         if self.id_asignar.as_ref().is_some_and(|a| a.0 == id) {
             let nombre = self.id_asignar.take().unwrap().1;
             if ok {
-                c.fijar_variables(&v["variables"]);
+                c.refrescar_variables(&v["variables"]);
                 self.editor_variables.actualizar(Vista::desde_json(&nombre, &v["tabla"]));
             } else {
                 self.editor_variables.fijar_error(Some(err.to_string()));
@@ -861,6 +870,7 @@ impl Calculo {
         if let Some((ruta, linea)) = self.perfil.ui(ui.ctx()) {
             self.abrir_ruta(Path::new(&ruta), Some(linea));
         }
+        self.caducar_cambiadas(c);
         self.editor_variables.caducar_ausentes(|nombre| c.variables.iter().any(|v| v.nombre == nombre));
         if let Some(a) = self.editor_variables.ui(ui.ctx()) {
             self.atender_editor_variables(motor, a);
@@ -1459,7 +1469,7 @@ impl Calculo {
                 }
                 crate::iconos::dibujar(ui.painter(), Rect::from_center_size(zona.center(), Vec2::splat(12.0)), Icono::Cerrar, pal.texto);
                 if borrar.clicked() && !self.ocupado() {
-                    c.id_vars = Some(motor.llamar("borrar_variable", json!({"nombre": v.nombre})));
+                    c.id_borrar = Some(motor.llamar("borrar_variable", json!({"nombre": v.nombre})));
                 }
             }
         });
@@ -2137,6 +2147,39 @@ mod pruebas {
             }
             assert!(c.id_asignar.is_none(), "tras «{cambio}» no se escribe");
         }
+    }
+
+    #[test]
+    fn un_cambio_ajeno_a_la_consola_caduca_las_pestanas_y_avisa_de_la_celda_sin_enviar() {
+        const SIN_ENVIAR: &str = "La celda que se estaba escribiendo";
+        let ctx = egui::Context::default();
+        tema::aplicar(&ctx, tema::Modo::Claro);
+        let (mut c, mut m, mut v) = (Calculo::nuevo(), Motor::iniciar(), Compartido::default());
+        let vista = vec![vec![]; 3];
+        let ajeno = json!([{"nombre": "A", "tipo": "double", "forma": "1×2", "resumen": ""}]);
+        c.evaluar(&mut m, "A = [1789 20];", "matlab");
+        atender(&mut c, &mut m, &mut v);
+        c.atender_editor_variables(&mut m, AccionVariable::Abrir("A".into()));
+        atender(&mut c, &mut m, &mut v);
+        let celda = cuadros(&mut c, &mut m, &mut v, &ctx, vista.clone(), "1789.0").expect("la pestaña abierta");
+        c.atender_editor_variables(&mut m, AccionVariable::Asignar { nombre: "A".into(), fila: 1, columna: 2, valor: "31".into() });
+        atender(&mut c, &mut m, &mut v);
+        assert!(cuadros(&mut c, &mut m, &mut v, &ctx, vista.clone(), "Valores anteriores").is_none(), "asignar no la caduca");
+
+        for grupos in [clic(&celda, 1), vec![vec![egui::Event::Text("9".into())]]] {
+            cuadros(&mut c, &mut m, &mut v, &ctx, grupos, "");
+        }
+        // Lo que hacen las respuestas de simular, linealizar, herramientas e importaciones
+        v.fijar_variables(&ajeno);
+        assert!(cuadros(&mut c, &mut m, &mut v, &ctx, vista.clone(), "Valores anteriores").is_some());
+        assert!(cuadros(&mut c, &mut m, &mut v, &ctx, vec![vec![]], SIN_ENVIAR).is_some());
+        cuadros(&mut c, &mut m, &mut v, &ctx, tecla(Key::Enter, Modifiers::NONE), "");
+        assert!(c.id_asignar.is_none(), "no se escribe sobre los valores nuevos");
+
+        v.fijar_variables(&ajeno);
+        c.atender_editor_variables(&mut m, AccionVariable::Abrir("A".into()));
+        atender(&mut c, &mut m, &mut v);
+        assert!(cuadros(&mut c, &mut m, &mut v, &ctx, vista, "Valores anteriores").is_none(), "abierta después del cambio");
     }
 
     #[test]
