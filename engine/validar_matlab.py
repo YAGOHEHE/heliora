@@ -1308,10 +1308,10 @@ def _depuracion():
                 s, f = (os.path.join(carpeta, n + ".m") for n in ("s", "suma"))
                 pathlib.Path(f).write_text(texto, encoding="utf-8")
 
-                def avisar(parada, e=e, vistas=vistas, f=f, ordenes=ordenes, ultima=len(esperadas) - 1):
+                def avisar(parada, e=e, vistas=vistas, f=f, ordenes=ordenes, esperadas=esperadas):
                     m = parada["pila"][0]
                     vistas.append((m["funcion"] if m["ruta"] == f else "s", m["linea"]))
-                    if len(vistas) == ultima:
+                    if len(vistas) == len(esperadas) - 1:
                         pathlib.Path(f).write_text("% nota\n" + texto, encoding="utf-8")
                         os.utime(f, (1e9, 1e9))
                         e.depurador.fijar_puntos([[f, [5]]])
